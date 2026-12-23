@@ -1,9 +1,12 @@
 from django import template
+from django.utils import timezone
 
 from accounts.permissions import can_prescribe, is_care_staff
 from medical_records.allergies import NO_ALLERGY_TEXTS, free_text_allergies, normalize
-from medical_records.forms import AllergyForm
+from medical_records.dossier import due_vaccinations
+from medical_records.forms import AllergyForm, ProblemForm, VaccinationForm
 from medical_records.models import Patient
+from prescriptions.services import current_treatment, treatment_alert
 
 register = template.Library()
 
@@ -47,4 +50,45 @@ def allergy_editor(context, patient):
         'can_edit': can_prescribe(user) or user.user_type == 'nurse',
         'next': context['request'].get_full_path(),
         'csrf_token': context.get('csrf_token'),
+    }
+
+
+def _card_context(context, patient, can_edit):
+    return {'patient': patient, 'can_edit': can_edit, 'next': context['request'].get_full_path(),
+            'csrf_token': context.get('csrf_token')}
+
+
+@register.inclusion_tag('medical_records/_problems.html', takes_context=True)
+def problem_editor(context, patient):
+    """Maladies suivies : actives d'abord, guéries repliées."""
+    problems = list(patient.problems.all())
+    return {
+        **_card_context(context, patient, can_prescribe(context['user'])),
+        'problems': [problem for problem in problems if problem.status != 'resolved'],
+        'resolved': [problem for problem in problems if problem.status == 'resolved'],
+        'form': ProblemForm(auto_id='problem_%s'),
+    }
+
+
+@register.inclusion_tag('medical_records/_vaccinations.html', takes_context=True)
+def vaccination_editor(context, patient):
+    user = context['user']
+    return {
+        **_card_context(context, patient, can_prescribe(user) or user.user_type == 'nurse'),
+        'vaccinations': patient.vaccination_list.all(),
+        'due': due_vaccinations(patient),
+        'today': timezone.localdate(),
+        'form': VaccinationForm(auto_id='vaccination_%s'),
+    }
+
+
+@register.inclusion_tag('medical_records/_current_treatment.html', takes_context=True)
+def current_treatment_card(context, patient):
+    alert = treatment_alert(patient)
+    return {
+        **_card_context(context, patient, can_prescribe(context['user'])),
+        'treatment': current_treatment(patient),
+        'alert': alert,
+        'ended': bool(alert and alert.treatment_until < timezone.localdate()),
+        'open_consultation': patient.patient_consultations.filter(status='in_progress').first(),
     }

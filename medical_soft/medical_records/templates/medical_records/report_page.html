@@ -48,6 +48,8 @@
                             <p><strong>Examen physique :</strong> {{ cons.physical_examination|default_if_none:"-" }}</p>
                             <p><strong>Notes cliniques :</strong> {{ cons.clinical_notes|default_if_none:"-" }}</p>
                             <p><strong>Diagnostic :</strong> {{ cons.diagnosis|default_if_none:"-" }}</p>
+                            {% if cons.coded_diagnoses.all %}<p>{% for diagnosis in cons.coded_diagnoses.all %}<span class="badge bg-light text-dark border">{{ diagnosis }}</span> {% endfor %}</p>{% endif %}
+                            {% include 'medical_records/_addenda.html' with entries=cons.addenda.all %}
 
                             <h5 class="mt-3">Actes réalisés</h5>
                             {% if cons.consultationact_set.all %}
@@ -96,10 +98,7 @@
                                             {% else %}
                                                 <strong>{{ change.item.medicine.Nom }}</strong>
                                                 <small class="text-muted ms-2">
-                                                    ({{ change.item.dosage|default:"-" }}
-                                                    {{ change.item.get_form_display|default:"" }} /
-                                                    {{ change.item.get_frequency_display|default:"" }} /
-                                                    {{ change.item.quantity|default:"" }})
+                                                    {{ change.item.posology }}{% if change.item.duration %}, {{ change.item.duration }}{% endif %}
                                                     {% if change.item.instructions %} - {{ change.item.instructions }}{% endif %}
                                                 </small>
                                             {% endif %}

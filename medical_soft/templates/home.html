@@ -93,6 +93,27 @@
                 </ul>
             </div>
         </div>
+        <div class="col-md-6 col-xl-4" id="home-treatments">
+            <div class="card home-card shadow-sm">
+                <div class="card-header d-flex justify-content-between"><span><i class="fas fa-pills me-2"></i>Traitements à renouveler</span><span class="badge bg-danger">{{ ending_treatments_count }}</span></div>
+                <ul class="list-group list-group-flush">
+                    {% for patient in ending_treatments %}
+                    <li class="list-group-item d-flex justify-content-between"><a href="{% url 'medical_records:patient_detail' pk=patient.pk %}" class="text-decoration-none">{{ patient.last_name|upper }} {{ patient.first_name }}</a><span>{{ patient.treatment_until|date:"d/m/Y" }}</span></li>
+                    {% empty %}<li class="list-group-item text-muted">Aucun traitement ne se termine bientôt.</li>{% endfor %}
+                </ul>
+                <div class="card-footer mt-auto text-muted small">Traitements au long cours, 15 jours avant la fin.</div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-4" id="home-vaccines">
+            <div class="card home-card shadow-sm">
+                <div class="card-header d-flex justify-content-between"><span><i class="fas fa-syringe me-2"></i>Rappels de vaccins</span><span class="badge bg-warning text-dark">{{ due_vaccines_count }}</span></div>
+                <ul class="list-group list-group-flush">
+                    {% for vaccination in due_vaccines %}
+                    <li class="list-group-item d-flex justify-content-between"><a href="{% url 'medical_records:patient_detail' pk=vaccination.patient_id %}" class="text-decoration-none">{{ vaccination.patient.last_name|upper }} {{ vaccination.patient.first_name }}<small class="d-block text-muted">{{ vaccination.vaccine }}</small></a><span>{{ vaccination.next_due_on|date:"d/m/Y" }}</span></li>
+                    {% empty %}<li class="list-group-item text-muted">Aucun rappel à faire.</li>{% endfor %}
+                </ul>
+            </div>
+        </div>
         {% endif %}
 
         {% if results is not None %}

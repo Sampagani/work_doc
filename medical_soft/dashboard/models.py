@@ -41,6 +41,9 @@ class ClinicSettings(models.Model):
     appointment_minutes = models.PositiveSmallIntegerField(
         "durée d'un rendez-vous (minutes)", default=20,
         validators=[MinValueValidator(5), MaxValueValidator(240)])
+    show_obstetrics = models.BooleanField(
+        "afficher les antécédents obstétricaux", default=True,
+        help_text="Dans les antécédents, sauf pour les hommes. Décochez si votre spécialité n'en a pas besoin.")
 
     class Meta:
         verbose_name = 'réglages du cabinet'

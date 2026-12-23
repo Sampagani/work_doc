@@ -15,5 +15,10 @@ urlpatterns = [
     path('api/medicines/search/', views.search_medicines, name='search_medicines'),
     path('list/<int:consultation_id>/', views.prescription_list, name='prescription_list'),
     path('<int:pk>/cancel/', views.prescription_cancel, name='prescription_cancel'),
+    path('<int:pk>/renew/', views.prescription_renew, name='prescription_renew'),
+    path('<int:pk>/save-template/', views.template_save, name='template_save'),
+    path('templates/', views.template_list, name='template_list'),
+    path('templates/<int:template_id>/delete/', views.template_delete, name='template_delete'),
+    path('templates/<int:template_id>/favorite/', views.template_favorite, name='template_favorite'),
 ]
 

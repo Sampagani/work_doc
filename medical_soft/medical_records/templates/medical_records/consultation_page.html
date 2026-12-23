@@ -1,6 +1,6 @@
 <!-- medical_records/templates/medical_records/consultation_page.html -->
 {% extends 'base.html' %}
-{% load django_bootstrap5 %}
+{% load django_bootstrap5 patient_safety static %}
 
 {% block content %}
 
@@ -9,6 +9,9 @@
     <div class="row mb-4 g-3">
         <div class="col-12">
             <h2 class="mb-3">Consultation</h2>
+            {% if locked %}
+            <div class="alert alert-secondary mb-0"><i class="fas fa-lock me-1"></i><strong>Consultation terminée et verrouillée</strong>{% if consultation.ended_at %} le {{ consultation.ended_at|date:"d/m/Y à H:i" }}{% endif %}. Pour corriger, ajoutez une correction signée dans l'onglet « Examen ».</div>
+            {% endif %}
         </div>
 
         <!-- Consultation Info Card -->
@@ -200,76 +203,65 @@
                     <form method="post" action="{% url 'medical_records:consultation_page' consultation.id %}">
                         {% csrf_token %}
                         <input type="hidden" name="action" value="save_vitals">
+                        <fieldset {% if locked %}disabled{% endif %}>
                         <div class="row g-3">
-                            <div class="col-12 col-md-3">
-                                <div class="form-group d-flex flex-column">
-                                    <label class="form-label mb-1 text-nowrap" style="min-height: 1.5em;">Tension</label>
-                                    {{ vitals_form.blood_pressure }}
-                                    {% include 'medical_records/_vital_state.html' with field=vitals_form.blood_pressure flag=abnormal_vitals.blood_pressure %}
-                                </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label mb-1" for="{{ vitals_form.blood_pressure.id_for_label }}">Tension</label>
+                                {{ vitals_form.blood_pressure }}
+                                {% include 'medical_records/_vital_state.html' with field=vitals_form.blood_pressure flag=abnormal_vitals.blood_pressure %}
                             </div>
-                            <div class="col-12 col-md-3">
-                                <div class="form-group d-flex flex-column">
-                                    <label class="form-label mb-1 text-nowrap" style="min-height: 1.5em;">Température</label>
-                                    {{ vitals_form.temperature }}
-                                    {% include 'medical_records/_vital_state.html' with field=vitals_form.temperature flag=abnormal_vitals.temperature %}
-                                </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label mb-1" for="{{ vitals_form.temperature.id_for_label }}">Température</label>
+                                {{ vitals_form.temperature }}
+                                {% include 'medical_records/_vital_state.html' with field=vitals_form.temperature flag=abnormal_vitals.temperature %}
                             </div>
-                            <div class="col-12 col-md-3">
-                                <div class="form-group d-flex flex-column">
-                                    <label class="form-label mb-1 text-nowrap" style="min-height: 1.5em;">Fréquence cardiaque</label>
-                                    {{ vitals_form.heart_rate }}
-                                    {% include 'medical_records/_vital_state.html' with field=vitals_form.heart_rate flag=abnormal_vitals.heart_rate %}
-                                </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label mb-1" for="{{ vitals_form.heart_rate.id_for_label }}">Fréquence cardiaque</label>
+                                {{ vitals_form.heart_rate }}
+                                {% include 'medical_records/_vital_state.html' with field=vitals_form.heart_rate flag=abnormal_vitals.heart_rate %}
                             </div>
-                            <div class="col-12 col-md-3">
-                                <div class="form-group d-flex flex-column">
-                                    <label class="form-label mb-1 text-nowrap" style="min-height: 1.5em;">Poids</label>
-                                    {{ vitals_form.weight }}
-                                    {% include 'medical_records/_vital_state.html' with field=vitals_form.weight flag=abnormal_vitals.weight %}
-                                </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label mb-1" for="{{ vitals_form.weight.id_for_label }}">Poids</label>
+                                {{ vitals_form.weight }}
+                                {% include 'medical_records/_vital_state.html' with field=vitals_form.weight flag=abnormal_vitals.weight %}
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label mb-1" for="{{ vitals_form.spo2.id_for_label }}">SpO2</label>
+                                {{ vitals_form.spo2 }}
+                                {% include 'medical_records/_vital_state.html' with field=vitals_form.spo2 flag=abnormal_vitals.spo2 %}
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label mb-1" for="{{ vitals_form.respiratory_rate.id_for_label }}">Fréquence respiratoire</label>
+                                {{ vitals_form.respiratory_rate }}
+                                {% include 'medical_records/_vital_state.html' with field=vitals_form.respiratory_rate flag=abnormal_vitals.respiratory_rate %}
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label mb-1" for="{{ vitals_form.glycemia.id_for_label }}">Glycémie (g/L)</label>
+                                {{ vitals_form.glycemia }}
+                                {% include 'medical_records/_vital_state.html' with field=vitals_form.glycemia flag=abnormal_vitals.glycemia %}
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label mb-1" for="{{ vitals_form.waist.id_for_label }}">Tour de taille</label>
+                                {{ vitals_form.waist }}
+                                {% include 'medical_records/_vital_state.html' with field=vitals_form.waist flag=abnormal_vitals.waist %}
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label mb-1" for="{{ vitals_form.pain.id_for_label }}">Douleur (0 à 10)</label>
+                                {{ vitals_form.pain }}
+                                {% include 'medical_records/_vital_state.html' with field=vitals_form.pain flag=abnormal_vitals.pain %}
                             </div>
                         </div>
-                
                         <div class="row mt-4">
                             <div class="col-12 text-center">
-                                <button type="submit" class="btn btn-primary w-100 w-md-auto">Enregistrer les constantes</button>
+                                {% if not locked %}<button type="submit" class="btn btn-primary w-100 w-md-auto">Enregistrer les constantes</button>{% endif %}
                             </div>
                         </div>
+                        </fieldset>
                     </form>
                 </div>                                            
             </div>
-            <!-- Chart Containers -->
-            <div class="row g-4">
-                <div class="col-md-6">
-                    <div class="card shadow-sm">
-                        <div class="card-body">
-                            <canvas id="bloodPressureChart" width="400" height="200"></canvas>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="card shadow-sm">
-                        <div class="card-body">
-                            <canvas id="temperatureChart" width="400" height="200"></canvas>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="card shadow-sm">
-                        <div class="card-body">
-                            <canvas id="heartRateChart" width="400" height="200"></canvas>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="card shadow-sm">
-                        <div class="card-body">
-                            <canvas id="weightChart" width="400" height="200"></canvas>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <!-- Courbes : créées par le script pour les constantes déjà mesurées -->
+            <div class="row g-4" id="vitals-charts"></div>
         </div>
          <!-- Medical History Tab -->
          <div class="tab-pane fade" id="medical-history" role="tabpanel">
@@ -278,164 +270,30 @@
                     <h5 class="card-title mb-0">Antécédents</h5>
                 </div>
                 <div class="card-body">
-                    {% if consultation.patient.medical_history %}
-                        <form id="medical-history-form" method="post">
-                            {% csrf_token %}
-                            <input type="hidden" name="medical_history_form_submitted" value="1">
-
-                            <div class="mb-3">
-                                <label for="seriousConditions" class="form-label fw-bold">Maladies graves à signaler (bandeau rouge)</label>
-                                <textarea id="seriousConditions" name="serious_conditions" class="form-control" rows="2">{{ medical_history_form.serious_conditions.value|default_if_none:"" }}</textarea>
+                    <form id="medical-history-form" method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="medical_history_form_submitted" value="1">
+                        <div class="row">
+                        {% for field in medical_history_form %}
+                            <div class="{% if field.field.widget.input_type %}col-md-4{% else %}col-12{% endif %}">
+                                {% bootstrap_field field %}
+                                {% if not field.field.widget.input_type %}
+                                <button type="button" class="btn btn-danger btn-sm mb-3 record-button" data-target="{{ field.id_for_label }}" aria-label="Dicter"><i class="fas fa-microphone"></i></button>
+                                {% endif %}
                             </div>
-
-                            <div class="mb-3">
-                                <label for="pastIllnesses" class="form-label fw-bold">Maladies passées</label>
-                                <textarea id="pastIllnesses" name="past_illnesses" class="form-control" rows="3">{{ medical_history_form.past_illnesses.value|default_if_none:"" }}</textarea>
-                                <button type="button" class="btn btn-danger mt-2 record-button" data-target="pastIllnesses">
-                                    <i class="fas fa-microphone"></i>
-                                </button>
-                            </div>
-
-                            <div class="mb-3">
-                                <label for="surgeries" class="form-label fw-bold">Chirurgies</label>
-                                <textarea id="surgeries" name="surgeries" class="form-control" rows="3">{{ medical_history_form.surgeries.value|default_if_none:"" }}</textarea>
-                                <button type="button" class="btn btn-danger mt-2 record-button" data-target="surgeries">
-                                    <i class="fas fa-microphone"></i>
-                                </button>
-                            </div>
-
-                            <div class="mb-3">
-                                <label for="allergies" class="form-label fw-bold">Allergies</label>
-                                <textarea id="allergies" name="allergies" class="form-control" rows="3">{{ medical_history_form.allergies.value|default_if_none:"" }}</textarea>
-                                <button type="button" class="btn btn-danger mt-2 record-button" data-target="allergies">
-                                    <i class="fas fa-microphone"></i>
-                                </button>
-                            </div>
-
-                            <div class="mb-3">
-                                <label for="vaccinations" class="form-label fw-bold">Vaccinations</label>
-                                <textarea id="vaccinations" name="vaccinations" class="form-control" rows="3">{{ medical_history_form.vaccinations.value|default_if_none:"" }}</textarea>
-                                <button type="button" class="btn btn-danger mt-2 record-button" data-target="vaccinations">
-                                    <i class="fas fa-microphone"></i>
-                                </button>
-                            </div>
-
-                            <div class="mb-3">
-                                <label for="familyHistory" class="form-label fw-bold">Antécédents familiaux</label>
-                                <textarea id="familyHistory" name="family_history" class="form-control" rows="3">{{ medical_history_form.family_history.value|default_if_none:"" }}</textarea>
-                                <button type="button" class="btn btn-danger mt-2 record-button" data-target="familyHistory">
-                                    <i class="fas fa-microphone"></i>
-                                </button>
-                            </div>
-
-                            <button type="submit" class="btn btn-primary">Enregistrer les antécédents</button>
-                        </form>
-                    {% else %}
-                        <p>Aucun antécédent enregistré pour ce patient.</p>
-                        <form id="add-medical-history-form" method="post">
-                             {% csrf_token %}
-                            <div class="mb-3">
-                                <label for="seriousConditions" class="form-label fw-bold">Maladies graves à signaler (bandeau rouge)</label>
-                                <textarea id="seriousConditions" name="serious_conditions" class="form-control" rows="2"></textarea>
-                            </div>
-
-                            <div class="mb-3">
-                                <label for="pastIllnesses" class="form-label fw-bold">Maladies passées</label>
-                                <textarea id="pastIllnesses" name="past_illnesses" class="form-control" rows="3"></textarea>
-                                <button type="button" class="btn btn-danger mt-2 record-button" data-target="pastIllnesses">
-                                    <i class="fas fa-microphone"></i>
-                                </button>
-                            </div>
-
-                            <div class="mb-3">
-                                <label for="surgeries" class="form-label fw-bold">Chirurgies</label>
-                                <textarea id="surgeries" name="surgeries" class="form-control" rows="3"></textarea>
-                                <button type="button" class="btn btn-danger mt-2 record-button" data-target="surgeries">
-                                    <i class="fas fa-microphone"></i>
-                                </button>
-                            </div>
-
-                            <div class="mb-3">
-                                <label for="allergies" class="form-label fw-bold">Allergies</label>
-                                <textarea id="allergies" name="allergies" class="form-control" rows="3"></textarea>
-                                <button type="button" class="btn btn-danger mt-2 record-button" data-target="allergies">
-                                    <i class="fas fa-microphone"></i>
-                                </button>
-                            </div>
-
-                            <div class="mb-3">
-                                <label for="vaccinations" class="form-label fw-bold">Vaccinations</label>
-                                <textarea id="vaccinations" name="vaccinations" class="form-control" rows="3"></textarea>
-                                <button type="button" class="btn btn-danger mt-2 record-button" data-target="vaccinations">
-                                    <i class="fas fa-microphone"></i>
-                                </button>
-                            </div>
-
-                            <div class="mb-3">
-                                <label for="familyHistory" class="form-label fw-bold">Antécédents familiaux</label>
-                                <textarea id="familyHistory" name="family_history" class="form-control" rows="3"></textarea>
-                                <button type="button" class="btn btn-danger mt-2 record-button" data-target="familyHistory">
-                                    <i class="fas fa-microphone"></i>
-                                </button>
-                            </div>
-                            <button type="submit" class="btn btn-success">Ajouter des antécédents</button>
-                        </form>
-                    {% endif %}
+                        {% endfor %}
+                        </div>
+                        <button type="submit" class="btn btn-primary">Enregistrer les antécédents</button>
+                    </form>
                     <div id="message"></div>
                 </div>
             </div>
+            <div class="mt-3">{% problem_editor consultation.patient %}{% vaccination_editor consultation.patient %}</div>
         </div>
 
         <!-- Examination Tab -->
-        <div class="tab-pane fade" id="examination" role="tabpanel">
-            <div class="card shadow-sm">
-                <div class="card-header bg-success text-white"style="box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.2);">
-                    <h5 class="card-title mb-0">Examen</h5>
-                </div>
-                <div class="card-body">
-                    <form method="post" action="{% url 'medical_records:consultation_page' consultation.id %}">
-                        {% csrf_token %}
-                        <input type="hidden" name="action" value="save_examination">
-        
-                        <div class="mb-3">
-                            <label for="chiefComplaint" class="form-label fw-bold">Motif de consultation</label>
-                            <textarea id="chiefComplaint" name="chief_complaint" class="form-control" rows="3">{{ examination_form.chief_complaint.value|default_if_none:"" }}</textarea>
-                            <button type="button" class="btn btn-danger mt-2 record-button" data-target="chiefComplaint">
-                                <i class="fas fa-microphone"></i>
-                            </button>
-                        </div>
-        
-                        <div class="mb-3">
-                            <label for="physicalExamination" class="form-label fw-bold">Examen physique</label>
-                            <textarea id="physicalExamination" name="physical_examination" class="form-control" rows="3">{{ examination_form.physical_examination.value|default_if_none:"" }}</textarea>
-                            <button type="button" class="btn btn-danger mt-2 record-button" data-target="physicalExamination">
-                                <i class="fas fa-microphone"></i>
-                            </button>
-                        </div>
-        
-                        <div class="mb-3">
-                            <label for="clinicalNotes" class="form-label fw-bold">Notes cliniques</label>
-                            <textarea id="clinicalNotes" name="clinical_notes" class="form-control" rows="3">{{ examination_form.clinical_notes.value|default_if_none:"" }}</textarea>
-                            <button type="button" class="btn btn-danger mt-2 record-button" data-target="clinicalNotes">
-                                <i class="fas fa-microphone"></i>
-                            </button>
-                        </div>
-        
-                        <div class="mb-3">
-                            <label for="diagnosis" class="form-label fw-bold">Diagnostic</label>
-                            <textarea id="diagnosis" name="diagnosis" class="form-control" rows="3">{{ examination_form.diagnosis.value|default_if_none:"" }}</textarea>
-                            <button type="button" class="btn btn-danger mt-2 record-button" data-target="diagnosis">
-                                <i class="fas fa-microphone"></i>
-                            </button>
-                        </div>
+        <div class="tab-pane fade" id="examination" role="tabpanel">{% include 'medical_records/_examination_tab.html' %}</div>
 
-        
-                        <button type="submit" class="btn btn-primary">Enregistrer l'examen</button>
-                    </form>
-                </div>
-            </div>
-        </div>
-        
         <!-- Medical Acts Tab -->
          <!-- In the "Medical Acts" Tab -->
         <div class="tab-pane fade" id="acts" role="tabpanel">
@@ -498,6 +356,7 @@
                     <h5 class="card-title mb-0">ECG</h5>
                 </div>
                 <div class="card-body">
+                    {% if not locked %}
                     <form id="ecg-upload-form" method="post" action="{% url 'medical_records:consultation_page' consultation.id %}" enctype="multipart/form-data">
                         {% csrf_token %}
                         <input type="hidden" name="action" value="save_ecg">
@@ -511,6 +370,7 @@
                         </div>
                         <button type="submit" class="btn btn-primary mt-3">Enregistrer l'ECG</button>
                     </form>
+                    {% elif not consultation.ecgs.first %}<p class="text-muted">Aucun ECG. La consultation est terminée : ajoutez un nouveau document dans « Fichiers ».</p>{% endif %}
                     {% if consultation.ecgs.first %}
                         <h6 class="mt-4">ECG enregistré</h6>
                         {% if consultation.ecgs.first.ecg_pdf %}
@@ -604,28 +464,12 @@ $(document).ready(function() {
                 }
             },
             error: function(response) {
-                $('#message').html('<div class="alert alert-danger">An error occurred while processing your request.</div>');
+                $('#message').html('<div class="alert alert-danger">L\'enregistrement a échoué. Vérifiez la connexion et recommencez.</div>');
             }
-        });
-        const activeTab = localStorage.getItem('activeConsultationTab');
-        if (activeTab) {
-            // Use Bootstrap's tab API to show the stored tab
-            const tabTrigger = new bootstrap.Tab(document.querySelector(`[data-bs-target="${activeTab}"]`));
-            tabTrigger.show();
-        }
-
-        // Add an event listener to all tab links
-        document.querySelectorAll('#consultationTabs button[data-bs-toggle="pill"]').forEach(tabLink => {
-            tabLink.addEventListener('shown.bs.tab', function (e) {
-                // When a new tab is shown, save its target to localStorage
-                localStorage.setItem('activeConsultationTab', e.target.getAttribute('data-bs-target'));
-            });
         });
     }
 
-    // Attach the event listener to both forms
     $('#medical-history-form').on('submit', handleMedicalHistoryFormSubmit);
-    $('#add-medical-history-form').on('submit', handleMedicalHistoryFormSubmit);
 });
 </script>
 <script>
@@ -656,6 +500,7 @@ $(document).ready(function() {
             } else {
                 currentTextarea.value = transcript; // If textarea is empty, set the value directly
             }
+            currentTextarea.dispatchEvent(new Event('input', {bubbles: true})); // garde aussi le texte dicté en brouillon
         };
 
         recognition.onend = function() {
@@ -754,6 +599,7 @@ $(document).ready(function() {
             },
             options: {
                 responsive: true,
+                spanGaps: true,
                 scales: {
                     y: {
                         title: {
@@ -772,12 +618,30 @@ $(document).ready(function() {
         });
     }
 
-    if (vitalsData.labels.length > 0) {
-        createChart('bloodPressureChart', vitalsData.labels, vitalsData.blood_pressure, 'Tension', 'mmHg', chartColors[0]);
-        createChart('temperatureChart', vitalsData.labels, vitalsData.temperature, 'Température', '°C', chartColors[1]);
-        createChart('heartRateChart', vitalsData.labels, vitalsData.heart_rate, 'Fréquence cardiaque', 'bpm', chartColors[2]);
-        createChart('weightChart', vitalsData.labels, vitalsData.weight, 'Poids', 'kg', chartColors[3]);
-    }
+    const charts = [
+        ['bloodPressureChart', 'blood_pressure', 'Tension', 'mmHg'], ['temperatureChart', 'temperature', 'Température', '°C'],
+        ['heartRateChart', 'heart_rate', 'Fréquence cardiaque', 'bpm'], ['weightChart', 'weight', 'Poids', 'kg'],
+        ['spo2Chart', 'spo2', 'SpO2', '%'], ['glycemiaChart', 'glycemia', 'Glycémie', 'g/L'],
+        ['respiratoryChart', 'respiratory_rate', 'Fréquence respiratoire', '/min'], ['waistChart', 'waist', 'Tour de taille', 'cm'],
+        ['painChart', 'pain', 'Douleur', '0 à 10'],
+    ];
+    charts.forEach(([id, name, label, unit], index) => {
+        const values = vitalsData[name];
+        if (!values.some(value => value !== null && (typeof value !== 'object' || value.systolic !== null))) return;
+        const column = document.createElement('div');
+        column.className = 'col-md-6';
+        column.innerHTML = `<div class="card shadow-sm"><div class="card-body"><canvas id="${id}" width="400" height="200"></canvas></div></div>`;
+        document.getElementById('vitals-charts').append(column);
+        createChart(id, vitalsData.labels, values, label, unit, chartColors[index % chartColors.length]);
+    });
+
+    // L'onglet ouvert reste ouvert après un enregistrement.
+    const tabKey = 'onglet-consultation-{{ consultation.pk }}';
+    document.querySelectorAll('#consultationTabs a').forEach(link =>
+        link.addEventListener('shown.bs.tab', () => sessionStorage.setItem(tabKey, link.getAttribute('href'))));
+    const wanted = {% if copied_from %}'#examination'{% else %}location.hash || sessionStorage.getItem(tabKey){% endif %};
+    const wantedTab = [...document.querySelectorAll('#consultationTabs a')].find(link => link.getAttribute('href') === wanted);
+    if (wantedTab) new bootstrap.Tab(wantedTab).show();
 
     const fileUpload = document.getElementById('file-upload');
     const descriptionInputsContainer = document.getElementById('description-inputs'); // Corrected ID
@@ -791,7 +655,7 @@ $(document).ready(function() {
                 const input = document.createElement('input');
                 input.type = 'text';
                 input.name = 'file_descriptions'; // Ensure this matches view
-                input.placeholder = `Description for ${fileUpload.files[i].name}`;
+                input.placeholder = `Description de ${fileUpload.files[i].name}`;
                 input.classList.add('form-control');
 
                 inputGroup.appendChild(input);
@@ -800,4 +664,10 @@ $(document).ready(function() {
         });
     }
 </script>
+<script src="{% static 'js/code_search.js' %}"></script>
+{% if can_examine %}
+{{ consultation_templates|json_script:"consultation-templates" }}
+{{ diagnoses|json_script:"diagnoses-data" }}
+<script src="{% static 'js/examination.js' %}"></script>
+{% endif %}
 {% endblock scripts %}

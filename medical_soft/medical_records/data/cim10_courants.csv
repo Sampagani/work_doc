@@ -1,0 +1,306 @@
+code;libelle
+A09;Gastro-entérite et colite d'origine infectieuse ou non précisée
+A15;Tuberculose de l'appareil respiratoire, confirmée
+A41;Septicémie, autre
+A46;Érysipèle
+B00;Infection par le virus de l'herpès
+B01;Varicelle
+B02;Zona
+B16;Hépatite aiguë B
+B18.1;Hépatite virale chronique B
+B18.2;Hépatite virale chronique C
+B35;Dermatophytose (mycose de la peau ou des ongles)
+B37;Candidose
+C18;Cancer du côlon
+C34;Cancer des bronches et du poumon
+C50;Cancer du sein
+C61;Cancer de la prostate
+C73;Cancer de la thyroïde
+D50;Anémie par carence en fer
+D51;Anémie par carence en vitamine B12
+D56;Thalassémie
+D64.9;Anémie, sans précision
+D68.9;Anomalie de la coagulation, sans précision
+D69.6;Thrombopénie, sans précision
+E01;Goitre et autres affections de la thyroïde par carence en iode
+E03.9;Hypothyroïdie, sans précision
+E04;Goitre non toxique, autre
+E04.1;Nodule thyroïdien simple non toxique
+E04.2;Goitre multinodulaire non toxique
+E05;Thyréotoxicose (hyperthyroïdie)
+E05.0;Hyperthyroïdie avec goitre diffus (maladie de Basedow)
+E06;Thyroïdite
+E06.3;Thyroïdite auto-immune (Hashimoto)
+E10;Diabète de type 1
+E11;Diabète de type 2
+E11.2;Diabète de type 2 avec complications rénales
+E11.3;Diabète de type 2 avec complications oculaires
+E11.4;Diabète de type 2 avec complications neurologiques
+E11.5;Diabète de type 2 avec complications vasculaires périphériques
+E11.7;Diabète de type 2 avec complications multiples
+E11.9;Diabète de type 2 sans complication
+E16.2;Hypoglycémie, sans précision
+E21;Hyperparathyroïdie et autres troubles de la parathyroïde
+E24;Syndrome de Cushing
+E27;Affections des glandes surrénales, autres
+E28.2;Syndrome des ovaires polykystiques
+E55;Carence en vitamine D
+E66;Obésité
+E78;Anomalies des lipides (dyslipidémie)
+E78.0;Hypercholestérolémie pure
+E78.1;Hypertriglycéridémie pure
+E78.2;Hyperlipidémie mixte
+E79.0;Hyperuricémie sans arthrite ni tophus
+E86;Déshydratation (hypovolémie)
+E87.1;Hyponatrémie
+E87.5;Hyperkaliémie
+E87.6;Hypokaliémie
+F00;Démence de la maladie d'Alzheimer
+F03;Démence, sans précision
+F10;Troubles liés à l'alcool
+F17;Troubles liés au tabac
+F20;Schizophrénie
+F31;Trouble bipolaire
+F32;Épisode dépressif
+F33;Trouble dépressif récurrent
+F41;Troubles anxieux, autres
+F41.0;Trouble panique
+F41.1;Anxiété généralisée
+F43;Réaction à un stress important et troubles de l'adaptation
+F51;Troubles du sommeil d'origine non organique
+G20;Maladie de Parkinson
+G35;Sclérose en plaques
+G40;Épilepsie
+G43;Migraine
+G44.2;Céphalée de tension
+G45;Accident ischémique transitoire
+G47.0;Insomnie
+G47.3;Apnée du sommeil
+G50.0;Névralgie du trijumeau
+G51.0;Paralysie faciale (Bell)
+G56.0;Syndrome du canal carpien
+G62;Polyneuropathie, autre
+H10;Conjonctivite
+H25;Cataracte liée à l'âge
+H36.0;Rétinopathie diabétique
+H40;Glaucome
+H60;Otite externe
+H65;Otite moyenne non suppurée
+H66;Otite moyenne suppurée ou sans précision
+H81;Trouble de la fonction vestibulaire (vertige)
+I05;Maladie rhumatismale de la valve mitrale
+I10;Hypertension artérielle essentielle
+I11;Cardiopathie hypertensive
+I11.0;Cardiopathie hypertensive avec insuffisance cardiaque
+I12;Néphropathie hypertensive
+I13;Cardionéphropathie hypertensive
+I15;Hypertension artérielle secondaire
+I20;Angine de poitrine
+I20.0;Angor instable
+I21;Infarctus aigu du myocarde
+I21.4;Infarctus sous-endocardique aigu du myocarde
+I24;Cardiopathie ischémique aiguë, autre
+I25;Cardiopathie ischémique chronique
+I25.2;Infarctus du myocarde ancien
+I25.5;Cardiomyopathie ischémique
+I26;Embolie pulmonaire
+I27.0;Hypertension pulmonaire primitive
+I30;Péricardite aiguë
+I31.3;Épanchement péricardique non inflammatoire
+I33;Endocardite aiguë
+I34;Atteinte non rhumatismale de la valve mitrale
+I34.0;Insuffisance mitrale
+I34.1;Prolapsus de la valve mitrale
+I35;Atteinte non rhumatismale de la valve aortique
+I35.0;Rétrécissement aortique
+I35.1;Insuffisance aortique
+I40;Myocardite aiguë
+I42;Cardiomyopathie
+I42.0;Cardiomyopathie dilatée
+I42.2;Cardiomyopathie hypertrophique, autre
+I44;Bloc auriculo-ventriculaire et bloc de branche gauche
+I44.2;Bloc auriculo-ventriculaire complet
+I44.7;Bloc de branche gauche, sans précision
+I45;Troubles de la conduction, autres
+I45.6;Syndrome de pré-excitation (Wolff-Parkinson-White)
+I46;Arrêt cardiaque
+I47.1;Tachycardie supraventriculaire
+I47.2;Tachycardie ventriculaire
+I48;Fibrillation et flutter auriculaires
+I49;Arythmies cardiaques, autres
+I49.3;Extrasystoles ventriculaires
+I49.5;Maladie du sinus
+I50;Insuffisance cardiaque
+I50.0;Insuffisance cardiaque congestive
+I50.1;Insuffisance ventriculaire gauche
+I51.7;Cardiomégalie
+I61;Hémorragie intracérébrale
+I63;Infarctus cérébral
+I64;Accident vasculaire cérébral, non précisé
+I65.2;Occlusion ou sténose de l'artère carotide
+I67;Maladies cérébrovasculaires, autres
+I69;Séquelles de maladies cérébrovasculaires
+I70;Athérosclérose
+I70.2;Athérosclérose des artères des membres
+I71;Anévrisme et dissection de l'aorte
+I71.4;Anévrisme de l'aorte abdominale, sans rupture
+I73.0;Syndrome de Raynaud
+I73.9;Maladie vasculaire périphérique, sans précision
+I74;Embolie et thrombose artérielles
+I80;Phlébite et thrombophlébite
+I80.2;Thrombose veineuse profonde des membres inférieurs
+I83;Varices des membres inférieurs
+I83.0;Varices des membres inférieurs avec ulcère
+I87.2;Insuffisance veineuse chronique
+I89.0;Lymphœdème
+I95;Hypotension
+I95.1;Hypotension orthostatique
+J00;Rhinopharyngite aiguë (rhume)
+J01;Sinusite aiguë
+J02;Pharyngite aiguë
+J03;Amygdalite aiguë (angine)
+J04;Laryngite et trachéite aiguës
+J06;Infection aiguë des voies respiratoires supérieures
+J11;Grippe, virus non identifié
+J18;Pneumopathie, micro-organisme non précisé
+J20;Bronchite aiguë
+J21;Bronchiolite aiguë
+J30;Rhinite allergique et vasomotrice
+J32;Sinusite chronique
+J42;Bronchite chronique, sans précision
+J43;Emphysème
+J44;Maladie pulmonaire obstructive chronique (BPCO), autre
+J44.1;BPCO avec épisodes aigus
+J45;Asthme
+J46;État de mal asthmatique
+J47;Bronchectasie
+J81;Œdème pulmonaire
+J84;Affections pulmonaires interstitielles, autres
+J90;Épanchement pleural
+J93;Pneumothorax
+J96;Insuffisance respiratoire
+K04;Maladies de la pulpe dentaire et des tissus périapicaux
+K20;Œsophagite
+K21;Reflux gastro-œsophagien
+K25;Ulcère de l'estomac
+K26;Ulcère du duodénum
+K29;Gastrite et duodénite
+K30;Dyspepsie fonctionnelle
+K35;Appendicite aiguë
+K40;Hernie inguinale
+K42;Hernie ombilicale
+K44;Hernie diaphragmatique (hiatale)
+K50;Maladie de Crohn
+K51;Rectocolite hémorragique
+K57;Diverticulose de l'intestin
+K58;Syndrome de l'intestin irritable
+K59.0;Constipation
+K60;Fissure et fistule de l'anus et du rectum
+K64;Hémorroïdes
+K70;Maladie alcoolique du foie
+K74;Fibrose et cirrhose du foie
+K76.0;Stéatose hépatique
+K80;Lithiase biliaire
+K81;Cholécystite
+K85;Pancréatite aiguë
+K90.0;Maladie cœliaque
+K92.2;Hémorragie gastro-intestinale, sans précision
+L02;Abcès cutané, furoncle et anthrax
+L03;Phlegmon (cellulite infectieuse)
+L20;Dermatite atopique (eczéma)
+L23;Dermite allergique de contact
+L30;Dermite, autre
+L40;Psoriasis
+L50;Urticaire
+L70;Acné
+L89;Escarre
+L93;Lupus érythémateux cutané
+L97;Ulcère du membre inférieur
+M05;Polyarthrite rhumatoïde séropositive
+M06;Polyarthrite rhumatoïde, autre
+M10;Goutte
+M15;Polyarthrose
+M16;Coxarthrose
+M17;Gonarthrose
+M19;Arthrose, autre
+M31.6;Artérite à cellules géantes, autre
+M32;Lupus érythémateux disséminé
+M34;Sclérose systémique (sclérodermie)
+M35.0;Syndrome de Gougerot-Sjögren
+M35.3;Pseudopolyarthrite rhizomélique
+M45;Spondylarthrite ankylosante
+M47;Spondylarthrose
+M51;Atteinte d'un disque intervertébral, autre
+M54.1;Radiculopathie
+M54.2;Cervicalgie
+M54.3;Sciatique
+M54.4;Lombalgie avec sciatique
+M54.5;Lombalgie basse
+M65;Synovite et ténosynovite
+M75;Lésions de l'épaule
+M75.1;Syndrome de la coiffe des rotateurs
+M77.1;Épicondylite latérale
+M79.1;Myalgie
+M79.7;Fibromyalgie
+M80;Ostéoporose avec fracture pathologique
+M81;Ostéoporose sans fracture pathologique
+N04;Syndrome néphrotique
+N10;Pyélonéphrite aiguë
+N17;Insuffisance rénale aiguë
+N18;Maladie rénale chronique
+N18.1;Maladie rénale chronique, stade 1
+N18.2;Maladie rénale chronique, stade 2
+N18.3;Maladie rénale chronique, stade 3
+N18.4;Maladie rénale chronique, stade 4
+N18.5;Maladie rénale chronique, stade 5
+N20;Calcul du rein et de l'uretère
+N23;Colique néphrétique, sans précision
+N30;Cystite
+N39.0;Infection des voies urinaires, siège non précisé
+N40;Hyperplasie de la prostate
+N41;Maladies inflammatoires de la prostate
+N76;Inflammation du vagin et de la vulve, autre
+N80;Endométriose
+N91;Aménorrhée, oligoménorrhée
+N92;Règles trop abondantes, trop fréquentes ou irrégulières
+N94.6;Dysménorrhée, sans précision
+N95;Troubles de la ménopause
+N97;Stérilité de la femme
+O10;Hypertension préexistante compliquant la grossesse
+O13;Hypertension gestationnelle
+O14;Prééclampsie
+O24;Diabète au cours de la grossesse
+R00.0;Tachycardie, sans précision
+R00.1;Bradycardie, sans précision
+R00.2;Palpitations
+R01.1;Souffle cardiaque, sans précision
+R03.0;Constatation d'une tension élevée, sans diagnostic d'hypertension
+R05;Toux
+R06.0;Dyspnée
+R07.4;Douleur thoracique, sans précision
+R10;Douleur abdominale et pelvienne
+R11;Nausées et vomissements
+R31;Hématurie, sans précision
+R42;Étourdissements
+R50;Fièvre d'origine autre et inconnue
+R51;Céphalée
+R53;Malaise et fatigue
+R55;Syncope et collapsus
+R60;Œdème
+R63.4;Perte de poids anormale
+R73;Élévation de la glycémie
+R80;Protéinurie isolée
+T78.4;Allergie, sans précision
+U07.1;COVID-19, virus identifié
+Z00.0;Examen médical général
+Z01.3;Mesure de la tension artérielle
+Z09;Examen de contrôle après traitement
+Z23;Nécessité d'une vaccination contre une maladie bactérienne
+Z34;Surveillance d'une grossesse normale
+Z72.0;Usage du tabac
+Z88.0;Antécédents d'allergie à la pénicilline
+Z92.1;Utilisation actuelle d'anticoagulants au long cours
+Z95.0;Porteur d'un stimulateur cardiaque
+Z95.1;Porteur d'un pontage coronarien
+Z95.2;Porteur d'une prothèse valvulaire cardiaque
+Z95.5;Porteur d'un stent ou d'une angioplastie coronaire

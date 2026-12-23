@@ -14,7 +14,7 @@ class ClinicSettingsForm(forms.ModelForm):
     class Meta:
         model = ClinicSettings
         fields = ['name', 'address', 'phone', 'logo', 'print_header', 'opening_time', 'closing_time',
-                  'closed_weekdays', 'first_weekday', 'appointment_minutes']
+                  'closed_weekdays', 'first_weekday', 'appointment_minutes', 'show_obstetrics']
         widgets = {
             'opening_time': forms.TimeInput(format='%H:%M', attrs={'type': 'time'}),
             'closing_time': forms.TimeInput(format='%H:%M', attrs={'type': 'time'}),

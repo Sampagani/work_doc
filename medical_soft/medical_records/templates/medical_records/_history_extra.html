@@ -1,0 +1,8 @@
+<p><strong>Alcool :</strong> {{ history.alcohol|default:"-" }}</p>
+<p><strong>Activité physique :</strong> {{ history.physical_activity|default:"-" }}</p>
+<p><strong>Alimentation :</strong> {{ history.diet|default:"-" }}</p>
+{% if history.patient.gender != 'male' and clinic.show_obstetrics %}
+<p><strong>Grossesses :</strong> {{ history.pregnancies|default_if_none:"-" }}, <strong>accouchements :</strong> {{ history.deliveries|default_if_none:"-" }}, <strong>fausses couches :</strong> {{ history.miscarriages|default_if_none:"-" }}</p>
+<p><strong>Contraception :</strong> {{ history.contraception|default:"-" }}</p>
+<p><strong>Autres antécédents obstétricaux :</strong> {{ history.obstetric_notes|default:"-" }}</p>
+{% endif %}

@@ -11,6 +11,7 @@
             <p><strong>Allergies :</strong> {{ medical_history.allergies|default:"-" }}</p>
             <p><strong>Vaccinations :</strong> {{ medical_history.vaccinations|default:"-" }}</p>
             <p><strong>Antécédents familiaux :</strong> {{ medical_history.family_history|default:"-" }}</p>
+            {% include 'medical_records/_history_extra.html' with history=medical_history %}
             <p><strong>Créé le :</strong> {{ medical_history.created_at }}</p>
             <p><strong>Modifié le :</strong> {{ medical_history.updated_at }}</p>
             <a href="{% url 'medical_records:medical_history_edit' patient_pk=patient.pk %}" class="btn btn-warning">Modifier les antécédents</a>

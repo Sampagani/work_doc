@@ -1,0 +1,22 @@
+<div class="card mb-3" id="problems">
+    <div class="card-header"><strong>Maladies suivies</strong></div>
+    <div class="card-body">
+        {% for problem in problems %}{% include 'medical_records/_problem_line.html' %}{% empty %}<p class="text-muted mb-2">Aucune maladie suivie.</p>{% endfor %}
+        {% if resolved %}<details class="mt-2"><summary>Guéries ({{ resolved|length }})</summary>
+            {% for problem in resolved %}{% include 'medical_records/_problem_line.html' %}{% endfor %}</details>{% endif %}
+        {% if can_edit %}
+        <form method="post" action="{% url 'medical_records:problem_add' patient_pk=patient.pk %}" class="row g-2 mt-2">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+            <div class="col-md-6 position-relative" data-code-search="{% url 'medical_records:search_diagnosis_codes' %}">
+                <label for="problem_label" class="form-label mb-1">Maladie</label>{{ form.label }}{{ form.code }}
+                <small class="text-muted picked-code"></small>
+                <div class="list-group picker-results shadow d-none"></div></div>
+            <div class="col-md-3"><label for="problem_started" class="form-label mb-1">Début</label>{{ form.started }}</div>
+            <div class="col-md-3"><label for="problem_status" class="form-label mb-1">État</label>{{ form.status }}</div>
+            <div class="col-md-9"><label for="problem_notes" class="form-label mb-1">Remarques</label>{{ form.notes }}</div>
+            <div class="col-md-3 d-flex align-items-end"><button type="submit" class="btn btn-primary w-100">Ajouter</button></div>
+        </form>
+        {% endif %}
+    </div>
+</div>

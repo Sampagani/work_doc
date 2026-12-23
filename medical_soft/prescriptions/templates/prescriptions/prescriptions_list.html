@@ -1,66 +1,59 @@
-<!-- prescriptions/templates/prescriptions/prescriptions_list.html -->
 {% extends 'base.html' %}
-{% load static %}
-{% load django_bootstrap5 %}
 
 {% block title %}Ordonnances - {{ consultation.patient.first_name }} {{ consultation.patient.last_name }}{% endblock %}
 
 {% block content %}
 <div class="container-fluid">
     <h2 class="mb-4">Ordonnances de {{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }}</h2>
+    <form method="get" class="row g-2 mb-3">
+        <div class="col-md-5"><input type="search" name="q" value="{{ query }}" class="form-control" placeholder="Nom ou DCI d'un médicament" aria-label="Chercher un médicament"></div>
+        <div class="col-md-3"><select name="type" class="form-select" aria-label="Type d'ordonnance">
+            <option value="">Toutes</option>
+            <option value="special" {% if kind == 'special' %}selected{% endif %}>Spéciales</option>
+            <option value="normal" {% if kind == 'normal' %}selected{% endif %}>Normales</option>
+        </select></div>
+        <div class="col-auto"><button type="submit" class="btn btn-primary">Chercher</button>
+            {% if filtered %}<a href="{% url 'prescriptions:prescription_list' consultation_id=consultation.pk %}" class="btn btn-outline-secondary">Tout afficher</a>{% endif %}</div>
+    </form>
     <div class="card shadow-sm">
         <div class="card-header bg-info text-white">
-            <h5 class="mb-0"><i class="fas fa-history me-2"></i>Ordonnances enregistrées</h5>
+            <h5 class="mb-0"><i class="fas fa-history me-2"></i>{{ page_obj.paginator.count }} ordonnance{{ page_obj.paginator.count|pluralize }}</h5>
         </div>
-        <div class="card-body p-0"> {# Remove padding for table to fit nicely #}
+        <div class="card-body p-0">
             {% if prescriptions %}
                 <div class="table-responsive">
                     <table class="table table-striped table-hover align-middle mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Date</th>
-                                <th>Type</th>
-                                <th>Médicaments</th>
-                                <th class="text-end">Actions</th>
-                            </tr>
-                        </thead>
+                        <thead class="table-light"><tr><th>Date</th><th>Type</th><th>Médicaments</th><th class="text-end">Actions</th></tr></thead>
                         <tbody>
                             {% for prescription in prescriptions %}
                                 <tr>
-                                    <td class="text-nowrap">{{ prescription.created_at|date:"d/m/Y" }}</td>
+                                    <td class="text-nowrap">{{ prescription.created_at|date:"d/m/Y" }}<small class="d-block text-muted">Dr. {{ prescription.doctor.last_name|default:prescription.doctor.username }}</small></td>
                                     <td>
-                                        {% if prescription.type %}
-                                            <span class="badge bg-warning text-dark">Spéciale</span>
-                                        {% else %}
-                                            <span class="badge bg-info">Normale</span>
-                                        {% endif %}
+                                        {% if prescription.type %}<span class="badge bg-warning text-dark">Spéciale</span>{% else %}<span class="badge bg-info">Normale</span>{% endif %}
                                         {% if prescription.cancelled_at %}
                                             <span class="badge bg-danger">Annulée</span>
                                             <small class="d-block">{{ prescription.cancelled_at|date:"d/m/Y" }} : {{ prescription.cancel_reason }}</small>
+                                        {% elif prescription.treatment_until %}
+                                            <small class="d-block">jusqu'au {{ prescription.treatment_until|date:"d/m/Y" }}</small>
                                         {% endif %}
                                     </td>
                                     <td>
                                         <ul class="list-unstyled mb-0 small">
-                                            {% for item in prescription.items.all|slice:":3" %}
-                                                <li>{{ item.medicine.Nom }} {{ item.dosage }} {{ item.get_form_display }} / {{item.frequency}} : {{item.quantity}}</li>
+                                            {% for item in prescription.items.all %}
+                                                <li><strong>{{ item.medicine.Nom }}</strong> {{ item.posology }}{% if item.duration %}, {{ item.duration }}{% endif %}</li>
                                             {% empty %}
                                                 <li class="text-muted"><em>Aucun médicament</em></li>
                                             {% endfor %}
-                                            {% if prescription.items.all|length > 3 %}
-                                                <li>… et {{ prescription.items.all|length|add:"-3" }} autre(s).</li>
-                                            {% endif %}
                                         </ul>
                                     </td>
                                     <td class="text-end">
+                                        <a href="{% url 'prescriptions:prescription_detail' pk=prescription.pk %}" class="btn btn-outline-primary btn-sm">Voir</a>
                                         {% if not prescription.cancelled_at %}
-                                        <button class="btn btn-primary btn-sm print-prescription me-1"
-                                                data-prescription-id="{{ prescription.pk }}"
-                                                title="Imprimer l'ordonnance">
-                                            <i class="fas fa-print"></i> <span class="d-none d-md-inline"></span>
-                                        </button>
-                                        {% endif %}
-                                        {% if can_prescribe and not prescription.cancelled_at %}
+                                        <button type="button" class="btn btn-primary btn-sm print-prescription" data-prescription-id="{{ prescription.pk }}" title="Imprimer l'ordonnance" aria-label="Imprimer l'ordonnance"><i class="fas fa-print"></i></button>
+                                        {% if can_prescribe %}
+                                        <a href="{% if prescription.type %}{% url 'prescriptions:special_prescription_form' %}{% else %}{% url 'prescriptions:create_prescription' %}{% endif %}?consultation_id={{ target.pk }}&amp;copy={{ prescription.pk }}" class="btn btn-success btn-sm">Refaire</a>
                                         <a href="{% url 'prescriptions:prescription_cancel' pk=prescription.pk %}" class="btn btn-outline-danger btn-sm">Annuler</a>
+                                        {% endif %}
                                         {% endif %}
                                     </td>
                                 </tr>
@@ -69,80 +62,20 @@
                     </table>
                 </div>
             {% else %}
-                <div class="alert alert-info m-3">Aucune ordonnance pour ce patient.</div>
+                <div class="alert alert-info m-3">{% if filtered %}Aucune ordonnance ne correspond.{% else %}Aucune ordonnance pour ce patient.{% endif %}</div>
             {% endif %}
         </div>
     </div>
-
+    {% include 'includes/pages.html' %}
     <div class="mt-4">
         <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-secondary">
            <i class="fas fa-arrow-left me-1"></i> Retour à la consultation
         </a>
-    </div>
-
-    <!-- Print Options Modal -->
-    <div class="modal fade" id="customConfirmModal" tabindex="-1" aria-labelledby="customConfirmModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="customConfirmModalLabel"><i class="fas fa-print me-2"></i>Options d'impression</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="form-check mb-2">
-                        <input class="form-check-input" type="checkbox" id="includeDate" checked>
-                        <label class="form-check-label" for="includeDate">Imprimer la date</label>
-                    </div>
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" id="includePatientName" checked>
-                        <label class="form-check-label" for="includePatientName">Imprimer le nom et l'âge</label>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
-                    <button type="button" class="btn btn-primary" id="customConfirmOk"><i class="fas fa-check me-1"></i>Imprimer</button>
-                </div>
-            </div>
-        </div>
     </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
 {{ block.super }}
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        // Print Modal JS
-        const printButtons = document.querySelectorAll('.print-prescription');
-        const printOptionsModalElement = document.getElementById('customConfirmModal');
-        const printOptionsModal = printOptionsModalElement ? new bootstrap.Modal(printOptionsModalElement) : null;
-        const customConfirmOk = document.getElementById('customConfirmOk');
-        const includeDateCheckbox = document.getElementById('includeDate');
-        const includePatientNameCheckbox = document.getElementById('includePatientName');
-        let currentPrintPrescriptionId = null;
-
-        if(printOptionsModal){
-            printButtons.forEach(button => {
-                button.addEventListener('click', function(event) {
-                    event.preventDefault();
-                    currentPrintPrescriptionId = this.dataset.prescriptionId;
-                    if(includeDateCheckbox) includeDateCheckbox.checked = true; // Default to checked
-                    if(includePatientNameCheckbox) includePatientNameCheckbox.checked = true; // Default to checked
-                    printOptionsModal.show();
-                });
-            });
-
-            if(customConfirmOk){
-                customConfirmOk.addEventListener('click', function() {
-                    if (!currentPrintPrescriptionId) return;
-                    const includeDate = includeDateCheckbox ? includeDateCheckbox.checked : false;
-                    const includePatientName = includePatientNameCheckbox ? includePatientNameCheckbox.checked : false;
-                    let printUrl = `/prescriptions/${currentPrintPrescriptionId}/print/?show_date=${includeDate}&show_patient_name=${includePatientName}`;
-                    window.open(printUrl, '_blank');
-                    printOptionsModal.hide();
-                });
-            }
-        }
-    });
-</script>
+{% include 'prescriptions/_print_modal.html' %}
 {% endblock scripts %}

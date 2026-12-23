@@ -15,6 +15,16 @@
 - **Nouvelles adresses :** `/dashboard/settings/` et `/dashboard/medicaltests/update/<id>/`.
 - **Fichiers locaux :** Font Awesome 6.5.1 et Chart.js 4 sont dans `static/`. Aucune page ne charge de fichier depuis Internet.
 
+**Mise à jour du lot 3 :**
+
+- **Nouveaux modèles (`medical_records`) :** `Problem` (maladies suivies), `Vaccination`, `DiagnosisCode` (catalogue CIM-10), `ConsultationDiagnosis`, `ConsultationTemplate`, `ConsultationDraft`, `ConsultationAddendum`.
+- **Nouveaux modèles (`prescriptions`) :** `PrescriptionTemplate` et `PrescriptionTemplateItem`. Une ligne d'ordonnance a aussi matin, midi, soir et coucher ; `dosage` est leur total.
+- **CIM-10 :** 305 codes courants sont fournis, pas la liste officielle complète. Pour en ajouter : `python -m django import_cim10 fichier.csv --settings=config.settings --pythonpath=.` (colonnes code et libellé).
+- **Verrouillage :** une consultation terminée refuse, côté serveur, toute modification des constantes, de l'examen, des actes, de l'ECG, des ordonnances, et toute nouvelle analyse demandée depuis sa page. Les corrections passent par `ConsultationAddendum`. Restent possibles : ajouter un fichier, et supprimer la consultation entière pour un prescripteur.
+- **Brouillon :** un par consultation et par utilisateur. La consultation ne se termine pas tant qu'un brouillon n'est ni enregistré ni effacé.
+- **Fin de traitement :** `prescriptions/services.py` la calcule d'après la ligne la plus courte ; la date se corrige à la main. Le traitement en cours ne connaît que les ordonnances faites dans l'application.
+- **Fichiers :** `medical_records/dossier.py`, `record_views.py`, `cim10.py`, `prescriptions/services.py`.
+
 **Comment lire les constats :**
 
 | Marque | Sens |

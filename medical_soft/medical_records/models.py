@@ -1,3 +1,4 @@
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
 from django.core.exceptions import ValidationError
@@ -6,6 +7,7 @@ from simple_history.models import HistoricalRecords
 import uuid
 from datetime import date, timedelta
 
+from .allergies import normalize
 from .validators import validate_medical_file
 
 class Patient(models.Model):
@@ -13,6 +15,12 @@ class Patient(models.Model):
         ('male', 'Homme'),
         ('female', 'Femme'),
         ('other', 'Autre'),
+    ]
+    BLOOD_GROUP_CHOICES = [(group, group) for group in ('A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-')]
+    SMOKING_CHOICES = [
+        ('never', 'Non-fumeur'),
+        ('former', 'Ancien fumeur'),
+        ('current', 'Fumeur'),
     ]
     legacy_uuid = models.CharField(
         max_length=36, 
@@ -35,6 +43,17 @@ class Patient(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, blank=True, null=True,
         related_name='archived_patients', verbose_name="archivé par")
     height = models.CharField(max_length=10, blank=True, null=True, verbose_name="Taille (cm)") 
+    blood_group = models.CharField(
+        "groupe sanguin", max_length=3, choices=BLOOD_GROUP_CHOICES, blank=True,
+        help_text="Déclaré par le patient : ne remplace jamais une carte de groupe avant une transfusion.")
+    occupation = models.CharField("profession", max_length=100, blank=True)
+    smoking = models.CharField("tabac", max_length=10, choices=SMOKING_CHOICES, blank=True)
+    pack_years = models.DecimalField(
+        "paquets-années", max_digits=4, decimal_places=1, blank=True, null=True, validators=[MinValueValidator(0)],
+        help_text="Paquets par jour × nombre d'années.")
+    emergency_contact_name = models.CharField("contact d'urgence", max_length=150, blank=True)
+    emergency_contact_phone = models.CharField("téléphone du contact", max_length=20, blank=True)
+    treating_doctor = models.CharField("médecin traitant", max_length=150, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     history = HistoricalRecords()
@@ -99,6 +118,14 @@ class MedicalHistory(models.Model):
     allergies = models.TextField(blank=True, null=True, verbose_name="allergies")
     vaccinations = models.TextField(blank=True, null=True, verbose_name="vaccinations")
     family_history = models.TextField(blank=True, null=True, verbose_name="antécédents familiaux")
+    alcohol = models.CharField("alcool", max_length=200, blank=True)
+    physical_activity = models.CharField("activité physique", max_length=200, blank=True)
+    diet = models.CharField("alimentation", max_length=200, blank=True)
+    pregnancies = models.PositiveSmallIntegerField("grossesses", blank=True, null=True)
+    deliveries = models.PositiveSmallIntegerField("accouchements", blank=True, null=True)
+    miscarriages = models.PositiveSmallIntegerField("fausses couches", blank=True, null=True)
+    contraception = models.CharField("contraception", max_length=200, blank=True)
+    obstetric_notes = models.TextField("autres antécédents obstétricaux", blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     history = HistoricalRecords()
@@ -132,6 +159,11 @@ class Consultation(models.Model):
     temperature = models.CharField(max_length=10, blank=True, null=True, verbose_name="température")
     heart_rate = models.IntegerField(blank=True, null=True, verbose_name="fréquence cardiaque")
     weight = models.CharField(max_length=10, blank=True, null=True, verbose_name="poids")
+    spo2 = models.PositiveSmallIntegerField("SpO2 (%)", blank=True, null=True)
+    glycemia = models.CharField("glycémie (g/L)", max_length=10, blank=True)
+    respiratory_rate = models.PositiveSmallIntegerField("fréquence respiratoire (/min)", blank=True, null=True)
+    waist = models.CharField("tour de taille (cm)", max_length=10, blank=True)
+    pain = models.PositiveSmallIntegerField("douleur (0 à 10)", blank=True, null=True)
     
     # Examination
     chief_complaint = models.TextField(blank=True, null=True, verbose_name="motif de consultation")
@@ -142,6 +174,153 @@ class Consultation(models.Model):
     def __str__(self):
         return f"Consultation for {self.patient} on {self.started_at}"
 
+    @property
+    def is_locked(self):
+        """Une consultation finie ne se modifie plus : on y ajoute une correction signée."""
+        return self.status in ('completed', 'cancelled')
+
+
+class ConsultationAddendum(models.Model):
+    """Correction ajoutée après la fin d'une consultation. Ni modifiable ni supprimable."""
+    consultation = models.ForeignKey(Consultation, on_delete=models.CASCADE, related_name='addenda')
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+', verbose_name="auteur")
+    created_at = models.DateTimeField("ajoutée le", auto_now_add=True)
+    text = models.TextField("correction")
+
+    class Meta:
+        ordering = ['created_at', 'pk']
+        verbose_name = 'correction de consultation'
+        verbose_name_plural = 'corrections de consultation'
+
+    def __str__(self):
+        return f"Correction du {self.created_at:%d/%m/%Y}"
+
+
+class ConsultationDraft(models.Model):
+    """Examen en cours de saisie, pas encore enregistré dans la consultation."""
+    consultation = models.ForeignKey(Consultation, on_delete=models.CASCADE, related_name='drafts')
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+    data = models.JSONField(default=dict)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['consultation', 'author'], name='one_draft_per_author')]
+
+
+class DiagnosisCode(models.Model):
+    """Catalogue CIM-10. La liste livrée couvre les cas courants ; voir la commande import_cim10."""
+    code = models.CharField("code", max_length=10, unique=True)
+    label = models.CharField("libellé", max_length=255)
+    search_text = models.CharField(max_length=255, editable=False, db_index=True)
+
+    class Meta:
+        ordering = ['code']
+        verbose_name = 'code CIM-10'
+        verbose_name_plural = 'codes CIM-10'
+
+    def __str__(self):
+        return f"{self.code} {self.label}"
+
+    def save(self, *args, **kwargs):
+        self.search_text = normalize(self.label)[:255]
+        super().save(*args, **kwargs)
+
+
+class ConsultationDiagnosis(models.Model):
+    """Diagnostic codé. Code et libellé sont copiés : changer le catalogue ne change pas le dossier."""
+    consultation = models.ForeignKey(Consultation, on_delete=models.CASCADE, related_name='coded_diagnoses')
+    code = models.CharField("code", max_length=10)
+    label = models.CharField("libellé", max_length=255)
+    position = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ['position', 'pk']
+        constraints = [models.UniqueConstraint(fields=['consultation', 'code'], name='one_code_per_consultation')]
+        verbose_name = 'diagnostic codé'
+        verbose_name_plural = 'diagnostics codés'
+
+    def __str__(self):
+        return f"{self.code} {self.label}"
+
+
+class ConsultationTemplate(models.Model):
+    """Trame de consultation par motif : des rubriques à remplir."""
+    name = models.CharField("nom du modèle", max_length=100, unique=True)
+    chief_complaint = models.TextField("motif de consultation", blank=True)
+    physical_examination = models.TextField("examen physique", blank=True)
+    clinical_notes = models.TextField("notes cliniques", blank=True)
+    diagnosis = models.TextField("diagnostic", blank=True)
+
+    class Meta:
+        ordering = ['name']
+        verbose_name = 'modèle de consultation'
+        verbose_name_plural = 'modèles de consultation'
+
+    def __str__(self):
+        return self.name
+
+
+class Problem(models.Model):
+    """Maladie chronique ou problème suivi, avec son code, son début et son état."""
+    STATUS_CHOICES = [
+        ('active', 'Active'),
+        ('controlled', 'Stabilisée'),
+        ('resolved', 'Guérie'),
+    ]
+    PRECISION_FORMATS = {'day': '%d/%m/%Y', 'month': '%m/%Y', 'year': '%Y'}
+
+    patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='problems')
+    code = models.CharField("code CIM-10", max_length=10, blank=True)
+    label = models.CharField("maladie", max_length=255)
+    status = models.CharField("état", max_length=10, choices=STATUS_CHOICES, default='active')
+    started_on = models.DateField("début", blank=True, null=True)
+    started_precision = models.CharField(
+        max_length=5, choices=[('day', 'jour'), ('month', 'mois'), ('year', 'année')], default='day')
+    notes = models.CharField("remarques", max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, blank=True, null=True, related_name='+')
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ['status', 'started_on', 'pk']
+        verbose_name = 'maladie suivie'
+        verbose_name_plural = 'maladies suivies'
+
+    def __str__(self):
+        return f"{self.label} ({self.code})" if self.code else self.label
+
+    @property
+    def started_display(self):
+        return self.started_on.strftime(self.PRECISION_FORMATS[self.started_precision]) if self.started_on else ''
+
+
+class Vaccination(models.Model):
+    patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='vaccination_list')
+    vaccine = models.CharField("vaccin", max_length=150)
+    given_on = models.DateField("fait le")
+    dose = models.CharField("dose", max_length=50, blank=True)
+    batch_number = models.CharField("n° de lot", max_length=50, blank=True)
+    next_due_on = models.DateField("prochain rappel", blank=True, null=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, blank=True, null=True, related_name='+')
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ['-given_on', '-pk']
+        verbose_name = 'vaccination'
+
+    def __str__(self):
+        return f"{self.vaccine} ({self.given_on:%d/%m/%Y})"
+
+    def clean(self):
+        if self.given_on and self.given_on > timezone.localdate():
+            raise ValidationError({'given_on': "La date du vaccin ne peut pas être dans le futur."})
+        if self.given_on and self.next_due_on and self.next_due_on <= self.given_on:
+            raise ValidationError({'next_due_on': "Le rappel doit être après la date du vaccin."})
+
 class VitalThreshold(models.Model):
     """Limites d'une constante chez l'adulte, réglées par le médecin dans /admin."""
     VITAL_CHOICES = [
@@ -150,16 +329,21 @@ class VitalThreshold(models.Model):
         ('temperature', 'Température (°C)'),
         ('heart_rate', 'Fréquence cardiaque (/min)'),
         ('weight', 'Poids (kg)'),
+        ('spo2', 'SpO2 (%)'),
+        ('glycemia', 'Glycémie (g/L)'),
+        ('respiratory_rate', 'Fréquence respiratoire (/min)'),
+        ('waist', 'Tour de taille (cm)'),
+        ('pain', 'Douleur (0 à 10)'),
     ]
     vital = models.CharField('constante', max_length=20, choices=VITAL_CHOICES, unique=True)
     minimum = models.DecimalField(
-        'refusé en dessous de', max_digits=5, decimal_places=1, help_text="Valeur impossible, erreur de saisie.")
+        'refusé en dessous de', max_digits=6, decimal_places=2, help_text="Valeur impossible, erreur de saisie.")
     low = models.DecimalField(
-        'signalé en dessous de', max_digits=5, decimal_places=1, blank=True, null=True)
+        'signalé en dessous de', max_digits=6, decimal_places=2, blank=True, null=True)
     high = models.DecimalField(
-        'signalé à partir de', max_digits=5, decimal_places=1, blank=True, null=True)
+        'signalé à partir de', max_digits=6, decimal_places=2, blank=True, null=True)
     maximum = models.DecimalField(
-        'refusé au-dessus de', max_digits=5, decimal_places=1, help_text="Valeur impossible, erreur de saisie.")
+        'refusé au-dessus de', max_digits=6, decimal_places=2, help_text="Valeur impossible, erreur de saisie.")
 
     class Meta:
         verbose_name = 'seuil de constante'

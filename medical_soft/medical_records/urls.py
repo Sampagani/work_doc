@@ -1,6 +1,6 @@
 # medical_records/urls.py
 from django.urls import path
-from . import views
+from . import record_views, views
 
 app_name = 'medical_records'
 
@@ -18,6 +18,23 @@ urlpatterns = [
     path('patients/<int:pk>/add_to_waiting/', views.add_to_waiting_list, name='add_to_waiting_list'),
     path('patients/<int:pk>/remove_from_waiting/', views.remove_from_waiting_list, name='remove_from_waiting_list'),
     path('patients/<int:pk>/start_consultation/', views.start_consultation, name='start_consultation'),
+
+    # Dossier structuré
+    path('patients/<int:patient_pk>/timeline/', record_views.patient_timeline, name='patient_timeline'),
+    path('patients/<int:patient_pk>/compare/', record_views.compare_consultations, name='compare_consultations'),
+    path('patients/<int:patient_pk>/problems/add/', record_views.problem_add, name='problem_add'),
+    path('problems/<int:pk>/edit/', record_views.problem_edit, name='problem_edit'),
+    path('problems/<int:pk>/delete/', record_views.problem_delete, name='problem_delete'),
+    path('patients/<int:patient_pk>/vaccinations/add/', record_views.vaccination_add, name='vaccination_add'),
+    path('vaccinations/<int:pk>/edit/', record_views.vaccination_edit, name='vaccination_edit'),
+    path('vaccinations/<int:pk>/delete/', record_views.vaccination_delete, name='vaccination_delete'),
+    path('consultation/<int:consultation_id>/draft/', record_views.consultation_draft, name='consultation_draft'),
+    path('consultation/<int:consultation_id>/addendum/', record_views.addendum_add, name='addendum_add'),
+    path('api/diagnosis-codes/', record_views.search_diagnosis_codes, name='search_diagnosis_codes'),
+    path('consultation-templates/', record_views.template_list, name='consultation_template_list'),
+    path('consultation-templates/add/', record_views.template_edit, name='consultation_template_add'),
+    path('consultation-templates/<int:template_id>/edit/', record_views.template_edit, name='consultation_template_edit'),
+    path('consultation-templates/<int:template_id>/delete/', record_views.template_delete, name='consultation_template_delete'),
 
     # Medical History URLs
     path('patients/<int:patient_pk>/medical_history/add/', views.medical_history_add, name='medical_history_add'),

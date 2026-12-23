@@ -16,7 +16,9 @@
             <p><strong>Patient :</strong> {{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }}</p>
             <p><strong>Date de la consultation :</strong> {{ consultation.started_at|date:"d/m/Y H:i" }}</p>
 
-            {% if prescription_items %}
+            {% if locked %}
+                <div class="alert alert-secondary"><i class="fas fa-lock me-1"></i>Cette ordonnance vient d'une consultation terminée : elle ne se modifie plus. Faites une nouvelle ordonnance.</div>
+            {% elif prescription_items %}
                 <div class="alert alert-info">
                     <i class="fas fa-info-circle me-1"></i>
                     Cliquez sur <span class="badge bg-danger"><i class="fas fa-trash-alt"></i></span> pour retirer un médicament. Le retrait est immédiat.
@@ -26,9 +28,7 @@
                         <thead class="table-light">
                             <tr>
                                 <th>Médicament</th>
-                                <th>Dosage</th>
-                                <th>Forme</th>
-                                <th>Fréquence</th>
+                                <th>Posologie</th>
                                 <th>Durée</th>
                                 <th>Instructions</th>
                                 <th class="text-center">Action</th>
@@ -38,10 +38,8 @@
                         {% for item in prescription_items %}
                             <tr id="item-row-{{ item.id }}">
                                 <td>{{ item.medicine.Nom }}</td>
-                                <td>{{ item.dosage }}</td>
-                                <td>{{ item.get_form_display }}</td>
-                                <td>{{ item.get_frequency_display }}</td>
-                                <td>{{ item.quantity }}</td>
+                                <td>{{ item.posology }}</td>
+                                <td>{{ item.duration|default:"-" }}</td>
                                 <td>{{ item.instructions|default:"-" }}</td>
                                 <td class="text-center">
                                     <button type="button" class="btn btn-danger btn-sm delete-item-btn"
@@ -90,7 +88,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const itemId = this.dataset.itemId;
             const itemName = this.dataset.itemName;
 
-            if (confirm(`Are you sure you want to delete "${itemName}" from the prescription? This action is immediate.`)) {
+            if (confirm(`Retirer « ${itemName} » de cette ordonnance ? Le retrait est immédiat.`)) {
                 deleteForm.action = `/prescriptions/delete-item/${itemId}/`;
                 deleteForm.submit();
             }

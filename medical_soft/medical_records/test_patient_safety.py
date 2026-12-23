@@ -213,7 +213,7 @@ class SafetyTests(TestCase):
         self.vitals(blood_pressure='130 / 85 mmHg', temperature='37,5 °C', heart_rate='72', weight='70,5 kg')
         k = self.consultation
         self.assertEqual((k.blood_pressure, k.temperature, k.heart_rate, k.weight), ('130/85', '37.5', 72, '70.5'))
-        self.vitals()
+        self.vitals(blood_pressure='')  # le navigateur envoie toujours le champ, même vide
         self.assertFalse(self.consultation.blood_pressure)
 
     def test_abnormal_vitals_are_flagged_with_the_doctor_s_thresholds(self):

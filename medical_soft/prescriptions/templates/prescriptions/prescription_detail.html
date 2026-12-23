@@ -24,6 +24,7 @@
                 <div class="col-md-6">
                     <p><strong>Créé le :</strong> {{ prescription.created_at|date:"d/m/Y H:i" }}</p>
                     <p><strong>Valable jusqu'au :</strong> {{ prescription.valid_until|date:"j F Y" }}</p>
+                    {% if prescription.treatment_until %}<p><strong>Fin du traitement :</strong> {{ prescription.treatment_until|date:"j F Y" }}</p>{% endif %}
                 </div>
             </div>
 
@@ -35,29 +36,37 @@
             {% endif %}
             <h4 class="mt-4 mb-3">Médicaments prescrits</h4>
             {% if prescription.items.all %}
+                {% if previous %}
+                <p class="small mb-2">Changements par rapport à l'ordonnance spéciale du <a href="{% url 'prescriptions:prescription_detail' pk=previous.pk %}">{{ previous.created_at|date:"d/m/Y" }}</a> :</p>
+                {% endif %}
                 <div class="table-responsive">
-                    <table class="table table-bordered table-hover">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Médicament</th>
-                                <th>Dosage</th>
-                                <th>Forme</th>
-                                <th>Fréquence</th>
-                                <th>Durée ou quantité</th>
-                                <th>Instructions</th>
-                            </tr>
-                        </thead>
+                    <table class="table table-bordered align-middle" id="prescription-lines">
+                        <thead class="table-light"><tr>{% if previous %}<th></th>{% endif %}<th>Médicament</th><th>Posologie</th><th>Durée</th><th>Instructions</th></tr></thead>
                         <tbody>
+                            {% if previous %}
+                            {% for state, item, old in changes %}
+                                <tr class="{% if state == 'added' %}table-success{% elif state == 'changed' %}table-warning{% elif state == 'removed' %}table-danger{% endif %}">
+                                    <td>{% if state == 'added' %}Ajouté{% elif state == 'changed' %}Modifié{% elif state == 'removed' %}Retiré{% else %}Inchangé{% endif %}</td>
+                                    {% if state == 'removed' %}
+                                    <td><del>{{ old.medicine.Nom }}</del></td><td><del>{{ old.posology }}</del></td><td><del>{{ old.duration }}</del></td><td></td>
+                                    {% else %}
+                                    <td>{{ item.medicine.Nom }} <small class="text-muted">({{ item.medicine.Dci|default:"-" }})</small></td>
+                                    <td>{{ item.posology }}{% if state == 'changed' and old.posology != item.posology %}<small class="d-block">avant : {{ old.posology }}</small>{% endif %}</td>
+                                    <td>{{ item.duration|default:"-" }}{% if state == 'changed' and old.quantity != item.quantity %}<small class="d-block">avant : {{ old.duration|default:"-" }}</small>{% endif %}</td>
+                                    <td>{{ item.instructions|default:"-" }}{% if state == 'changed' and old.instructions != item.instructions %}<small class="d-block">avant : {{ old.instructions|default:"-" }}</small>{% endif %}</td>
+                                    {% endif %}
+                                </tr>
+                            {% endfor %}
+                            {% else %}
                             {% for item in prescription.items.all %}
                                 <tr>
                                     <td>{{ item.medicine.Nom }} <small class="text-muted">({{ item.medicine.Dci|default:"-" }})</small></td>
-                                    <td>{{ item.dosage }}</td>
-                                    <td>{{ item.get_form_display }}</td>
-                                    <td>{{ item.get_frequency_display }}</td>
-                                    <td>{{ item.quantity }}</td> {# This is the 'duration' field in the model #}
+                                    <td>{{ item.posology }}</td>
+                                    <td>{{ item.duration|default:"-" }}</td>
                                     <td>{{ item.instructions|default:"-" }}</td>
                                 </tr>
                             {% endfor %}
+                            {% endif %}
                         </tbody>
                     </table>
                 </div>
@@ -73,74 +82,37 @@
                 <button class="btn btn-primary ms-2 print-prescription" data-prescription-id="{{ prescription.pk }}">
                     <i class="fas fa-print me-1"></i> Imprimer
                 </button>
+                {% if can_prescribe %}
+                {% if open_consultation and open_consultation.pk != prescription.consultation_id %}
+                <form method="post" action="{% url 'prescriptions:prescription_renew' pk=prescription.pk %}" class="d-inline" onsubmit="this.querySelector('button').disabled = true">{% csrf_token %}
+                    <button type="submit" class="btn btn-success ms-2"><i class="fas fa-rotate me-1"></i> Renouveler</button></form>
+                {% endif %}
+                {% with target=open_consultation|default:consultation %}
+                <a href="{% if prescription.type %}{% url 'prescriptions:special_prescription_form' %}{% else %}{% url 'prescriptions:create_prescription' %}{% endif %}?consultation_id={{ target.pk }}&amp;copy={{ prescription.pk }}" class="btn btn-outline-success ms-2">{% if prescription.type and prescription.consultation_id == target.pk and not target.is_locked %}Modifier{% else %}Refaire avec des changements{% endif %}</a>
+                {% endwith %}
+                {% endif %}
                 {% endif %}
             </div>
+            {% if can_prescribe and prescription.items.all %}
+            <details class="mt-4">
+                <summary>Enregistrer comme modèle</summary>
+                <form method="post" action="{% url 'prescriptions:template_save' pk=prescription.pk %}" class="row g-2 mt-1">
+                    {% csrf_token %}
+                    <div class="col-md-4"><input type="text" name="name" maxlength="100" required class="form-control" placeholder="Nom du modèle" aria-label="Nom du modèle"></div>
+                    <div class="col-md-4"><input type="text" name="condition" maxlength="100" class="form-control" list="known-conditions" placeholder="Maladie (HTA, diabète…)" aria-label="Maladie">
+                        <datalist id="known-conditions">{% for condition in conditions %}<option value="{{ condition }}">{% endfor %}</datalist></div>
+                    <div class="col-auto"><button type="submit" class="btn btn-outline-primary">Enregistrer</button></div>
+                </form>
+                <small class="text-muted">Seuls les médicaments et la posologie sont gardés, rien du patient. Les autres médecins du cabinet voient aussi ce modèle.</small>
+            </details>
+            {% endif %}
         </div>
     </div>
 
-    <!-- Print Options Modal (Copied from prescriptions_list.html) -->
-    <div class="modal fade" id="customConfirmModal" tabindex="-1" aria-labelledby="customConfirmModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="customConfirmModalLabel"><i class="fas fa-print me-2"></i>Options d'impression</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="form-check mb-2">
-                        <input class="form-check-input" type="checkbox" id="includeDate" checked>
-                        <label class="form-check-label" for="includeDate">Imprimer la date</label>
-                    </div>
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" id="includePatientName" checked>
-                        <label class="form-check-label" for="includePatientName">Imprimer le nom et l'âge</label>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
-                    <button type="button" class="btn btn-primary" id="customConfirmOk"><i class="fas fa-check me-1"></i>Imprimer</button>
-                </div>
-            </div>
-        </div>
-    </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
 {{ block.super }}
-<script>
-    // Script for Print Modal (copied from prescriptions_list.html)
-    document.addEventListener('DOMContentLoaded', function() {
-        const printButtons = document.querySelectorAll('.print-prescription');
-        const printOptionsModalElement = document.getElementById('customConfirmModal');
-        const printOptionsModal = printOptionsModalElement ? new bootstrap.Modal(printOptionsModalElement) : null;
-        const customConfirmOk = document.getElementById('customConfirmOk');
-        const includeDateCheckbox = document.getElementById('includeDate');
-        const includePatientNameCheckbox = document.getElementById('includePatientName');
-        let currentPrintPrescriptionId = null;
-
-        if(printOptionsModal){
-            printButtons.forEach(button => {
-                button.addEventListener('click', function(event) {
-                    event.preventDefault();
-                    currentPrintPrescriptionId = this.dataset.prescriptionId;
-                    if(includeDateCheckbox) includeDateCheckbox.checked = true;
-                    if(includePatientNameCheckbox) includePatientNameCheckbox.checked = true;
-                    printOptionsModal.show();
-                });
-            });
-
-            if(customConfirmOk){
-                customConfirmOk.addEventListener('click', function() {
-                    if (!currentPrintPrescriptionId) return;
-                    const includeDate = includeDateCheckbox ? includeDateCheckbox.checked : false;
-                    const includePatientName = includePatientNameCheckbox ? includePatientNameCheckbox.checked : false;
-                    let printUrl = `/prescriptions/${currentPrintPrescriptionId}/print/?show_date=${includeDate}&show_patient_name=${includePatientName}`;
-                    window.open(printUrl, '_blank');
-                    printOptionsModal.hide();
-                });
-            }
-        }
-    });
-</script>
+{% include 'prescriptions/_print_modal.html' %}
 {% endblock scripts %}

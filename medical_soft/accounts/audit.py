@@ -18,7 +18,14 @@ PK_MODELS = {
 VIEW_PK_MODELS = {
     'medical_records:consultation_delete': 'medical_records.Consultation',
     'medical_records:allergy_delete': 'medical_records.Allergy',
+    'medical_records:problem_edit': 'medical_records.Problem',
+    'medical_records:problem_delete': 'medical_records.Problem',
+    'medical_records:vaccination_edit': 'medical_records.Vaccination',
+    'medical_records:vaccination_delete': 'medical_records.Vaccination',
 }
+# Enregistrement automatique, toutes les quelques secondes : il noierait le journal.
+# L'enregistrement réel de l'examen, lui, est noté.
+QUIET_VIEWS = {'medical_records:consultation_draft'}
 # Champs à suivre pour remonter d'un enregistrement à son patient.
 PATHS_TO_PATIENT = ('patient', 'consultation', 'prescription', 'analyses_test', 'invoice')
 
@@ -113,6 +120,8 @@ def write_entry(request, response):
     """Une panne du journal ne doit jamais empêcher de soigner : elle est seulement signalée."""
     audit = getattr(request, 'audit', None)
     if not audit or (response.status_code >= 400 and response.status_code != 403):
+        return
+    if request.resolver_match.view_name in QUIET_VIEWS and response.status_code != 403:
         return
     try:
         apps.get_model('accounts.AccessLog').objects.create(

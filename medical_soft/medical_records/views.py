@@ -3,7 +3,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from .forms import AllergyForm, AllergyFormSet, EMPTY_ALLERGIES, PatientForm, MedicalHistoryForm, VitalsForm, ExaminationForm, TestOrderForm, MedicalActForm, ScheduleAfterAnalysisForm
-from .models import Allergy, Patient, WaitingList, MedicalHistory, Consultation, MedicalTest, MedicalAct, TestOrder, ConsultationAct, Medicine, ECG, ConsultationFile
+from .models import Allergy, Patient, WaitingList, MedicalHistory, Consultation, MedicalTest, MedicalAct, TestOrder, ConsultationAct, Medicine, ECG, ConsultationFile, ConsultationTemplate, DiagnosisCode
 from django.db.models import Count, Q, Max, OuterRef, Subquery, Prefetch
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -15,10 +15,12 @@ from django.views.decorators.http import require_POST
 from accounts.models import UserProfile
 from accounts.permissions import NURSE, NURSE_FORBIDDEN_ACTIONS, can_prescribe, is_admin, is_care_staff
 from .allergies import known_allergies, normalize
-from .search import patient_search, same_person
-from .services import delete_patient_permanently, patient_contents
+from .dossier import visit_matches
+from .search import parse_day, patient_search, same_person
+from .services import (
+    EXAMINATION_FIELDS, delete_patient_permanently, patient_contents, set_diagnoses, unsaved_drafts)
 from .validators import validate_medical_file
-from .vitals import abnormal_vitals
+from .vitals import abnormal_vitals, parse_blood_pressure, parse_number
 from django.utils import timezone
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
@@ -171,7 +173,7 @@ def patient_detail(request, pk):
 
     if request.method == 'POST':
         if 'medical_history_form_submitted' in request.POST:
-            medical_history_form = MedicalHistoryForm(request.POST, instance=medical_history)
+            medical_history_form = MedicalHistoryForm(request.POST, instance=medical_history, patient=patient)
             if medical_history_form.is_valid():
                 if medical_history:
                     medical_history_form.save()
@@ -204,14 +206,14 @@ def patient_detail(request, pk):
             else:
                 messages.error(request, 'Corrigez les erreurs ci-dessous.')
                 form = PatientForm(instance=patient)
-                medical_history_form = MedicalHistoryForm(instance=medical_history)
+                medical_history_form = MedicalHistoryForm(instance=medical_history, patient=patient)
                 return render(request, 'medical_records/patient_form.html',
                               {'form': form, 'form_type': 'Edit', 'patient': patient,
                                'medical_history_form': medical_history_form, 'results': results_without_values,
                                'forms': forms})
         else:
             form = PatientForm(request.POST, request.FILES, instance=patient)
-            medical_history_form = MedicalHistoryForm(instance=medical_history)
+            medical_history_form = MedicalHistoryForm(instance=medical_history, patient=patient)
             if form.is_valid():
                 form.save()
                 messages.success(request, 'Patient enregistré.')
@@ -222,7 +224,7 @@ def patient_detail(request, pk):
                                'medical_history_form': medical_history_form})
     else:
         form = PatientForm(instance=patient)
-        medical_history_form = MedicalHistoryForm(instance=medical_history)
+        medical_history_form = MedicalHistoryForm(instance=medical_history, patient=patient)
 
     if results_without_values:
         forms = [MedicalTestResultForm(instance=result) for result in results_without_values]
@@ -247,11 +249,11 @@ def patient_edit(request, pk):
 
     patient = get_object_or_404(Patient, pk=pk)
     medical_history = getattr(patient, 'medical_history', None)
-    medical_history_form = MedicalHistoryForm(instance=medical_history)
+    medical_history_form = MedicalHistoryForm(instance=medical_history, patient=patient)
 
     if request.method == 'POST' and 'medical_history_form_submitted' in request.POST:
         # Onglet « Antécédents » : formulaire distinct de celui du profil.
-        medical_history_form = MedicalHistoryForm(request.POST, instance=medical_history)
+        medical_history_form = MedicalHistoryForm(request.POST, instance=medical_history, patient=patient)
         form = PatientForm(instance=patient)
         if medical_history_form.is_valid():
             history = medical_history_form.save(commit=False)
@@ -413,6 +415,16 @@ def start_consultation(request, pk):
     return _open_consultation(request, get_object_or_404(Patient, pk=pk))
 
 
+def _refuse_unsaved_draft(request, consultation):
+    """Une consultation terminée est verrouillée : un examen pas encore enregistré serait perdu."""
+    drafts = unsaved_drafts(consultation)
+    if drafts:
+        authors = ', '.join(draft.author.get_full_name() or draft.author.username for draft in drafts)
+        messages.error(request, f"Un examen saisi par {authors} n'est pas enregistré. "
+                                "Enregistrez-le ou effacez le brouillon avant de terminer la consultation.")
+    return bool(drafts)
+
+
 def _open_consultation(request, patient):
     if _refuse_archived(request, patient):
         return redirect('medical_records:patient_detail', pk=patient.pk)
@@ -423,6 +435,8 @@ def _open_consultation(request, patient):
 
     # Une consultation restée ouverte est terminée ET facturée avant d'en ouvrir une autre.
     for previous in in_progress_consultations:
+        if _refuse_unsaved_draft(request, previous):
+            return redirect('medical_records:consultation_page', consultation_id=previous.id)
         try:
             invoice, created = close_consultation(previous, invoice_if_empty=False)
         except UnpricedActError as error:
@@ -458,7 +472,7 @@ def medical_history_add(request, patient_pk):
         messages.error(request, "Ce patient a déjà des antécédents : modifiez-les.")
         return redirect('medical_records:patient_detail', pk=patient_pk)
     if request.method == 'POST':
-        form = MedicalHistoryForm(request.POST)
+        form = MedicalHistoryForm(request.POST, patient=patient)
         if form.is_valid():
             medical_history = form.save(commit=False)
             medical_history.patient = patient
@@ -466,7 +480,7 @@ def medical_history_add(request, patient_pk):
             messages.success(request, 'Antécédents enregistrés.')
             return redirect('medical_records:patient_detail', pk=patient_pk)
     else:
-        form = MedicalHistoryForm()
+        form = MedicalHistoryForm(patient=patient)
     return render(request, 'medical_records/medical_history_form.html',
                   {'form': form, 'form_type': 'Add', 'patient': patient})
 
@@ -496,7 +510,7 @@ def medical_history_edit(request, patient_pk):
             messages.success(request, 'Antécédents enregistrés.')
             return redirect('medical_records:medical_history_edit', patient_pk=patient_pk)
     else:
-        form = MedicalHistoryForm(instance=medical_history)
+        form = MedicalHistoryForm(instance=medical_history, patient=patient)
     return render(request, 'medical_records/medical_history_form.html',
                   {'form': form, 'form_type': 'Edit', 'patient': patient, 'medical_history': medical_history})
 
@@ -524,25 +538,23 @@ class ConsultationView(LoginRequiredMixin, View):
 
         all_consultations = patient.patient_consultations.all().order_by('started_at')
 
-        vitals_data = {
-            'labels': [c.started_at.strftime('%d/%m') for c in all_consultations if
-                       c.blood_pressure and c.temperature and c.heart_rate and c.weight],
-            'blood_pressure': [],
-            'temperature': [c.temperature for c in all_consultations if
-                            c.blood_pressure and c.temperature and c.heart_rate and c.weight],
-            'heart_rate': [c.heart_rate for c in all_consultations if
-                           c.blood_pressure and c.temperature and c.heart_rate and c.weight],
-            'weight': [c.weight for c in all_consultations if
-                       c.blood_pressure and c.temperature and c.heart_rate and c.weight],
-        }
-
+        # Une visite compte dès qu'elle a une constante ; une valeur absente laisse un trou dans la courbe.
+        charted = ('temperature', 'heart_rate', 'weight', 'spo2', 'glycemia', 'respiratory_rate', 'waist', 'pain')
+        vitals_data = {name: [] for name in ('labels', 'blood_pressure', *charted)}
         for c in all_consultations:
-            if c.blood_pressure and c.temperature and c.heart_rate and c.weight:
+            if not c.blood_pressure and all(getattr(c, name) in (None, '') for name in charted):
+                continue
+            vitals_data['labels'].append(timezone.localtime(c.started_at).strftime('%d/%m/%y'))
+            try:
+                systolic, diastolic = map(int, parse_blood_pressure(c.blood_pressure or ''))
+            except ValidationError:
+                systolic = diastolic = None
+            vitals_data['blood_pressure'].append({'systolic': systolic, 'diastolic': diastolic})
+            for name in charted:
                 try:
-                    systolic, diastolic = map(int, c.blood_pressure.split('/'))
-                    vitals_data['blood_pressure'].append({'systolic': systolic, 'diastolic': diastolic})
-                except ValueError:
-                    vitals_data['blood_pressure'].append({'systolic': None, 'diastolic': None})
+                    vitals_data[name].append(float(parse_number(getattr(c, name))))
+                except ValidationError:
+                    vitals_data[name].append(None)
 
         bmi = None
         bmi_category = None
@@ -579,17 +591,34 @@ class ConsultationView(LoginRequiredMixin, View):
             bmi_category = "Taille invalide"
             bmi_color_class = "bg-secondary"
 
+        drafts = [] if consultation.is_locked else unsaved_drafts(consultation)
+        draft = next((d for d in drafts if d.author_id == request.user.pk), None)
+        examination_form, diagnoses, copied_from = self._examination(request, consultation, draft)
+
         context = {
+            'locked': consultation.is_locked,
+            'diagnoses': diagnoses,
+            'copied_from': copied_from,
+            'draft': draft,
+            'other_drafts': [d for d in drafts if d is not draft],
+            'can_examine': not consultation.is_locked and request.user.user_type != NURSE,
+            'previous_visits': patient.patient_consultations.exclude(
+                pk=consultation.pk).select_related('doctor').order_by('-started_at')[:10],
+            'addenda': consultation.addenda.select_related('author'),
+            'consultation_templates': [
+                {'name': template.name, **{name: getattr(template, name) for name in EXAMINATION_FIELDS}}
+                for template in ConsultationTemplate.objects.all()],
             'consultation': consultation,
             'vitals_form': vitals_form or VitalsForm(instance=consultation),
             'abnormal_vitals': abnormal_vitals(consultation),
-            'examination_form': ExaminationForm(instance=consultation),
+            'examination_form': examination_form,
             'test_form': TestOrderForm(),
             'act_form': MedicalActForm(),
             'schedule_form': ScheduleAfterAnalysisForm(),
             'available_acts': MedicalAct.objects.all(),
             'vitals_data': vitals_data,
-            'medical_history_form': MedicalHistoryForm(instance=getattr(patient, 'medical_history', None)),
+            'medical_history_form': MedicalHistoryForm(
+                instance=getattr(patient, 'medical_history', None), patient=patient),
             'today': today,
             'bmi': bmi,
             'bmi_category': bmi_category,
@@ -601,11 +630,47 @@ class ConsultationView(LoginRequiredMixin, View):
         }
         return render(request, self.template_name, context)
 
+    @staticmethod
+    def _examination(request, consultation, draft):
+        """Formulaire d'examen : examen enregistré, ou brouillon, plus la copie d'une visite précédente.
+
+        Rien n'est enregistré ici : le médecin relit puis enregistre lui-même.
+        """
+        initial = {name: getattr(consultation, name) or '' for name in EXAMINATION_FIELDS}
+        diagnoses = list(consultation.coded_diagnoses.values('code', 'label'))
+        if draft:
+            initial = {name: draft.data.get(name, '') for name in EXAMINATION_FIELDS}
+            codes = draft.data.get('codes', [])
+            labels = {**dict(DiagnosisCode.objects.filter(code__in=codes).values_list('code', 'label')),
+                      **{diagnosis['code']: diagnosis['label'] for diagnosis in diagnoses}}
+            diagnoses = [{'code': code, 'label': labels[code]} for code in codes if code in labels]
+
+        source_id = request.GET.get('copy_exam', '')
+        source = None
+        if source_id.isdigit() and not consultation.is_locked:
+            source = consultation.patient.patient_consultations.filter(
+                pk=source_id).exclude(pk=consultation.pk).first()
+        if source:
+            for name in ('physical_examination', 'clinical_notes', 'diagnosis'):
+                # Le texte déjà saisi aujourd'hui n'est jamais remplacé.
+                text = (getattr(source, name) or '').strip()
+                if text and text not in initial[name].replace('\r\n', '\n'):
+                    initial[name] = f"{initial[name]}\n{text}".strip()
+            known = {diagnosis['code'] for diagnosis in diagnoses}
+            diagnoses += [d for d in source.coded_diagnoses.values('code', 'label') if d['code'] not in known]
+        return ExaminationForm(instance=consultation, initial=initial), diagnoses, source
+
+    # Refusées après la fin : la consultation ne se modifie plus, on y ajoute une correction signée.
+    LOCKED_ACTIONS = {'save_vitals', 'save_examination', 'order_test', 'add_act', 'save_ecg'}
+
     def post(self, request, consultation_id):
         consultation = get_object_or_404(Consultation, id=consultation_id)
         action = request.POST.get('action')
         if request.user.user_type == NURSE and action in NURSE_FORBIDDEN_ACTIONS:
             raise PermissionDenied
+        if consultation.is_locked and action in self.LOCKED_ACTIONS:
+            messages.error(request, "Cette consultation est terminée et verrouillée. Ajoutez une correction signée.")
+            return redirect('medical_records:consultation_page', consultation_id=consultation_id)
 
         if action == 'save_vitals':
             form = VitalsForm(request.POST, instance=consultation)
@@ -621,6 +686,11 @@ class ConsultationView(LoginRequiredMixin, View):
             form = ExaminationForm(request.POST, instance=consultation)
             if form.is_valid():
                 form.save()
+                if 'diagnosis_codes_present' in request.POST:
+                    unknown = set_diagnoses(consultation, request.POST.getlist('diagnosis_code'))
+                    if unknown:
+                        messages.warning(request, f"Code CIM-10 inconnu, non enregistré : {', '.join(unknown)}.")
+                consultation.drafts.filter(author=request.user).delete()
                 messages.success(request, 'Examen enregistré.', extra_tags='examination_saved')
                 return redirect('medical_records:consultation_page', consultation_id=consultation_id)
             else:
@@ -696,6 +766,8 @@ class ConsultationView(LoginRequiredMixin, View):
             return redirect('medical_records:consultation_page', consultation_id=consultation_id)
 
         elif action == 'end_consultation':
+            if not consultation.is_locked and _refuse_unsaved_draft(request, consultation):
+                return redirect('medical_records:consultation_page', consultation_id=consultation_id)
             try:
                 invoice, created = close_consultation(consultation)
             except UnpricedActError as error:
@@ -787,8 +859,20 @@ def consultation_history(request, consultation_id):
                 )
             )
         ),
-        Prefetch('ecgs')
+        Prefetch('ecgs'),
+        'coded_diagnoses',
+        'addenda__author',
     ).order_by('-started_at')
+
+    query = request.GET.get('q', '').strip()
+    first_day, last_day = parse_day(request.GET.get('from')), parse_day(request.GET.get('to'))
+    if first_day:
+        consultations_qs = consultations_qs.filter(started_at__date__gte=first_day)
+    if last_day:
+        consultations_qs = consultations_qs.filter(started_at__date__lte=last_day)
+    if query:
+        words = normalize(query).split()
+        consultations_qs = [visit for visit in consultations_qs if words and visit_matches(visit, words)]
 
     processed_consultations_list = []
     for cons in consultations_qs:
@@ -813,6 +897,11 @@ def consultation_history(request, consultation_id):
         'page_obj': page_obj,
         'consultation': current_consultation,
         'active_tab': 'consultation_history',
+        'query': query,
+        'first_day': first_day,
+        'last_day': last_day,
+        'filtered': bool(query or first_day or last_day),
+        'open_consultation': patient.patient_consultations.filter(status='in_progress').first(),
     }
     return render(request, 'medical_records/consultation_history_list.html', context)
 
@@ -871,7 +960,7 @@ def save_medical_history(request, pk):
     medical_history = getattr(patient, 'medical_history', None)
 
     if request.method == 'POST':
-        form = MedicalHistoryForm(request.POST, instance=medical_history)
+        form = MedicalHistoryForm(request.POST, instance=medical_history, patient=patient)
         if form.is_valid():
             if medical_history:
                 form.save()
@@ -899,7 +988,9 @@ def patient_report_view(request, patient_id):
         Prefetch(
             'consultationact_set',
             queryset=ConsultationAct.objects.select_related('medical_act')
-        )
+        ),
+        'coded_diagnoses',
+        'addenda__author',
     ).order_by('-started_at')
 
     prescriptions = Prescription.objects.filter(

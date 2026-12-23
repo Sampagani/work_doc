@@ -86,9 +86,9 @@
                     <li>
                         <div class="medication-item-line1">{{ med.original_index }}/ {{ med.name }}</div>
                         <div class="medication-item-line2">
-                            <span class="drug-info">{{ med.dosage }} - {{ med.form }}{% if med.frequency != "---" and med.frequency %} / {{ med.frequency }}{% endif %}</span>
+                            <span class="drug-info">{{ med.posology }}</span>
                             {% if med.instructions %}<span class="instructions">{{ med.instructions }}</span>{% endif %}
-                            {% if med.frequency != "---" and med.frequency and med.quantity %}<span class="drug-quantity">Qps : {{ med.quantity }}</span>{% endif %}
+                            {% if med.quantity %}<span class="drug-quantity">Qps : {{ med.quantity }}</span>{% endif %}
                         </div>
                     </li>
                 {% endfor %}
@@ -98,9 +98,9 @@
                     <li>
                         <div class="medication-item-line1">{{ med.original_index }}/ {{ med.name }}</div>
                         <div class="medication-item-line2">
-                            <span class="drug-info">{{ med.dosage }} - {{ med.form }}{% if med.frequency != "---" and med.frequency %} / {{ med.frequency }}{% endif %}</span>
+                            <span class="drug-info">{{ med.posology }}</span>
                             {% if med.instructions %}<span class="instructions">{{ med.instructions }}</span>{% endif %}
-                            {% if med.frequency != "---" and med.frequency and med.quantity %}<span class="drug-quantity">Qps : {{ med.quantity }}</span>{% endif %}
+                            {% if med.quantity %}<span class="drug-quantity">Qps : {{ med.quantity }}</span>{% endif %}
                         </div>
                     </li>
                 {% endfor %}

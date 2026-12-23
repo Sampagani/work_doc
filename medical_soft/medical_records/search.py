@@ -5,7 +5,7 @@ from datetime import datetime
 from django.db.models import Q
 
 from .allergies import normalize
-from .models import Patient
+from .models import DiagnosisCode, Patient
 
 
 def _as_date(word):
@@ -15,6 +15,11 @@ def _as_date(word):
         except ValueError:
             pass
     return None
+
+
+def parse_day(text):
+    """Date d'un filtre, ou None si elle est vide ou illisible."""
+    return _as_date((text or '').strip())
 
 
 def patient_search(text):
@@ -47,3 +52,15 @@ def same_person(first_name, last_name, date_of_birth):
         if sorted([normalize(patient.first_name) or patient.first_name,
                    normalize(patient.last_name) or patient.last_name]) == wanted
     ]
+
+
+def diagnosis_search(text, limit=20):
+    """Codes CIM-10 par code (« I10 », « i 10 ») ou par mots du libellé, sans tenir compte des accents."""
+    words = normalize(text).split()
+    if not words:
+        return DiagnosisCode.objects.none()
+    code = re.sub(r'\s', '', text).upper()
+    by_label = Q()
+    for word in words:
+        by_label &= Q(search_text__contains=word)
+    return DiagnosisCode.objects.filter(Q(code__startswith=code) | by_label)[:limit]

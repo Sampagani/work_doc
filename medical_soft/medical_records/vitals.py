@@ -63,7 +63,7 @@ def abnormal_vitals(consultation, limits=None):
         else:
             found = (_flag(limits.get('systolic'), systolic), _flag(limits.get('diastolic'), diastolic))
             flags['blood_pressure'] = 'high' if 'high' in found else 'low' if 'low' in found else None
-    for vital in ('temperature', 'heart_rate', 'weight'):
+    for vital in ('temperature', 'heart_rate', 'weight', 'spo2', 'glycemia', 'respiratory_rate', 'waist', 'pain'):
         value = getattr(consultation, vital)
         if value in (None, ''):
             continue

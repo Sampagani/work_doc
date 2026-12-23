@@ -10,7 +10,9 @@ from accounts.permissions import ACCOUNTANT, NURSE, SECRETARY, can_prescribe, is
 from analyses.models import AnalysesTest
 from appointments.models import Appointment
 from billing.services import unpaid_patients
+from medical_records.dossier import due_vaccinations
 from medical_records.models import Consultation, WaitingList
+from prescriptions.services import ending_treatments
 
 RESULTS_DAYS = 7
 
@@ -31,6 +33,9 @@ def home_context(user):
         context['waiting_entries'] = WaitingList.objects.select_related('patient').order_by('added_at')
         context['open_consultations'] = Consultation.objects.filter(
             status='in_progress').select_related('patient', 'doctor').order_by('-started_at')
+        treatments, vaccines = ending_treatments(), due_vaccinations()
+        context['ending_treatments'], context['ending_treatments_count'] = treatments[:5], treatments.count()
+        context['due_vaccines'], context['due_vaccines_count'] = vaccines[:5], vaccines.count()
     if can_prescribe(user) or user.user_type == NURSE:
         context['results'] = recent_results()[:10]
     if can_prescribe(user) or user.user_type in (SECRETARY, ACCOUNTANT):

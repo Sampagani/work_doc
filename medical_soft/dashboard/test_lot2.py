@@ -67,10 +67,10 @@ class Lot2Tests(TestCase):
     # Accueil
     def test_home_shows_the_blocks_of_each_role(self):
         expected = {
-            'doctor': {'appointments', 'waiting', 'open', 'results', 'unpaid'},
-            'replacement': {'appointments', 'waiting', 'open', 'results', 'unpaid'},
-            'nurse': {'appointments', 'waiting', 'open', 'results'},
-            'secretary': {'appointments', 'waiting', 'open', 'unpaid'},
+            'doctor': {'appointments', 'waiting', 'open', 'treatments', 'vaccines', 'results', 'unpaid'},
+            'replacement': {'appointments', 'waiting', 'open', 'treatments', 'vaccines', 'results', 'unpaid'},
+            'nurse': {'appointments', 'waiting', 'open', 'treatments', 'vaccines', 'results'},
+            'secretary': {'appointments', 'waiting', 'open', 'treatments', 'vaccines', 'unpaid'},
             'accountant': {'unpaid'},
             'admin': {'admin'},
         }

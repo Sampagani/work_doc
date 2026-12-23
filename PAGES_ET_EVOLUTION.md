@@ -9,7 +9,8 @@ Le détail technique (champs, relations, règles) est dans [REFERENCE_MEDICAL_SO
 - **Base solide :** le parcours complet existe déjà, de l'accueil du patient à la facture.
 - **Fait, la sécurité du patient (lot 1) :** allergies en rouge sur chaque page du patient, ordonnance bloquée en cas d'allergie, prescription réservée au médecin, journal d'accès.
 - **Fait, le quotidien (lot 2) :** accueil du jour selon le rôle, interface en français, recherche partout, réglages du cabinet, écrans pour téléphone.
-- **Premier écart restant, les données en texte libre :** une analyse saisie « 1,2 » ne peut ni déclencher une alerte ni tracer une courbe.
+- **Fait, le dossier structuré (lot 3) :** maladies et diagnostics codés, vaccins, ligne de temps, consultation verrouillée après la fin, ordonnances renouvelées en un clic.
+- **Premier écart restant, les analyses en texte libre :** une analyse saisie « 1,2 » ne peut ni déclencher une alerte ni tracer une courbe.
 - **Second écart restant, la gestion :** pas d'agenda par médecin, pas de paiements séparés, pas de reçu.
 
 ## Les 7 lots
@@ -18,7 +19,7 @@ Le détail technique (champs, relations, règles) est dans [REFERENCE_MEDICAL_SO
 |:-:|---|:-:|---|
 | **1** ✅ | Sécurité du patient et droits d'accès (**programmé**) | 23 | Évite un accident ou une fuite |
 | **2** ✅ | Accueil utile, français partout, défauts visibles (**programmé**) | 19 | Gain immédiat chaque jour |
-| **3** | Dossier et consultation structurés | 20 | Consultation plus rapide et plus complète |
+| **3** ✅ | Dossier et consultation structurés (**programmé**) | 20 | Consultation plus rapide et plus complète |
 | **4** | Analyses, alertes et scores | 21 | S'appuie sur les données du lot 3 |
 | **5** | Agenda, caisse et gestion du cabinet | 31 | Organisation et revenus fiables |
 | **6** | Documents professionnels en PDF | 13 | Image du cabinet, traçabilité |
@@ -146,6 +147,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 
 - Identité, sexe, naissance, taille, téléphone, adresse.
 - Photo par fichier ou webcam.
+- Groupe sanguin, profession, tabac, contact d'urgence, médecin traitant.
 - Allergies saisies dès la création du dossier.
 - Onglet des antécédents en modification.
 - Alerte avant d'enregistrer un patient qui existe déjà.
@@ -157,7 +159,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 |:-:|---|
 | 1 ✅ | Allergies en liste structurée : substance, réaction, gravité |
 | 2 ✅ | Boutons « Enregistrer et consulter » et « Enregistrer et mettre en attente » |
-| 3 | Groupe sanguin, profession, tabac, contact d'urgence, médecin traitant |
+| 3 ✅ | Groupe sanguin, profession, tabac, contact d'urgence, médecin traitant |
 | 5 | Assurance : organisme, numéro, taux de prise en charge |
 | 6 | Consentement du patient, daté et conservé |
 
@@ -168,7 +170,9 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 **Aujourd'hui**
 
 - Bandeau des allergies et des maladies graves ; liste des allergies à compléter sur place.
-- Quatre onglets : profil, antécédents, consultations, analyses.
+- Cinq onglets : profil, antécédents, vaccins, consultations, analyses.
+- Maladies suivies et traitement en cours, visibles dès l'ouverture.
+- Dossier complet sur une ligne de temps, avec un filtre par type.
 - Archiver et restaurer le dossier.
 - Saisie rapide des derniers résultats d'analyses.
 
@@ -178,8 +182,8 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 |:-:|---|
 | 1 ✅ | Bandeau rouge permanent : allergies et maladies graves |
 | 2 ✅ | Remplir l'onglet des consultations avec les vraies visites |
-| 3 | Dossier complet sur une ligne de temps : visites, ordonnances, analyses, documents, rendez-vous |
-| 3 | Liste des problèmes actifs et des traitements en cours |
+| 3 ✅ | Dossier complet sur une ligne de temps : visites, ordonnances, analyses, documents, rendez-vous |
+| 3 ✅ | Liste des problèmes actifs et des traitements en cours |
 | 5 | Solde du patient et lien vers ses factures |
 
 ### Page 9. Suppression d'un patient
@@ -205,14 +209,17 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 **Aujourd'hui**
 
 - Six zones de texte : maladies graves, maladies, chirurgies, allergies (ancien texte), vaccins, famille.
+- Maladies codées CIM-10, avec début (année, mois ou jour) et état.
+- Carnet de vaccination ; les rappels des 30 prochains jours et en retard sont sur l'accueil.
+- Mode de vie ; antécédents obstétricaux pour les patientes, à masquer dans les réglages du cabinet.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 3 | Maladies chroniques codées (CIM-10), avec date de début et état |
-| 3 | Carnet de vaccination avec dates et rappels |
-| 3 | Antécédents obstétricaux et mode de vie, si utile à la spécialité |
+| 3 ✅ | Maladies chroniques codées (CIM-10), avec date de début et état |
+| 3 ✅ | Carnet de vaccination avec dates et rappels |
+| 3 ✅ | Antécédents obstétricaux et mode de vie, si utile à la spécialité |
 
 ### Page 11. Rapport patient
 
@@ -221,6 +228,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 **Aujourd'hui**
 
 - Trois onglets : consultations et actes, évolution des ordonnances, évolution des analyses.
+- Page à part pour comparer deux visites, les différences en couleur.
 
 **Évolution proposée**
 
@@ -228,7 +236,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 |:-:|---|
 | 4 | Courbes des analyses et des constantes dans le temps |
 | 6 | Résumé PDF du dossier, à remettre à un confrère |
-| 3 | Comparaison de deux visites côte à côte |
+| 3 ✅ | Comparaison de deux visites côte à côte |
 
 
 ## 3. Consultation
@@ -239,10 +247,13 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 
 **Aujourd'hui**
 
-- Constantes : tension, température, pouls, poids ; IMC et quatre graphiques. Valeurs impossibles refusées, valeurs anormales signalées.
+- Constantes : tension, température, pouls, poids, SpO2, glycémie, fréquence respiratoire, tour de taille, douleur ; IMC et graphiques. Valeurs impossibles refusées, valeurs anormales signalées.
 - Antécédents, examen avec dictée vocale, actes, ECG, fichiers (PDF, JPEG, PNG, 10 Mo au plus).
 - Suivi planifié au premier créneau libre.
 - Fin de consultation avec facture automatique.
+- Modèles par motif, 500 phrases toutes faites, diagnostics CIM-10.
+- Brouillon gardé pendant la frappe.
+- Consultation verrouillée après la fin ; une correction est ajoutée, datée et signée.
 
 **Évolution proposée**
 
@@ -251,12 +262,12 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 | 1 ✅ | Allergies visibles en permanence |
 | 1 ✅ | Contrôle des valeurs impossibles et couleur pour les valeurs anormales (seuils fixés par le médecin) |
 | 1 ✅ | Fichiers limités aux PDF et images, avec une taille maximale |
-| 3 | Constantes en plus : SpO2, glycémie, fréquence respiratoire, tour de taille, douleur |
-| 3 | Brancher les 500 phrases toutes faites déjà présentes dans le projet |
-| 3 | Diagnostic codé CIM-10, avec recherche |
-| 3 | Modèles de consultation par motif (HTA, diabète, douleur thoracique…) |
-| 3 | Enregistrement automatique du brouillon |
-| 3 | Verrouillage après la fin ; toute correction est ajoutée, datée et signée |
+| 3 ✅ | Constantes en plus : SpO2, glycémie, fréquence respiratoire, tour de taille, douleur |
+| 3 ✅ | Brancher les 500 phrases toutes faites déjà présentes dans le projet |
+| 3 ✅ | Diagnostic codé CIM-10, avec recherche |
+| 3 ✅ | Modèles de consultation par motif (HTA, diabète, douleur thoracique…) |
+| 3 ✅ | Enregistrement automatique du brouillon |
+| 3 ✅ | Verrouillage après la fin ; toute correction est ajoutée, datée et signée |
 | 4 | Interprétation d'ECG structurée : rythme, fréquence, axe, PR, QRS, QTc |
 
 ### Page 13. Historique des consultations
@@ -266,13 +277,15 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 **Aujourd'hui**
 
 - Cinq visites par page, avec actes, analyses et ordonnances.
+- Recherche par date, diagnostic ou médicament.
+- Bouton « Reprendre » pour l'examen ou le traitement.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 3 | Recherche par date, diagnostic ou médicament |
-| 3 | Bouton « Reprendre » pour copier l'examen ou le traitement précédent |
+| 3 ✅ | Recherche par date, diagnostic ou médicament |
+| 3 ✅ | Bouton « Reprendre » pour copier l'examen ou le traitement précédent |
 
 
 ## 4. Rendez-vous
@@ -341,7 +354,8 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 **Aujourd'hui**
 
 - Recherche par nom ou DCI dès 2 lettres.
-- Dosage, forme, fréquence, durée, instructions.
+- Matin, midi, soir, coucher, avec total calculé ; forme, fréquence, durée, instructions.
+- Modèles et favoris par maladie, créés à partir d'une ordonnance.
 - Doublons refusés.
 - Réservée au médecin et au remplaçant. Une allergie qui correspond bloque l'enregistrement jusqu'à confirmation.
 
@@ -351,8 +365,8 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 |:-:|---|
 | 1 ✅ | **Allergies en rouge en haut de l'écran**, avec blocage à confirmer si le nom ou la DCI correspond |
 | 1 ✅ | Création réservée au médecin ; la secrétaire peut seulement imprimer |
-| 3 | Posologie claire : matin, midi, soir, coucher |
-| 3 | Modèles et favoris par maladie |
+| 3 ✅ | Posologie claire : matin, midi, soir, coucher |
+| 3 ✅ | Modèles et favoris par maladie |
 | 4 | Alerte d'interactions et de contre-indications : **exige une base de médicaments officielle ou sous licence** |
 | 4 | Rappel de la fonction rénale (DFG) quand elle est connue |
 
@@ -363,14 +377,16 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 **Aujourd'hui**
 
 - Préremplie avec la dernière ordonnance spéciale.
+- Renouvellement en un clic ; lignes modifiées, ajoutées et retirées en couleur.
+- Date de fin de traitement ; alerte 15 jours avant sur l'accueil et la fiche patient.
 - Ouvre la page d'impression après l'enregistrement.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 3 | Renouvellement en un clic, avec les changements mis en évidence |
-| 3 | Date de fin de traitement et alerte avant l'échéance |
+| 3 ✅ | Renouvellement en un clic, avec les changements mis en évidence |
+| 3 ✅ | Date de fin de traitement et alerte avant l'échéance |
 
 ### Page 19. Liste, détail et annulation d'ordonnances
 
@@ -378,7 +394,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 
 **Aujourd'hui**
 
-- Dix dernières ordonnances du patient.
+- Toutes les ordonnances du patient, 20 par page, avec recherche et bouton « Refaire ».
 - Annulation avec motif par l'auteur, ou par un administrateur qui est aussi médecin. L'ordonnance reste visible et ne s'imprime plus.
 
 **Évolution proposée**
@@ -386,7 +402,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 | Lot | Fonction |
 |:-:|---|
 | 1 ✅ | Annuler au lieu de supprimer, avec le motif |
-| 3 | Toutes les ordonnances, avec recherche et bouton « Refaire » |
+| 3 ✅ | Toutes les ordonnances, avec recherche et bouton « Refaire » |
 
 ### Page 20. Impression de l'ordonnance
 

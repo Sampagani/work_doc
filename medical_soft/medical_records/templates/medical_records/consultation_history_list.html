@@ -9,6 +9,13 @@
         
         <!-- Main Content Area -->
 
+            <form method="get" class="row g-2 mb-3 align-items-end">
+                <div class="col-md-5"><label for="history-q" class="form-label mb-1">Diagnostic, motif ou médicament</label><input type="search" id="history-q" name="q" value="{{ query }}" class="form-control"></div>
+                <div class="col-6 col-md-2"><label for="history-from" class="form-label mb-1">Du</label><input type="date" id="history-from" name="from" value="{{ first_day|date:'Y-m-d' }}" class="form-control"></div>
+                <div class="col-6 col-md-2"><label for="history-to" class="form-label mb-1">Au</label><input type="date" id="history-to" name="to" value="{{ last_day|date:'Y-m-d' }}" class="form-control"></div>
+                <div class="col-auto"><button type="submit" class="btn btn-primary">Chercher</button>
+                    {% if filtered %}<a href="?" class="btn btn-outline-secondary">Tout afficher</a>{% endif %}</div>
+            </form>
             {% if page_obj %}
                 <div class="consultation-list">
                     {% for past_consultation in page_obj %}
@@ -64,7 +71,10 @@
                                             <h5><i class="fas fa-notes-medical text-primary me-2"></i>Examen et diagnostic</h5>
                                             <p class="mb-1"><strong>Motif :</strong> {{ past_consultation.chief_complaint|default_if_none:"-"|linebreaksbr }}</p>
                                             <p class="mb-1"><strong>Notes :</strong> {{ past_consultation.clinical_notes|default_if_none:"-"|linebreaksbr }}</p>
+                                            <p class="mb-1"><strong>Examen :</strong> {{ past_consultation.physical_examination|default_if_none:"-"|linebreaksbr }}</p>
                                             <p><strong>Diagnostic :</strong> {{ past_consultation.diagnosis|default_if_none:"-"|linebreaksbr }}</p>
+                                            {% if past_consultation.coded_diagnoses.all %}<p>{% for diagnosis in past_consultation.coded_diagnoses.all %}<span class="badge bg-light text-dark border">{{ diagnosis }}</span> {% endfor %}</p>{% endif %}
+                                            {% include 'medical_records/_addenda.html' with entries=past_consultation.addenda.all %}
 
                                             <h5 class="mt-3"><i class="fas fa-clipboard-list text-info me-2"></i>Actes</h5>
                                             {% if past_consultation.consultationact_set.all %}
@@ -127,7 +137,7 @@
                                                      {% if prescription.cancelled_at %}<span class="badge bg-danger">Annulée</span> <small>{{ prescription.cancel_reason }}</small>{% endif %}
                                                      <ul class="list-unstyled small mb-2">
                                                         {% for item in prescription.items.all %}
-                                                        <li class="mb-1"><i class="fas fa-pills me-1"></i> {{ item.medicine.Nom }} <span class="text-muted">({{ item.dosage }})</span></li>
+                                                        <li class="mb-1"><i class="fas fa-pills me-1"></i> {{ item.medicine.Nom }} <span class="text-muted">{{ item.posology }}</span></li>
                                                         {% empty %}
                                                         <li class="text-muted fst-italic">Ordonnance vide.</li>
                                                         {% endfor %}
@@ -145,6 +155,12 @@
                                         <i class="fas {% if past_consultation.status == 'in_progress' %}fa-play{% else %}fa-eye{% endif %}"></i> {% if past_consultation.status == 'in_progress' %}Reprendre{% else %}Voir tout{% endif %}
                                     </a>
 
+                                    {% if can_prescribe and open_consultation and past_consultation.id != open_consultation.id %}
+                                    <a href="{% url 'medical_records:consultation_page' consultation_id=open_consultation.pk %}?copy_exam={{ past_consultation.pk }}" class="btn btn-sm btn-success">Reprendre l'examen</a>
+                                    {% for prescription in past_consultation.prescriptions.all %}{% if not prescription.cancelled_at %}
+                                    <a href="{% if prescription.type %}{% url 'prescriptions:special_prescription_form' %}{% else %}{% url 'prescriptions:create_prescription' %}{% endif %}?consultation_id={{ open_consultation.pk }}&amp;copy={{ prescription.pk }}" class="btn btn-sm btn-outline-success">Reprendre le traitement{% if prescription.type %} spécial{% endif %}</a>
+                                    {% endif %}{% endfor %}
+                                    {% endif %}
                                     {% if can_prescribe and past_consultation.id != consultation.id %}
                                     <form method="post" action="{% url 'medical_records:consultation_delete' pk=past_consultation.id %}" style="display: inline;" onsubmit="return confirm('Voulez-vous vraiment supprimer cette consultation et TOUTES ses données (actes, ordonnances, analyses…) ? Cette action est définitive.');">
                                         {% csrf_token %}
@@ -160,49 +176,10 @@
                     {% endfor %}
                 </div>
 
-                {# Pagination Controls #}
-                {% if page_obj.has_other_pages %}
-                   <nav aria-label="Pages" class="mt-4">
-                       <ul class="pagination justify-content-center">
-                           {% if page_obj.has_previous %}
-                               <li class="page-item">
-                                   <a class="page-link" href="?page=1" aria-label="Première">« Première</a>
-                               </li>
-                               <li class="page-item">
-                                   <a class="page-link" href="?page={{ page_obj.previous_page_number }}" aria-label="Précédent">‹ Précédent</a>
-                               </li>
-                           {% else %}
-                               <li class="page-item disabled">
-                                   <span class="page-link" aria-hidden="true">« Première</span>
-                               </li>
-                                <li class="page-item disabled">
-                                   <span class="page-link" aria-hidden="true">‹ Précédent</span>
-                               </li>
-                           {% endif %}
-
-                           <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} sur {{ page_obj.paginator.num_pages }}</span></li>
-
-                           {% if page_obj.has_next %}
-                               <li class="page-item">
-                                   <a class="page-link" href="?page={{ page_obj.next_page_number }}" aria-label="Suivant">Suivant ›</a>
-                               </li>
-                               <li class="page-item">
-                                   <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}" aria-label="Dernière">Dernière »</a>
-                               </li>
-                           {% else %}
-                               <li class="page-item disabled">
-                                   <span class="page-link" aria-hidden="true">Suivant ›</span>
-                               </li>
-                               <li class="page-item disabled">
-                                   <span class="page-link" aria-hidden="true">Dernière »</span>
-                               </li>
-                           {% endif %}
-                       </ul>
-                   </nav>
-                {% endif %}
+                {% include 'includes/pages.html' %}
 
             {% else %}
-                <div class="alert alert-info mt-4">Aucune consultation passée.</div>
+                <div class="alert alert-info mt-4">{% if filtered %}Aucune visite ne correspond.{% else %}Aucune consultation passée.{% endif %}</div>
             {% endif %}
 
              {# Back Button #}

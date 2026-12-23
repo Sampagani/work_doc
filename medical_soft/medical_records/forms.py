@@ -1,6 +1,6 @@
 # medical_records/forms.py
 from django import forms
-from .models import Allergy, Patient, MedicalHistory, Consultation, MedicalAct, MedicalTest, Medicine, TestOrder, ConsultationAct
+from .models import Allergy, Patient, MedicalHistory, Consultation, ConsultationTemplate, DiagnosisCode, MedicalAct, MedicalTest, Medicine, Problem, TestOrder, ConsultationAct, Vaccination
 from django.utils import timezone
 from django.core.exceptions import ValidationError
 from django.conf import settings
@@ -8,7 +8,9 @@ import logging
 import os
 from django.core.files.base import ContentFile
 import base64
+import re
 import uuid
+from datetime import date
 from io import BytesIO  # Import BytesIO
 from PIL import Image, ImageOps
 
@@ -24,7 +26,8 @@ class PatientForm(forms.ModelForm):
     class Meta:
         model = Patient
         fields = ['first_name', 'last_name', 'date_of_birth', 'gender', 'height', 'phone_number', 'address',
-                  'profile_image']
+                  'blood_group', 'occupation', 'smoking', 'pack_years', 'emergency_contact_name',
+                  'emergency_contact_phone', 'treating_doctor', 'profile_image']
         widgets = {
             'date_of_birth': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
         }
@@ -83,10 +86,22 @@ class PatientForm(forms.ModelForm):
 #         }
         
 
-class MedicalHistoryForm(forms.ModelForm):
+class KeepMissingFieldsMixin:
+    """Un champ absent des données envoyées garde sa valeur : il n'est jamais effacé en silence."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.is_bound:
+            for name in [name for name in self.fields if self.add_prefix(name) not in self.data]:
+                del self.fields[name]
+
+
+class MedicalHistoryForm(KeepMissingFieldsMixin, forms.ModelForm):
     class Meta:
         model = MedicalHistory
-        fields = ['serious_conditions', 'past_illnesses', 'surgeries', 'allergies', 'vaccinations', 'family_history']
+        fields = ['serious_conditions', 'past_illnesses', 'surgeries', 'allergies', 'vaccinations', 'family_history',
+                  'alcohol', 'physical_activity', 'diet',
+                  'pregnancies', 'deliveries', 'miscarriages', 'contraception', 'obstetric_notes']
         widgets = {
             'serious_conditions': forms.Textarea(attrs={'rows': 2}),
             'past_illnesses': forms.Textarea(attrs={'rows': 3}),
@@ -94,7 +109,19 @@ class MedicalHistoryForm(forms.ModelForm):
             'allergies': forms.Textarea(attrs={'rows': 3}),
             'vaccinations': forms.Textarea(attrs={'rows': 3}),
             'family_history': forms.Textarea(attrs={'rows': 3}),
+            'obstetric_notes': forms.Textarea(attrs={'rows': 2}),
         }
+
+    OBSTETRIC_FIELDS = ('pregnancies', 'deliveries', 'miscarriages', 'contraception', 'obstetric_notes')
+
+    def __init__(self, *args, patient=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        from dashboard.models import ClinicSettings
+        patient = patient or (self.instance.patient if self.instance.pk else None)
+        male = patient is not None and patient.gender == 'male'
+        if male or not ClinicSettings.load().show_obstetrics:
+            for name in self.OBSTETRIC_FIELDS:
+                self.fields.pop(name, None)
 
 
 class AllergyForm(forms.ModelForm):
@@ -112,15 +139,30 @@ AllergyFormSet = forms.modelformset_factory(Allergy, form=AllergyForm, extra=3)
 EMPTY_ALLERGIES = {'allergy-TOTAL_FORMS': '0', 'allergy-INITIAL_FORMS': '0'}
 
 
-class VitalsForm(forms.ModelForm):
+class VitalsForm(KeepMissingFieldsMixin, forms.ModelForm):
+    # Texte, pour accepter « 98 % » ou « 16 /min » ; clean_* rend un nombre entier.
+    spo2 = forms.CharField(label="SpO2 (%)", required=False, widget=forms.TextInput(attrs={'placeholder': '98 %'}))
+    respiratory_rate = forms.CharField(
+        label="Fréquence respiratoire", required=False, widget=forms.TextInput(attrs={'placeholder': '16 /min'}))
+    pain = forms.CharField(
+        label="Douleur (0 à 10)", required=False, widget=forms.TextInput(attrs={'placeholder': '0 à 10'}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs['class'] = 'form-control'
+
     class Meta:
         model = Consultation
-        fields = ['blood_pressure', 'temperature', 'heart_rate', 'weight']
+        fields = ['blood_pressure', 'temperature', 'heart_rate', 'weight',
+                  'spo2', 'glycemia', 'respiratory_rate', 'waist', 'pain']
         widgets = {
             'blood_pressure': forms.TextInput(attrs={'placeholder': '120/80 mmHg'}),
             'temperature': forms.TextInput(attrs={'placeholder': '37 °C'}),
             'heart_rate': forms.TextInput(attrs={'placeholder': '70 battements/min'}),
             'weight': forms.TextInput(attrs={'placeholder': '70 kg'}),
+            'glycemia': forms.TextInput(attrs={'placeholder': '1,00 g/L'}),
+            'waist': forms.TextInput(attrs={'placeholder': '90 cm'}),
         }
 
     def clean_blood_pressure(self):
@@ -156,7 +198,33 @@ class VitalsForm(forms.ModelForm):
         value = self._clean_number('heart_rate', '')
         return value if value in (None, '') else int(value)
 
-class ExaminationForm(forms.ModelForm):
+    def _clean_integer(self, vital, unit):
+        value = self._clean_number(vital, unit)
+        if value in (None, ''):
+            return None
+        if '.' in value:
+            raise ValidationError("Écrivez un nombre entier.")
+        return int(value)
+
+    def clean_spo2(self):
+        return self._clean_integer('spo2', '%')
+
+    def clean_respiratory_rate(self):
+        return self._clean_integer('respiratory_rate', '/ *min')
+
+    def clean_pain(self):
+        return self._clean_integer('pain', '/ *10')
+
+    def clean_waist(self):
+        return self._clean_number('waist', 'cm')
+
+    def clean_glycemia(self):
+        try:
+            return self._clean_number('glycemia', 'g/l')
+        except ValidationError as error:
+            raise ValidationError(f"{error.message} Écrivez la glycémie en g/L : 1,10, et non 110.")
+
+class ExaminationForm(KeepMissingFieldsMixin, forms.ModelForm):
     class Meta:
         model = Consultation
         fields = ['chief_complaint', 'physical_examination', 'clinical_notes', 'diagnosis']
@@ -166,6 +234,83 @@ class ExaminationForm(forms.ModelForm):
             'clinical_notes': forms.Textarea(attrs={'rows': 5}),
             'diagnosis': forms.Textarea(attrs={'rows': 3}),
         }
+
+class ConsultationTemplateForm(forms.ModelForm):
+    class Meta:
+        model = ConsultationTemplate
+        fields = ['name', 'chief_complaint', 'physical_examination', 'clinical_notes', 'diagnosis']
+        widgets = {name: forms.Textarea(attrs={'rows': 5}) for name in fields[1:]}
+
+
+def parse_partial_date(text):
+    """« 2015 », « 05/2015 » ou « 12/05/2015 » → (date, précision)"""
+    match = re.fullmatch(r'(?:(?:(\d{1,2})/)?(\d{1,2})/)?(\d{4})', text.strip())
+    if not match:
+        raise ValidationError("Écrivez 2015, 05/2015 ou 12/05/2015.")
+    day, month, year = match.groups()
+    try:
+        value = date(int(year), int(month or 1), int(day or 1))
+    except ValueError:
+        raise ValidationError("Cette date n'existe pas.")
+    return value, 'day' if day else 'month' if month else 'year'
+
+
+class ProblemForm(forms.ModelForm):
+    started = forms.CharField(
+        label="Début", required=False, max_length=10,
+        widget=forms.TextInput(attrs={'placeholder': '2015, 05/2015 ou 12/05/2015'}))
+
+    class Meta:
+        model = Problem
+        fields = ['label', 'code', 'status', 'notes']
+        widgets = {'code': forms.HiddenInput()}
+
+    field_order = ['label', 'code', 'started', 'status', 'notes']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['label'].widget.attrs.update({'placeholder': 'Maladie ou code CIM-10', 'autocomplete': 'off'})
+        if self.instance.pk:
+            self.initial['started'] = self.instance.started_display
+        for field in self.fields.values():
+            field.widget.attrs['class'] = 'form-select' if isinstance(field.widget, forms.Select) else 'form-control'
+
+    def clean_code(self):
+        code = self.cleaned_data['code'].strip().upper()
+        if code and code != self.instance.code and not DiagnosisCode.objects.filter(code=code).exists():
+            raise ValidationError("Code CIM-10 inconnu.")
+        return code
+
+    def clean_started(self):
+        text = self.cleaned_data['started']
+        if not text:
+            return None
+        value, precision = parse_partial_date(text)
+        if value > timezone.localdate():
+            raise ValidationError("La date de début ne peut pas être dans le futur.")
+        return value, precision
+
+    def save(self, commit=True):
+        started = self.cleaned_data['started']
+        self.instance.started_on, self.instance.started_precision = started or (None, 'day')
+        return super().save(commit)
+
+
+class VaccinationForm(forms.ModelForm):
+    class Meta:
+        model = Vaccination
+        fields = ['vaccine', 'given_on', 'dose', 'batch_number', 'next_due_on']
+        widgets = {
+            'given_on': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+            'next_due_on': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+            'dose': forms.TextInput(attrs={'placeholder': '1re dose, rappel…'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs['class'] = 'form-control'
+
 
 class TestOrderForm(forms.ModelForm):
     test = forms.ModelChoiceField(queryset=MedicalTest.objects.all())

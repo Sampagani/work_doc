@@ -1,13 +1,19 @@
 {% extends 'base.html' %}
-{% load django_bootstrap5 patient_safety %}
+{% load django_bootstrap5 patient_safety static %}
 {% block content %}
 <div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>Fiche patient</h2>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="me-auto">Fiche patient</h2>
+        <a href="{% url 'medical_records:patient_timeline' patient_pk=patient.pk %}" class="btn btn-primary"><i class="fas fa-timeline me-1"></i> Dossier complet</a>
+        <a href="{% url 'medical_records:compare_consultations' patient_pk=patient.pk %}" class="btn btn-outline-primary"><i class="fas fa-code-compare me-1"></i> Comparer deux visites</a>
         {# *** NEW: Link to Report Page *** #}
         <a href="{% url 'medical_records:patient_report' patient_id=patient.pk %}" class="btn btn-info">
             <i class="fas fa-chart-line me-1"></i> Voir le rapport
         </a>
+    </div>
+    <div class="row">
+        <div class="col-lg-6">{% problem_editor patient %}</div>
+        <div class="col-lg-6">{% current_treatment_card patient %}</div>
     </div>
     {% allergy_editor patient %}
     <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
@@ -19,6 +25,11 @@
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="pills-medical-history-tab" data-bs-toggle="pill" data-bs-target="#pills-medical-history" type="button" role="tab" aria-controls="pills-medical-history" aria-selected="false">
                 <i class="fas fa-history"></i> Antécédents
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="pills-vaccinations-tab" data-bs-toggle="pill" data-bs-target="#pills-vaccinations" type="button" role="tab" aria-controls="pills-vaccinations" aria-selected="false">
+                <i class="fas fa-syringe"></i> Vaccins
             </button>
         </li>
         <li class="nav-item" role="presentation">
@@ -45,6 +56,11 @@
                     <p><strong>Téléphone :</strong> {{ patient.phone_number|default:"-" }}</p>
                     <p><strong>Adresse :</strong> {{ patient.address|default:"-" }}</p>
                     <p><strong>Taille :</strong> {{ patient.height|default:"-" }}</p>
+                    <p><strong>Groupe sanguin :</strong> {{ patient.blood_group|default:"-" }}{% if patient.blood_group %} <small class="text-muted">(déclaré)</small>{% endif %}</p>
+                    <p><strong>Profession :</strong> {{ patient.occupation|default:"-" }}</p>
+                    <p><strong>Tabac :</strong> {{ patient.get_smoking_display|default:"-" }}{% if patient.pack_years is not None %}, {{ patient.pack_years }} paquets-années{% endif %}</p>
+                    <p><strong>Contact d'urgence :</strong> {{ patient.emergency_contact_name|default:"-" }} {{ patient.emergency_contact_phone }}</p>
+                    <p><strong>Médecin traitant :</strong> {{ patient.treating_doctor|default:"-" }}</p>
                     <p><strong>Créé le :</strong> {{ patient.created_at }}</p>
                     <p><strong>Modifié le :</strong> {{ patient.updated_at }}</p>
                     <a href="{% url 'medical_records:patient_edit' pk=patient.pk %}" class="btn btn-warning"><i class="fas fa-edit"></i> Modifier le profil</a>
@@ -73,6 +89,7 @@
                         <p><strong>Allergies :</strong> {{ patient.medical_history.allergies|default:"-" }}</p>
                         <p><strong>Vaccinations :</strong> {{ patient.medical_history.vaccinations|default:"-" }}</p>
                         <p><strong>Antécédents familiaux :</strong> {{ patient.medical_history.family_history|default:"-" }}</p>
+                        {% include 'medical_records/_history_extra.html' with history=patient.medical_history %}
                         <p><strong>Créé le :</strong> {{ patient.medical_history.created_at }}</p>
                         <p><strong>Modifié le :</strong> {{ patient.medical_history.updated_at }}</p>
                         <a href="{% url 'medical_records:medical_history_edit' patient_pk=patient.pk %}" class="btn btn-warning"><i class="fas fa-edit"></i> Modifier les antécédents</a>
@@ -83,6 +100,7 @@
                 </div>
             </div>
         </div>
+        <div class="tab-pane fade" id="pills-vaccinations" role="tabpanel" aria-labelledby="pills-vaccinations-tab">{% vaccination_editor patient %}</div>
         <div class="tab-pane fade" id="pills-consultation-notes" role="tabpanel" aria-labelledby="pills-consultation-notes-tab">
             <div class="card">
                 <div class="card-body">
@@ -164,3 +182,4 @@
     </div>
 </div>
 {% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/code_search.js' %}"></script>{% endblock %}

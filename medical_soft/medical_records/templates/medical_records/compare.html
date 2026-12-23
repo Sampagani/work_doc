@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+
+{% block title %}Comparer deux visites - {{ patient }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-3">
+    <h2 class="mb-3">Comparer deux visites de {{ patient }}</h2>
+    {% if first and second %}
+    <form method="get" class="row g-2 mb-3">
+        <div class="col-sm-5"><label for="visit-a" class="form-label">Première visite</label><select id="visit-a" name="a" class="form-select">{% for visit in visits %}<option value="{{ visit.pk }}" {% if visit == first %}selected{% endif %}>{{ visit.started_at|date:"d/m/Y H:i" }}, Dr. {{ visit.doctor.last_name|default:visit.doctor.username }}</option>{% endfor %}</select></div>
+        <div class="col-sm-5"><label for="visit-b" class="form-label">Deuxième visite</label><select id="visit-b" name="b" class="form-select">{% for visit in visits %}<option value="{{ visit.pk }}" {% if visit == second %}selected{% endif %}>{{ visit.started_at|date:"d/m/Y H:i" }}, Dr. {{ visit.doctor.last_name|default:visit.doctor.username }}</option>{% endfor %}</select></div>
+        <div class="col-sm-2 d-flex align-items-end"><button type="submit" class="btn btn-primary w-100">Comparer</button></div>
+    </form>
+    <table class="table table-bordered compare-table">
+        <thead class="table-light"><tr><th style="width: 18%;"></th><th>{{ first.started_at|date:"d/m/Y" }}</th><th>{{ second.started_at|date:"d/m/Y" }}</th></tr></thead>
+        <tbody>{% for label, a, b, differs in rows %}
+            <tr {% if differs %}class="table-warning"{% endif %}><th>{{ label }}</th><td class="preserve-lines">{{ a|default:"-" }}</td><td class="preserve-lines">{{ b|default:"-" }}</td></tr>
+        {% empty %}<tr><td colspan="3" class="text-muted">Ces deux visites sont vides.</td></tr>{% endfor %}</tbody>
+    </table>
+    <p class="small text-muted">En jaune : ce qui est différent. Les corrections ajoutées après la fin se lisent dans chaque visite.</p>
+    {% else %}<div class="alert alert-info">Il faut au moins deux visites pour comparer.</div>{% endif %}
+    <a href="{% url 'medical_records:patient_detail' pk=patient.pk %}" class="btn btn-secondary mb-3"><i class="fas fa-arrow-left me-1"></i>Fiche patient</a>
+</div>
+{% endblock %}

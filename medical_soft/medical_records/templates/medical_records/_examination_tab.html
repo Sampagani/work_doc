@@ -1,0 +1,108 @@
+{% load static %}
+<div class="card shadow-sm">
+    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">Examen</h5><small id="draft-status" aria-live="polite"></small>
+    </div>
+    <div class="card-body">
+        {% if can_examine %}
+        {% if copied_from %}
+        <div class="alert alert-info">Copié de la visite du {{ copied_from.started_at|date:"d/m/Y" }}, <strong>pas encore enregistré</strong>. Relisez et corrigez avant d'enregistrer.</div>
+        {% endif %}
+        {% if draft %}
+        <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2" id="draft-alert">
+            <span>Brouillon du {{ draft.updated_at|date:"d/m/Y à H:i" }}, <strong>pas encore enregistré</strong>.</span>
+            <form method="post" action="{% url 'medical_records:consultation_draft' consultation_id=consultation.pk %}" onsubmit="return confirm('Effacer le brouillon et revenir à l\'examen enregistré ?');">
+                {% csrf_token %}<input type="hidden" name="discard" value="1"><button type="submit" class="btn btn-sm btn-outline-danger">Effacer le brouillon</button></form>
+        </div>
+        {% endif %}
+        {% for other in other_drafts %}
+        <div class="alert alert-warning">
+            Brouillon non enregistré de <strong>{{ other.author.get_full_name|default:other.author.username }}</strong> ({{ other.updated_at|date:"d/m/Y à H:i" }}). Il bloque la fin de la consultation.
+            <details class="mt-1"><summary>Lire</summary>
+                <div class="preserve-lines">Motif : {{ other.data.chief_complaint|default:"-" }}
+Examen : {{ other.data.physical_examination|default:"-" }}
+Notes : {{ other.data.clinical_notes|default:"-" }}
+Diagnostic : {{ other.data.diagnosis|default:"-" }} {{ other.data.codes|join:", " }}</div></details>
+            {% if can_prescribe %}
+            <form method="post" action="{% url 'medical_records:consultation_draft' consultation_id=consultation.pk %}" onsubmit="return confirm('Effacer définitivement ce brouillon ?');">
+                {% csrf_token %}<input type="hidden" name="discard" value="1"><input type="hidden" name="author" value="{{ other.author_id }}"><button type="submit" class="btn btn-sm btn-outline-danger">Effacer ce brouillon</button></form>
+            {% endif %}
+        </div>
+        {% endfor %}
+        <div class="row g-2 mb-3">
+            <div class="col-md-6"><label class="form-label fw-bold" for="exam-template">Modèle par motif</label>
+                <div class="input-group"><select id="exam-template" class="form-select"><option value="">Choisir…</option>{% for template in consultation_templates %}<option value="{{ forloop.counter0 }}">{{ template.name }}</option>{% endfor %}</select>
+                    <button type="button" id="use-template" class="btn btn-outline-primary">Ajouter</button></div></div>
+            {% if previous_visits %}
+            <form method="get" class="col-md-6"><label class="form-label fw-bold" for="copy-exam">Reprendre l'examen d'une visite</label>
+                <div class="input-group"><select id="copy-exam" name="copy_exam" class="form-select">{% for visit in previous_visits %}<option value="{{ visit.pk }}">{{ visit.started_at|date:"d/m/Y" }}{% if visit.diagnosis %}, {{ visit.diagnosis|truncatechars:40 }}{% endif %}</option>{% endfor %}</select>
+                    <button type="submit" class="btn btn-outline-primary">Reprendre</button></div></form>
+            {% endif %}
+        </div>
+        <form method="post" action="{% url 'medical_records:consultation_page' consultation.id %}" id="examination-form"
+              data-draft-url="{% url 'medical_records:consultation_draft' consultation_id=consultation.pk %}" {% if copied_from %}data-dirty="1"{% endif %}>
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save_examination">
+            <input type="hidden" name="diagnosis_codes_present" value="1">
+            <div class="mb-3">
+                <label for="chiefComplaint" class="form-label fw-bold">Motif de consultation</label>
+                <textarea id="chiefComplaint" name="chief_complaint" class="form-control" rows="2">{{ examination_form.chief_complaint.value|default_if_none:"" }}</textarea>
+                <button type="button" class="btn btn-danger btn-sm mt-2 record-button" data-target="chiefComplaint" aria-label="Dicter"><i class="fas fa-microphone"></i></button>
+                <button type="button" class="btn btn-outline-primary btn-sm mt-2 phrases-button" data-target="chiefComplaint" data-phrases="{% static 'data/chief_complaints.json' %}"><i class="fas fa-list me-1"></i>Phrases</button>
+            </div>
+            <div class="mb-3">
+                <label for="physicalExamination" class="form-label fw-bold">Examen physique</label>
+                <textarea id="physicalExamination" name="physical_examination" class="form-control" rows="5">{{ examination_form.physical_examination.value|default_if_none:"" }}</textarea>
+                <button type="button" class="btn btn-danger btn-sm mt-2 record-button" data-target="physicalExamination" aria-label="Dicter"><i class="fas fa-microphone"></i></button>
+                <button type="button" class="btn btn-outline-primary btn-sm mt-2 phrases-button" data-target="physicalExamination" data-phrases="{% static 'data/physical_examinations.json' %}"><i class="fas fa-list me-1"></i>Phrases</button>
+            </div>
+            <div class="mb-3">
+                <label for="clinicalNotes" class="form-label fw-bold">Notes cliniques</label>
+                <textarea id="clinicalNotes" name="clinical_notes" class="form-control" rows="4">{{ examination_form.clinical_notes.value|default_if_none:"" }}</textarea>
+                <button type="button" class="btn btn-danger btn-sm mt-2 record-button" data-target="clinicalNotes" aria-label="Dicter"><i class="fas fa-microphone"></i></button>
+                <button type="button" class="btn btn-outline-primary btn-sm mt-2 phrases-button" data-target="clinicalNotes" data-phrases="{% static 'data/clinical_notes.json' %}"><i class="fas fa-list me-1"></i>Phrases</button>
+            </div>
+            <div class="mb-3">
+                <label for="diagnosis" class="form-label fw-bold">Diagnostic</label>
+                <textarea id="diagnosis" name="diagnosis" class="form-control" rows="2">{{ examination_form.diagnosis.value|default_if_none:"" }}</textarea>
+                <button type="button" class="btn btn-danger btn-sm mt-2 record-button" data-target="diagnosis" aria-label="Dicter"><i class="fas fa-microphone"></i></button>
+                <button type="button" class="btn btn-outline-primary btn-sm mt-2 phrases-button" data-target="diagnosis" data-phrases="{% static 'data/diagnoses.json' %}"><i class="fas fa-list me-1"></i>Phrases</button>
+            </div>
+            <div class="mb-3">
+                <label for="diagnosis-code-input" class="form-label fw-bold">Diagnostics codés (CIM-10)</label>
+                <div id="diagnosis-codes" class="d-flex flex-wrap gap-2 mb-2"></div>
+                <div class="position-relative" id="diagnosis-search" data-code-search="{% url 'medical_records:search_diagnosis_codes' %}">
+                    <input type="text" id="diagnosis-code-input" class="form-control" placeholder="Code ou maladie : I10, diabète, angine…" autocomplete="off">
+                    <div class="list-group picker-results shadow d-none"></div></div>
+            </div>
+            <button type="submit" class="btn btn-primary">Enregistrer l'examen</button>
+        </form>
+        <div class="modal fade" id="phrases-modal" tabindex="-1" aria-labelledby="phrases-title" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-scrollable modal-lg"><div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title" id="phrases-title">Phrases toutes faites</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
+                <div class="modal-body"><input type="search" id="phrases-search" class="form-control mb-3" placeholder="Chercher une phrase" aria-label="Chercher une phrase"><div id="phrases-list"></div></div>
+            </div></div>
+        </div>
+        {% else %}
+        <p class="mb-1"><strong>Motif de consultation :</strong></p><p class="preserve-lines">{{ consultation.chief_complaint|default:"-" }}</p>
+        <p class="mb-1"><strong>Examen physique :</strong></p><p class="preserve-lines">{{ consultation.physical_examination|default:"-" }}</p>
+        <p class="mb-1"><strong>Notes cliniques :</strong></p><p class="preserve-lines">{{ consultation.clinical_notes|default:"-" }}</p>
+        <p class="mb-1"><strong>Diagnostic :</strong></p><p class="preserve-lines">{{ consultation.diagnosis|default:"-" }}</p>
+        <p><strong>Diagnostics codés :</strong> {% for diagnosis in diagnoses %}<span class="badge bg-light text-dark border">{{ diagnosis.code }} {{ diagnosis.label }}</span> {% empty %}-{% endfor %}</p>
+        {% endif %}
+        {% if locked %}
+        <h5 class="mt-4">Corrections</h5>
+        {% include 'medical_records/_addenda.html' with entries=addenda %}
+        {% if not addenda %}<p class="text-muted">Aucune correction.</p>{% endif %}
+        {% if can_prescribe %}
+        <form method="post" action="{% url 'medical_records:addendum_add' consultation_id=consultation.pk %}" class="mt-3">
+            {% csrf_token %}
+            <label for="addendum-text" class="form-label fw-bold">Ajouter une correction</label>
+            <textarea id="addendum-text" name="text" rows="3" class="form-control" required></textarea>
+            <small class="text-muted d-block mb-2">Elle sera datée et signée à votre nom. Elle ne pourra plus être modifiée ni retirée.</small>
+            <button type="submit" class="btn btn-primary">Signer et ajouter</button>
+        </form>
+        {% endif %}
+        {% endif %}
+    </div>
+</div>

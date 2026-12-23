@@ -1,0 +1,27 @@
+<div class="card mb-3" id="vaccinations-list">
+    <div class="card-header"><strong>Carnet de vaccination</strong></div>
+    <div class="card-body">
+        {% for vaccination in due %}
+        <div class="alert alert-warning py-2">Rappel {{ vaccination.vaccine }} {% if vaccination.next_due_on < today %}en retard, prévu{% else %}à faire{% endif %} le {{ vaccination.next_due_on|date:"d/m/Y" }}.</div>
+        {% endfor %}
+        {% if vaccinations %}
+        <div class="table-responsive"><table class="table table-sm align-middle">
+            <thead><tr><th>Vaccin</th><th>Fait le</th><th>Dose</th><th>N° de lot</th><th>Prochain rappel</th><th></th></tr></thead>
+            <tbody>{% for vaccination in vaccinations %}
+                <tr><td>{{ vaccination.vaccine }}</td><td>{{ vaccination.given_on|date:"d/m/Y" }}</td><td>{{ vaccination.dose|default:"-" }}</td>
+                    <td>{{ vaccination.batch_number|default:"-" }}</td><td>{{ vaccination.next_due_on|date:"d/m/Y"|default:"-" }}</td>
+                    <td class="text-end">{% if can_edit %}<a href="{% url 'medical_records:vaccination_edit' pk=vaccination.pk %}?next={{ next|urlencode:'' }}" class="btn btn-sm btn-outline-secondary">Modifier</a>{% endif %}</td></tr>
+            {% endfor %}</tbody></table></div>
+        {% else %}<p class="text-muted mb-2">Aucun vaccin noté.</p>{% endif %}
+        {% if can_edit %}
+        <form method="post" action="{% url 'medical_records:vaccination_add' patient_pk=patient.pk %}" class="row g-2 mt-2">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+            {% for field in form %}
+            <div class="col-md-4"><label for="{{ field.id_for_label }}" class="form-label mb-1">{{ field.label|capfirst }}</label>{{ field }}</div>
+            {% endfor %}
+            <div class="col-md-4 d-flex align-items-end"><button type="submit" class="btn btn-primary w-100">Ajouter</button></div>
+        </form>
+        {% endif %}
+    </div>
+</div>

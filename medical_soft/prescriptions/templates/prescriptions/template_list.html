@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+
+{% block title %}Modèles d'ordonnance{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-3">Modèles d'ordonnance</h2>
+    <p class="text-muted">Pour créer un modèle, ouvrez une ordonnance enregistrée et choisissez « Enregistrer comme modèle ». Vos favoris passent en premier.</p>
+    {% for template in templates %}
+    <div class="card mb-2">
+        <div class="card-body d-flex flex-wrap gap-2">
+            <form method="post" action="{% url 'prescriptions:template_favorite' template_id=template.pk %}">{% csrf_token %}
+                <button type="submit" class="btn btn-sm {% if template.is_favorite %}btn-warning{% else %}btn-outline-secondary{% endif %}" aria-label="{% if template.is_favorite %}Retirer des favoris{% else %}Mettre en favori{% endif %}"><i class="fas fa-star"></i></button></form>
+            <div>
+                <strong>{{ template }}</strong>{% if template.is_special %} <span class="badge bg-warning text-dark">Long cours</span>{% endif %}
+                {% if template.created_by %}<small class="text-muted">par {{ template.created_by.get_full_name|default:template.created_by.username }}</small>{% endif %}
+                <ul class="list-unstyled small mb-0">
+                    {% for item in template.items.all %}<li>{{ item.medicine.Nom }} {{ item.posology }}{% if item.duration %}, {{ item.duration }}{% endif %}{% if item.instructions %} ({{ item.instructions }}){% endif %}</li>{% endfor %}
+                </ul>
+            </div>
+            {% if template.created_by_id == user.pk or user.is_staff %}
+            <form method="post" action="{% url 'prescriptions:template_delete' template_id=template.pk %}" class="ms-auto" onsubmit="return confirm('Supprimer ce modèle ?');">{% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button></form>
+            {% endif %}
+        </div>
+    </div>
+    {% empty %}
+    <div class="alert alert-info">Aucun modèle pour l'instant.</div>
+    {% endfor %}
+</div>
+{% endblock %}
