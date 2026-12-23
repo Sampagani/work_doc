@@ -11,7 +11,7 @@
         <a class="btn btn-sm {% if kind %}btn-outline-secondary{% else %}btn-secondary{% endif %}" href="{% querystring kind=None page=None %}">Tous</a>
         {% for name, label, icon in kinds %}<a class="btn btn-sm {% if kind == name %}btn-secondary{% else %}btn-outline-secondary{% endif %}" href="{% querystring kind=name page=None %}"><i class="fas {{ icon }} me-1"></i>{{ label }}</a>{% endfor %}
     </div>
-    <form method="get" class="input-group mb-3" style="max-width: 460px;">
+    <form method="get" class="input-group mb-3 width-xs">
         {% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}
         <input type="search" class="form-control" name="q" value="{{ query }}" placeholder="Médicament, confrère, numéro…" aria-label="Chercher un document">
         <button class="btn btn-outline-primary">Chercher</button>

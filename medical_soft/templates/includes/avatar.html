@@ -1,0 +1,2 @@
+{# Vraie photo, sinon initiales. Jamais la photo d'une autre personne. Attend person et, au choix, extra (classes). #}
+{% load people %}{% if person.profile_image %}<img src="{{ person.profile_image.url }}" alt="" class="avatar {{ extra }}">{% else %}<span class="avatar {{ extra }}" aria-hidden="true">{{ person|initials }}</span>{% endif %}

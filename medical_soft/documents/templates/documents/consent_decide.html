@@ -2,7 +2,7 @@
 {% load django_bootstrap5 %}
 {% block title %}Décision du patient{% endblock %}
 {% block content %}
-<div class="container mt-4" style="max-width: 720px;">
+<div class="container mt-4 width-lg">
     <h2>Décision de {{ patient.last_name|upper }} {{ patient.first_name }}</h2>
     <p class="mb-1"><strong>{{ consent.get_subject_display }}</strong></p>
     <blockquote class="border-start ps-3 text-muted">{{ consent.text|linebreaksbr }}</blockquote>

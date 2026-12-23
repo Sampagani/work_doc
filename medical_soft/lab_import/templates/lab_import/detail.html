@@ -33,7 +33,7 @@
             {% for row in rows %}
             <tr>
                 <td>{{ row.line.label }}</td>
-                <td style="white-space: pre-line;">{{ row.line.text }}{% if row.line.flag_label %} <span class="badge {% if row.line.flag == 'critical_low' or row.line.flag == 'critical_high' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ row.line.flag_label }}</span>{% endif %}{% if row.line.comment %}<small class="d-block text-muted">{{ row.line.comment }}</small>{% endif %}</td>
+                <td class="preserve-lines">{{ row.line.text }}{% if row.line.flag_label %} <span class="badge {% if row.line.flag == 'critical_low' or row.line.flag == 'critical_high' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ row.line.flag_label }}</span>{% endif %}{% if row.line.comment %}<small class="d-block text-muted">{{ row.line.comment }}</small>{% endif %}</td>
                 <td>{{ row.line.normal }}</td>
                 {% if message.status == 'pending' %}<td>{% if row.cancelled %}Annulé par le laboratoire{% elif not row.usable %}Pas définitif{% else %}<select name="{{ row.name }}" class="form-select" aria-label="Analyse pour {{ row.line.label }}"><option value="">Ne pas importer</option>{% for test in tests %}<option value="{{ test.pk }}" {% if test.pk == row.test.pk %}selected{% endif %}>{{ test.name_fr }}{% if test.unit %} ({{ test.unit }}){% endif %}</option>{% endfor %}</select>{% if row.test and not row.known %}<small class="text-muted">Proposée d'après le nom : vérifiez</small>{% endif %}{% endif %}</td>{% endif %}
             </tr>

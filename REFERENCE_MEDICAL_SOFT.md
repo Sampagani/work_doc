@@ -1044,7 +1044,19 @@ La page d'accueil est à part : elle a la barre de gauche mais **pas la barre du
 
 Consultation · Consultation History · E-Prescription · Special E-Prescription · Prescriptions List · Create Analyses Test · Analyses List · Orient · Orientation Letters · Certificate · Medical Certificates · SCORE2 · SCORE2-OP · SCORE2-Diabetes · Patient Report
 
-### 9.3 Couleurs
+### 9.3 Organisation du style
+
+| Fichier de `static/css` | Contenu |
+|---|---|
+| `tokens.css` | Couleurs, hauteur du menu, arrondis, ombres. Une couleur se change ici |
+| `layout.css` | Page, menu du haut, barre latérale, largeurs, connexion |
+| `components.css` | Bandeau des allergies, portraits, messages, cartes, tableaux |
+| `pages.css` | Ce qui ne sert qu'à une page (agenda, consultation, messagerie…) |
+| `document.css`, `invoice.css` | Documents et factures imprimés |
+
+Une page n'écrit ni bloc `<style>` ni couleur : `dashboard/test_design.py` le vérifie. Le menu du haut garde une seule ligne, car le bandeau des allergies se colle dessous. Un patient sans photo est montré par ses initiales (`includes/avatar.html`).
+
+### 9.3 bis Couleurs
 
 | Couleur | Code | Usage |
 |---|---|---|
@@ -1064,7 +1076,7 @@ Codes de sens :
 | Dernière visite | Aujourd'hui : cyan ; moins de 7 jours : vert ; moins de 30 : bleu ; moins de 90 : jaune ; 90 et plus : rouge ; jamais : gris |
 | Âge | Moins de 18 ans : cyan ; 18 à 59 : vert ; 60 et plus : jaune |
 | IMC | Seuils 18,5, 25 et 30 |
-| Rendez-vous | `calendar.css` prévoit une couleur par statut |
+| Rendez-vous | Une couleur par statut dans l'agenda |
 | Cases d'analyses | Bleu, vert, orange, violet en alternance : **décoratif, sans signification** |
 
 ### 9.4 Composants
@@ -1754,9 +1766,9 @@ La colonne « Bug » décrit l'ancien comportement. Tests : `medical_records/tes
 
 ## 19. Code et fonctions inutilisés
 
-**12 écrans jamais appelés**
+**Écrans jamais appelés**
 
-`widgets/medicine_widget` · `medical_records/_waiting_list` · `medical_records/prescription_detail` · `medical_records/prescription_form` · `medical_records/consultation_note_detail` · `medical_records/consultation_note_form` · `includes/sidebar_menu` · `orientations/orientation_letter_print1` · `analyses/analyses_test_confirm_delete` · `analyses/analyses_test_pdf` · `analyses/analyses_test_results_form1`
+`widgets/medicine_widget` · `medical_records/_waiting_list` · `medical_records/prescription_detail` · `medical_records/prescription_form` · `medical_records/consultation_note_detail` · `medical_records/consultation_note_form` · `orientations/orientation_letter_print1` · `analyses/analyses_test_confirm_delete` · `analyses/analyses_test_results_form1`
 
 **Fonctions prêtes mais sans bouton**
 

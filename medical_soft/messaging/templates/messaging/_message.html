@@ -1,11 +1,11 @@
 {# Un message. Attend message et other_participant. Rendu aussi pour l'arrivée en direct. #}
 {% with mine=message.sender_id|stringformat:"d" me=request.user.pk|stringformat:"d" %}
 <div class="d-flex mb-3 {% if mine == me %}justify-content-end{% else %}justify-content-start{% endif %}" data-message="{{ message.pk }}"{% if mine == me %} data-mine{% endif %}>
-    {% if mine != me %}{% if other_participant.profile_image %}<img src="{{ other_participant.profile_image.url }}" alt="{{ other_participant.username }}" class="rounded-circle me-2 align-self-end" style="width: 35px; height: 35px; object-fit: cover;">{% else %}<span class="me-2 bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center align-self-end" style="width: 35px; height: 35px;">{{ other_participant.username|slice:":1"|upper }}</span>{% endif %}{% endif %}
-    <div class="message-bubble p-2 rounded-3 shadow-sm {% if mine == me %}bg-primary text-white ms-auto{% else %}bg-light text-dark me-auto{% endif %}" style="max-width: 70%; overflow-wrap: anywhere;">
+    {% if mine != me %}{% include 'includes/avatar.html' with person=other_participant extra='avatar-sm me-2 align-self-end' %}{% endif %}
+    <div class="message-bubble p-2 rounded-3 shadow-sm {% if mine == me %}bg-primary text-white ms-auto{% else %}bg-light text-dark me-auto{% endif %}">
         <p class="mb-1 small">{{ message.content|linebreaksbr }}</p>
         {% if message.patient %}<a href="{% if is_care_staff or is_clinic_admin %}{% url 'medical_records:patient_detail' message.patient.pk %}{% else %}{% url 'billing:patient_invoice_list' message.patient.pk %}{% endif %}" class="badge bg-warning text-dark text-decoration-none"><i class="fas fa-user me-1"></i>{{ message.patient.last_name|upper }} {{ message.patient.first_name }}</a>{% endif %}
-        <small class="d-block text-end {% if mine == me %}text-white-50{% else %}text-muted{% endif %}" style="font-size: 0.75rem;">{{ message.timestamp|date:"d/m H:i" }}{% if mine == me %} <i class="fas {% if message.is_read %}fa-check-double text-info{% else %}fa-check{% endif %} ms-1" title="{% if message.is_read %}Lu{% else %}Envoyé{% endif %}"></i>{% endif %}</small>
+        <small class="d-block text-end message-time {% if mine == me %}text-white-50{% else %}text-muted{% endif %}">{{ message.timestamp|date:"d/m H:i" }}{% if mine == me %} <i class="fas {% if message.is_read %}fa-check-double text-info{% else %}fa-check{% endif %} ms-1" title="{% if message.is_read %}Lu{% else %}Envoyé{% endif %}"></i>{% endif %}</small>
     </div>
 </div>
 {% endwith %}

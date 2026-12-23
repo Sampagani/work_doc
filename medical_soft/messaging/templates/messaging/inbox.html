@@ -21,13 +21,7 @@
                 <a href="{{ conversation.get_absolute_url }}" class="list-group-item list-group-item-action p-3 {% if conversation.unread_count > 0 %}list-group-item-primary-subtle border-primary-subtle{% endif %}">
                     <div class="d-flex w-100 justify-content-between align-items-center">
                         <div class="d-flex align-items-center">
-                            {% if other_participant.profile_image %}
-                                <img src="{{ other_participant.profile_image.url }}" alt="{{ other_participant.username }}" class="rounded-circle me-3" style="width: 45px; height: 45px; object-fit: cover;">
-                            {% else %}
-                                <span class="me-3 bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 45px; height: 45px; font-size: 1.2rem;">
-                                    {{ other_participant.username|slice:":1"|upper }}
-                                </span>
-                            {% endif %}
+                            {% include 'includes/avatar.html' with person=other_participant extra='me-3' %}
                             <div>
                                 <h5 class="mb-1 fw-medium">
                                     {{ other_participant.display_name }}
@@ -62,17 +56,4 @@
         </div>
     {% endif %}
 </div>
-{% endblock %}
-
-{% block styles %}
-{{ block.super }}
-<style>
-    .list-group-item-action:hover, .list-group-item-action:focus {
-        background-color: #f8f9fa;
-    }
-    .list-group-item-primary-subtle {
-        background-color: var(--bs-primary-bg-subtle) !important; 
-        border-left: 4px solid var(--bs-primary) !important;
-    }
-</style>
 {% endblock %}

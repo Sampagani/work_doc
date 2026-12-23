@@ -4,7 +4,7 @@
 {% block title %}Réglages des rappels{% endblock %}
 
 {% block content %}
-<div class="container mt-4" style="max-width: 720px;">
+<div class="container mt-4 width-lg">
     <h2 class="mb-3">Réglages des rappels</h2>
     <p>Fournisseur : SMS {% if sms %}<span class="badge bg-success">réglé</span>{% else %}<span class="badge bg-secondary">non réglé</span>{% endif %}, WhatsApp {% if whatsapp %}<span class="badge bg-success">réglé</span>{% else %}<span class="badge bg-secondary">non réglé</span>{% endif %}. Les accès du fournisseur s'écrivent dans le fichier .env, jamais ici.</p>
     <form method="post">{% csrf_token %}

@@ -1,0 +1,122 @@
+/* 2. Structure de toutes les pages : page, menu du haut, barre latérale, largeurs. */
+
+/* Page */
+body.app { padding-top: var(--bar-height); background: var(--color-page); }
+.main-page-content-wrapper { padding-top: 1rem; }
+@media (min-width: 992px) { .main-page-content-wrapper { margin-left: var(--sidebar-width); } }
+
+/* Largeur maximale d'un formulaire ou d'une page courte */
+.width-xs { max-width: 460px; }
+.width-sm { max-width: 560px; }
+.width-md { max-width: 640px; }
+.width-lg { max-width: 760px; }
+.width-xl { max-width: 860px; }
+.width-xxl { max-width: 1000px; }
+
+/* Menu du haut.
+   Le bandeau des allergies se colle juste dessous : le menu doit garder une seule ligne. */
+.app-bar { min-height: var(--bar-height); background: linear-gradient(to right, var(--color-bar) 0%, var(--color-bar) 15%, var(--color-bar-end) 100%); box-shadow: 0 2px 10px rgba(0, 0, 0, .1); }
+.app-bar .nav-link { white-space: nowrap; }
+.app-bar .fa-bell { font-size: .9em; vertical-align: middle; }
+.bell-animation { animation: ring 1.5s ease-in-out infinite; transform-origin: top center; }
+@keyframes ring {
+    0%, 60%, 100% { transform: rotate(0); }
+    10% { transform: rotate(14deg); }
+    20% { transform: rotate(-10deg); }
+    30% { transform: rotate(8deg); }
+    40% { transform: rotate(-4deg); }
+    50% { transform: rotate(2deg); }
+}
+@media (prefers-reduced-motion: reduce) { .bell-animation { animation: none; } }
+@media (min-width: 992px) { .app-bar { height: var(--bar-height); } }
+@media (min-width: 992px) and (max-width: 1599.98px) {
+    .app-bar .logout-label { display: none; }
+    .app-bar .global-search { width: 180px; }
+}
+@media (min-width: 992px) and (max-width: 1299.98px) {
+    .app-bar .nav-link { padding-right: .3rem; padding-left: .3rem; font-size: .9rem; }
+    .app-bar .nav-link > i:not(.fa-bell):not(.fa-sign-out-alt) { display: none; }
+    .app-bar .global-search { width: 140px; }
+}
+@media (max-width: 991.98px) {
+    /* Un nom de cabinet trop long est coupé, il ne pousse plus le bouton à la ligne. */
+    .app-bar .navbar-brand { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .app-bar .navbar-collapse { max-height: calc(100vh - var(--bar-height)); overflow-y: auto; }
+}
+
+/* Recherche du menu du haut */
+.global-search { position: relative; width: 100%; }
+.global-search-results { position: absolute; top: 100%; right: 0; left: 0; z-index: 1060; max-height: 60vh; overflow-y: auto; }
+@media (min-width: 992px) {
+    .global-search { width: 240px; }
+    .global-search-results { left: auto; width: 340px; }
+}
+@media (max-width: 991.98px) {
+    .global-search { flex-direction: column; }
+    .global-search-results { position: static; } /* sinon le menu replié le coupe */
+}
+
+/* Barre latérale : fixe sur ordinateur, elle glisse par-dessus la page sur téléphone. */
+.sidebar { position: fixed; top: 0; left: 0; z-index: 1020; width: var(--sidebar-width); height: 100vh; padding-top: var(--bar-height); background: var(--color-bar); color: var(--color-on-dark); box-shadow: 2px 0 5px rgba(0, 0, 0, .1); }
+.sidebar-backdrop { position: fixed; inset: 0; z-index: 1030; background: rgba(0, 0, 0, .5); opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s ease; }
+.sidebar-backdrop.show { opacity: 1; visibility: visible; }
+body.mobile-sidebar-open { overflow: hidden; }
+@media (max-width: 991.98px) {
+    .sidebar { z-index: 1040; padding-top: 0; transform: translateX(-100%); transition: transform .3s ease; }
+    .sidebar.show { transform: translateX(0); }
+}
+
+.sidebar .patient-card { flex-shrink: 0; margin: .75rem; padding: .75rem; border-left: 3px solid transparent; border-radius: .5rem; background: var(--color-bar-soft); }
+.sidebar .patient-card:hover { border-left-color: var(--icon-blue); }
+
+.sidebar .sidebar-scroll { flex-grow: 1; margin-bottom: 5px; padding-right: .5rem; overflow-y: auto; }
+.sidebar .sidebar-scroll::-webkit-scrollbar { width: 5px; }
+.sidebar .sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+.sidebar .sidebar-scroll::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--color-bar-line); }
+.sidebar .sidebar-scroll::-webkit-scrollbar-thumb:hover { background: var(--color-text-muted); }
+
+.sidebar .nav-link { display: flex; align-items: center; margin: .1rem .5rem; padding: .6rem 1rem; overflow: hidden; border-radius: 5px; color: var(--color-bar-text); text-overflow: ellipsis; white-space: nowrap; }
+.sidebar .nav-link:hover { background: rgba(255, 255, 255, .08); color: var(--color-on-dark); }
+.sidebar .nav-link.active { background: var(--color-action); color: var(--color-on-dark); font-weight: 500; }
+.sidebar .nav-link i { flex-shrink: 0; width: 20px; margin-right: .8rem; text-align: center; }
+.sidebar .nav-link span { flex-grow: 1; overflow: hidden; text-overflow: ellipsis; }
+.sidebar .nav-link.active.text-warning { background: var(--color-warning); }
+.sidebar .nav-link.active.text-warning, .sidebar .nav-link.active.text-warning i { color: #000 !important; } /* plus fort que .text-warning de Bootstrap */
+.sidebar .badge-notification { margin-left: auto; padding: .2rem .4rem; font-size: .65rem; }
+
+.sidebar .text-blue, .sidebar .text-cyan { color: var(--icon-blue); }
+.sidebar .text-purple { color: var(--icon-purple); }
+.sidebar .text-green { color: var(--icon-green); }
+.sidebar .text-red { color: var(--icon-red); }
+.sidebar .text-yellow { color: var(--icon-yellow); }
+.sidebar .text-indigo { color: var(--icon-indigo); }
+.sidebar .text-pink { color: var(--icon-pink); }
+.sidebar .text-teal { color: var(--icon-teal); }
+.sidebar .text-orange { color: var(--icon-orange); }
+
+.sidebar .sidebar-footer { flex-shrink: 0; padding: .75rem; border-top: 1px solid var(--color-bar-soft); background: var(--color-bar); }
+.sidebar .user-dropdown { position: relative; }
+.sidebar .user-dropdown-menu { position: absolute; bottom: calc(100% + .5rem); left: 0; z-index: 1001; width: 100%; padding: .5rem 0; border-radius: 5px; background: var(--color-bar-soft); box-shadow: 0 -4px 10px rgba(0, 0, 0, .2); opacity: 0; visibility: hidden; transform: translateY(5px); transition: opacity .2s ease, visibility .2s ease, transform .2s ease; }
+.sidebar .user-dropdown-menu.show { opacity: 1; visibility: visible; transform: translateY(0); }
+.sidebar .user-dropdown-item { display: flex; align-items: center; width: 100%; padding: .5rem 1rem; border: 0; background: none; color: var(--color-bar-text); font-size: .9rem; text-align: left; text-decoration: none; }
+.sidebar .user-dropdown-item:hover { background: rgba(255, 255, 255, .1); color: var(--color-on-dark); }
+.sidebar .user-dropdown-item i { width: 16px; margin-right: .75rem; opacity: .8; text-align: center; }
+.sidebar .user-dropdown-divider { margin: .5rem 0; border-top: 1px solid var(--color-bar-line); }
+
+/* Pages sans menu : connexion, création de compte */
+.auth-page { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: var(--color-surface-soft); }
+.auth-card { width: 100%; max-width: 500px; padding: 30px; border-radius: var(--radius-large); background: var(--color-surface); box-shadow: 0 0 20px rgba(0, 0, 0, .1); }
+.auth-card h2 { margin-bottom: 20px; color: var(--color-bar-soft); text-align: center; }
+
+/* Téléphone et tablette : un tableau trop large défile seul, la page ne déborde pas. */
+@media (max-width: 991.98px) {
+    .main-page-content-wrapper table { display: block; max-width: 100%; overflow-x: auto; }
+    .main-page-content-wrapper img { max-width: 100%; }
+}
+@media (max-width: 575.98px) {
+    .main-page-content-wrapper h2 { font-size: 1.4rem; }
+    .main-page-content-wrapper .nav-pills { flex-wrap: nowrap; overflow-x: auto; }
+    .main-page-content-wrapper .nav-pills .nav-link { white-space: nowrap; }
+    .main-page-content-wrapper .btn:not(.btn-sm) { margin-bottom: .35rem; }
+    .main-page-content-wrapper input, .main-page-content-wrapper select, .main-page-content-wrapper textarea { font-size: 16px; } /* iPhone : évite le zoom automatique */
+}

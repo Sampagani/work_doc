@@ -58,7 +58,7 @@
             <div class="card">
                 <div class="card-body">
                     {% if patient.profile_image %}
-                        <img src="{{ patient.profile_image.url }}" alt="Photo du patient" class="img-fluid rounded mb-3" style="max-width: 200px;">
+                        <img src="{{ patient.profile_image.url }}" alt="Photo du patient" class="img-fluid rounded mb-3 patient-photo">
                     {% endif %}
                     <p><strong>Nom :</strong> {{ patient.first_name }} {{ patient.last_name }}</p>
                     <p><strong>Date de naissance :</strong> {{ patient.date_of_birth }}</p>

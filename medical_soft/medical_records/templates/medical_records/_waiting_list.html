@@ -10,22 +10,10 @@
             {% for entry in waiting_list %}
                 <tr>
                     <td class="d-flex align-items-center">
-                        {% if entry.patient.profile_image %}
-                            <img src="{{ entry.patient.profile_image.url }}" class="rounded-circle me-3" style="width: 45px; height: 45px; object-fit: cover;box-shadow: 2px 2px 3px rgba(117, 115, 115, 0.5);">
-                        {% else %}
-                            {# Fallback logic for patients without an avatar #}
-                            {% if entry.patient.gender == 'male' %}
-                                <img src="{% static 'images/male1.jpg' %}" class="rounded-circle me-3" style="width: 45px; height: 45px; object-fit: cover;box-shadow: 2px 2px 3px rgba(117, 115, 115, 0.5);">
-                            {% elif entry.patient.gender == 'female' %}
-                                <img src="{% static 'images/femelle1.jpg' %}" class="rounded-circle me-3" style="width: 45px; height: 45px; object-fit: cover;box-shadow: 2px 2px 3px rgba(117, 115, 115, 0.5);">
-                            {% else %}
-                                {# Ultimate fallback image if gender is not defined #}
-                                <span class="rounded-circle me-3 avatar-neutral" style="width: 45px; height: 45px; object-fit: cover;box-shadow: 2px 2px 3px rgba(117, 115, 115, 0.5);"><i class="fas fa-user"></i></span>
-                            {% endif %}
-                        {% endif %}
+                        {% include 'includes/avatar.html' with person=entry.patient extra='me-3' %}
                         <p class="h6">
                             <span>{{ entry.patient.last_name|upper }} {{ entry.patient.first_name }}</span><br>
-                            <span class="text-muted" style="font-size: 0.9em;">{{ entry.patient.age }} ans
+                            <span class="text-muted text-smaller">{{ entry.patient.age }} ans
                             {% if entry.patient.days_since_last_visit is not None %}
                                 {% if entry.patient.days_since_last_visit < 90 %}
                                     <span class="badge bg-success ms-2">

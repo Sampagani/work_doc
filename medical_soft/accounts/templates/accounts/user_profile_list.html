@@ -43,11 +43,7 @@
                         {% for profile in profiles %}
                         <tr>
                             <td>
-                                {% if profile.profile_image %}
-                                    <img src="{{ profile.profile_image.url }}" alt="{{ profile.username }}" class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;">
-                                {% else %}
-                                    <span class="text-muted"><i class="fas fa-user-circle fa-2x"></i></span>
-                                {% endif %}
+                                {% include 'includes/avatar.html' with person=profile extra='' %}
                             </td>
                             <td>{{ profile.username }}</td>
                             <td>{{ profile.last_name|upper }}, {{ profile.first_name }}</td>

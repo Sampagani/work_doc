@@ -10,7 +10,7 @@
             <p><strong>Patient :</strong> <a href="{% url 'medical_records:patient_detail' certificate.patient_id %}">{{ certificate.patient.last_name|upper }} {{ certificate.patient.first_name }}</a><br>
                 <strong>Médecin :</strong> Dr {{ certificate.doctor.display_name }}<br>
                 <strong>Date :</strong> {{ certificate.certificate_date|date:"d/m/Y" }}{% if certificate.sick_leave_reason %}<br><strong>Motif de l'arrêt (non imprimé, sauf dans un modèle qui le demande) :</strong> {{ certificate.sick_leave_reason }}{% endif %}</p>
-            <div class="border rounded p-3 mb-3{% if centered %} text-center{% endif %}" style="overflow-wrap: anywhere;"><strong class="d-block text-center mb-2">{{ title }}</strong>{{ text|linebreaksbr }}</div>
+            <div class="border rounded p-3 mb-3{% if centered %} text-center{% endif %} break-long-words"><strong class="d-block text-center mb-2">{{ title }}</strong>{{ text|linebreaksbr }}</div>
             <div class="d-flex flex-wrap gap-2">
                 {% if not certificate.cancelled_at %}<a href="{% url 'orientations:medical_certificate_print' certificate.pk %}" class="btn btn-primary"><i class="fas fa-print me-1"></i>Aperçu et impression</a>{% endif %}
                 {% if can_prescribe and not locked %}<a href="{% url 'orientations:medical_certificate_update' certificate.pk %}" class="btn btn-warning"><i class="fas fa-edit me-1"></i>Modifier</a>{% endif %}
@@ -18,7 +18,7 @@
             </div>
             {% if can_prescribe and not certificate.cancelled_at %}{% if certificate.doctor == request.user or request.user.is_staff %}
             {% if locked %}<p class="text-muted small mt-3 mb-0">Déjà imprimé : le texte ne se modifie plus. En cas d'erreur, annulez ce certificat et écrivez-en un nouveau.</p>{% endif %}
-            <form method="post" action="{% url 'orientations:medical_certificate_cancel' certificate.pk %}" class="input-group mt-3" style="max-width: 560px;">{% csrf_token %}
+            <form method="post" action="{% url 'orientations:medical_certificate_cancel' certificate.pk %}" class="input-group mt-3 width-sm">{% csrf_token %}
                 <input type="text" class="form-control" name="reason" maxlength="255" required placeholder="Motif de l'annulation" aria-label="Motif de l'annulation">
                 <button class="btn btn-outline-danger">Annuler ce certificat</button>
             </form>{% endif %}{% endif %}

@@ -12,7 +12,7 @@
         <div class="col-sm-2 d-flex align-items-end"><button type="submit" class="btn btn-primary w-100">Comparer</button></div>
     </form>
     <table class="table table-bordered compare-table">
-        <thead class="table-light"><tr><th style="width: 18%;"></th><th>{{ first.started_at|date:"d/m/Y" }}</th><th>{{ second.started_at|date:"d/m/Y" }}</th></tr></thead>
+        <thead class="table-light"><tr><th></th><th>{{ first.started_at|date:"d/m/Y" }}</th><th>{{ second.started_at|date:"d/m/Y" }}</th></tr></thead>
         <tbody>{% for label, a, b, differs in rows %}
             <tr {% if differs %}class="table-warning"{% endif %}><th>{{ label }}</th><td class="preserve-lines">{{ a|default:"-" }}</td><td class="preserve-lines">{{ b|default:"-" }}</td></tr>
         {% empty %}<tr><td colspan="3" class="text-muted">Ces deux visites sont vides.</td></tr>{% endfor %}</tbody>

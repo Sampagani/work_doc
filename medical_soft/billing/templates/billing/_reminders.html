@@ -2,6 +2,6 @@
 {% for reminder in reminders %}<div class="small">{{ reminder.at|date:"d/m/Y" }}, {{ reminder.get_channel_display|lower }}{% if reminder.author %}, par {{ reminder.author.display_name }}{% endif %}{% if reminder.note %} : {{ reminder.note }}{% endif %}</div>
 {% empty %}<div class="small text-muted">Aucune relance.</div>{% endfor %}
 <form method="post" action="{% url 'billing:debt_reminder_add' patient.pk %}" class="mt-2">{% csrf_token %}<input type="hidden" name="back" value="{{ back }}">
-    <div class="input-group input-group-sm"><select name="channel" class="form-select" style="max-width: 8rem;" aria-label="Moyen">{% for value, label in reminder_form.fields.channel.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+    <div class="input-group input-group-sm"><select name="channel" class="form-select field-short" aria-label="Moyen">{% for value, label in reminder_form.fields.channel.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
     <input name="note" class="form-control" maxlength="255" placeholder="Résultat" aria-label="Résultat"><button class="btn btn-outline-primary">Noter</button></div>
 </form>

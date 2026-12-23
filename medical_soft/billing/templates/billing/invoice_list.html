@@ -28,7 +28,7 @@
     {% endif %}
     {% for invoice_date, group in invoices_by_date_with_sums.items %}
     <div class="card mb-3">
-        <div class="card-header text-white" style="background-color: #0a045f;">{{ invoice_date }}</div>
+        <div class="card-header text-white date-head">{{ invoice_date }}</div>
         <div class="table-responsive">
             <table class="table table-striped table-hover align-middle mb-0">
                 <thead><tr><th>N°</th><th>Patient</th><th>Médecin</th><th class="text-end">Total</th><th class="text-end">Remise</th><th class="text-end">Payé</th><th class="text-end">Reste dû</th><th>Statut</th><th></th></tr></thead>

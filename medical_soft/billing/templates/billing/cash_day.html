@@ -14,7 +14,7 @@
     </div>
     {% if closing %}
     <div class="alert alert-success">Clôturée par {{ closing.closed_by.display_name }} le {{ closing.closed_at|date:"d/m/Y à H:i" }}. Compté : {{ closing.counted_cash|floatformat:2 }} DA, attendu : {{ closing.expected_cash|floatformat:2 }} DA, écart : <strong>{{ closing.difference|floatformat:2 }} DA</strong>.{% if closing.note %} {{ closing.note }}{% endif %}
-        {% if can_reopen %}<form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="reopen"><div class="input-group input-group-sm" style="max-width: 480px;"><input name="reason" class="form-control" placeholder="Motif de la réouverture" maxlength="255" required aria-label="Motif"><button class="btn btn-outline-danger">Rouvrir</button></div></form>{% endif %}
+        {% if can_reopen %}<form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="reopen"><div class="input-group input-group-sm width-xs"><input name="reason" class="form-control" placeholder="Motif de la réouverture" maxlength="255" required aria-label="Motif"><button class="btn btn-outline-danger">Rouvrir</button></div></form>{% endif %}
     </div>
     {% elif day <= today %}
     <div class="card mb-3 border-primary"><div class="card-header">Clôturer la caisse</div><div class="card-body">

@@ -11,11 +11,7 @@
     <div class="card mb-4">
         <div class="row g-0">
             <div class="col-md-3 text-center p-3">
-                {% if profile.profile_image %}
-                    <img src="{{ profile.profile_image.url }}" class="img-fluid rounded-circle mb-3" alt="{{ profile.username }}" style="max-width: 150px; max-height: 150px; object-fit: cover;">
-                {% else %}
-                    <i class="fas fa-user-circle fa-7x text-muted mb-3"></i>
-                {% endif %}
+                {% include 'includes/avatar.html' with person=profile extra='avatar-xxl mb-3' %}
                 <h4>{{ profile.username }}</h4>
                 <span class="badge bg-info">{{ profile.get_user_type_display }}</span>
             </div>

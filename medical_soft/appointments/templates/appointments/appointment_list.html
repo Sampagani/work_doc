@@ -2,7 +2,6 @@
 {% extends 'base.html' %}
 {% load static %}
 {% block title %}Agenda{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% static 'css/agenda.css' %}">{% endblock %}
 
 {% block content %}
 <div class="container-fluid mt-3 mb-3">
@@ -21,7 +20,7 @@
         <div class="input-group input-group-sm w-auto"><input type="text" name="q" class="form-control" placeholder="Chercher un patient…" value="{{ query }}" aria-label="Chercher un patient"><button class="btn btn-primary" title="Chercher"><i class="fas fa-search"></i></button>{% if query %}<a href="{% querystring q=None page=None %}" class="btn btn-outline-secondary" title="Effacer la recherche"><i class="fas fa-times"></i></a>{% endif %}</div>
     </form>
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 p-2 rounded" style="background-color: #e9ecef;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 p-2 rounded agenda-bar">
         <div class="btn-group btn-group-sm">
             <a href="{% querystring date=previous|date:'Y-m-d' week=None page=None %}" class="btn btn-outline-secondary" title="Précédent"><i class="fas fa-chevron-left"></i></a>
             <a href="{% querystring date=today|date:'Y-m-d' week=None page=None %}" class="btn btn-outline-secondary">Aujourd'hui</a>
@@ -70,57 +69,5 @@
         {% include 'includes/pages.html' %}
     {% endif %}
 </div>
-{% endblock %}
-
-{% block styles %}
-<style>
-    /* Responsive Table Styles for the appointment list */
-    @media (max-width: 767.98px) { /* Apply up to md breakpoint */
-        .responsive-table thead {
-            display: none;
-        }
-        .responsive-table tbody tr {
-            display: block;
-            margin-bottom: 1rem;
-            border: 1px solid #dee2e6;
-            border-radius: 0.25rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-        }
-        .responsive-table tbody td {
-            display: flex; /* Use flex for better alignment */
-            justify-content: space-between; /* Align label and value */
-            align-items: center; /* Vertically center content */
-            padding: 0.75rem;
-            border-bottom: 1px solid #e9ecef;
-            text-align: right; /* Align value to the right */
-        }
-        .responsive-table tbody td:last-child {
-            border-bottom: none;
-        }
-        .responsive-table tbody td::before {
-            content: attr(data-label);
-            font-weight: bold;
-            margin-right: 0.5rem; /* Space between label and value */
-            text-align: left; /* Align label to the left */
-            flex-shrink: 0; /* Prevent label from shrinking */
-        }
-        .responsive-table .d-flex.align-items-center { /* Adjust patient info cell on mobile */
-            flex-direction: row; /* Keep image and text side-by-side */
-            justify-content: flex-start !important; /* Align to start */
-        }
-        .responsive-table .text-end { /* Override text-end for mobile td for actions */
-             justify-content: flex-end !important;
-        }
-    }
-
-    /* Ensure dropdown menus are not overly wide */
-    .dropdown-menu {
-        min-width: auto; /* Allow dropdown to be narrower */
-        font-size: 0.9rem;
-    }
-    .dropdown-item i.fa-fw {
-        width: 1.25em; /* For icon alignment */
-    }
-</style>
 {% endblock %}
 {% block scripts %}<script src="{% static 'js/agenda.js' %}" data-csrf="{{ csrf_token }}"></script>{% endblock %}

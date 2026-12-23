@@ -4,7 +4,7 @@
 {% block title %}{{ title }}{% endblock %}
 
 {% block content %}
-<div class="container mt-4" style="max-width: 800px;">
+<div class="container mt-4 width-lg">
     <h2 class="mb-3">{{ title }}{% if patient %} : {{ patient }}{% endif %}</h2>
     <form method="post">
         {% csrf_token %}

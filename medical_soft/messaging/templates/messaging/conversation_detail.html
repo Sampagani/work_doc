@@ -12,22 +12,20 @@
         </a>
         <h2 class="h4 mb-0">
             Conversation avec
-            {% if other_participant.profile_image %}
-                <img src="{{ other_participant.profile_image.url }}" alt="{{ other_participant.username }}" class="rounded-circle mx-1" style="width: 30px; height: 30px; object-fit: cover;">
-            {% endif %}
+            {% include 'includes/avatar.html' with person=other_participant extra='avatar-sm mx-1' %}
             {{ other_participant.display_name }}
         </h2>
     </div>
 
     <div class="card shadow-sm">
-        <div class="card-body message-container p-3" id="message-container" data-new="{% url 'messaging:new_messages' conversation.pk %}" data-last="{{ last_id }}" aria-live="polite" style="max-height: 65vh; overflow-y: auto;">
+        <div class="card-body message-container p-3" id="message-container" data-new="{% url 'messaging:new_messages' conversation.pk %}" data-last="{{ last_id }}" aria-live="polite">
             {% for message in messages_list %}{% include 'messaging/_message.html' %}
             {% empty %}
                 <p class="text-center text-muted fst-italic" id="no-message">Aucun message. Écrivez le premier ci-dessous.</p>
             {% endfor %}
         </div>
         <div class="card-footer bg-white py-2 border-top">
-            <form method="post">
+            <form method="post" class="message-form">
                 {% csrf_token %}
                 {{ form.patient }}<div class="mb-1">{% include 'messaging/_patient_picker.html' %}</div>
                 <div class="input-group input-group-sm align-items-center">
@@ -63,33 +61,6 @@
         </div>
     </div>
 </div>
-{% endblock %}
-
-{% block styles %}
-{{ block.super }}
-<style>
-    .input-group-sm > .form-control-sm,
-    .input-group-sm > .btn-sm {
-        padding-top: 0.25rem;
-        padding-bottom: 0.25rem;
-        font-size: 0.875rem;
-        line-height: 1.5;
-    }
-    /* Ensure textarea and button have the same effective height */
-    .input-group-sm textarea.form-control-sm {
-        /* Bootstrap's form-control-sm already has a min-height.
-           This calc was an attempt to match btn-sm, but Bootstrap should handle it.
-           If rows="1", its height should be minimal. The JS will expand it.
-        */
-        /* min-height: calc(1.5em + .5rem + 2px); */
-        resize: vertical; /* Allow vertical resize, but not horizontal */
-    }
-    .input-group-sm .btn-sm {
-        /* Ensure button height matches the single-row textarea */
-        height: calc(1.5em + .5rem + 2px); /* (line-height * font-size) + (padding-y*2) + (border-width*2) */
-    }
-
-</style>
 {% endblock %}
 
 {% block scripts %}

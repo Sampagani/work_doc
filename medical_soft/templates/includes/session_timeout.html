@@ -1,6 +1,5 @@
 {# Prévient 2 minutes avant la déconnexion, puis ferme la session. Une saisie en cours garde la session ouverte. #}
-<div id="session-warning" class="alert alert-warning shadow" role="alert" hidden
-     style="position: fixed; top: 4rem; left: 50%; transform: translateX(-50%); z-index: 2000; max-width: 24rem;">
+<div id="session-warning" class="alert alert-warning shadow session-warning" role="alert" hidden>
     <strong>Déconnexion dans moins de 2 minutes.</strong> Bougez la souris ou appuyez sur une touche pour rester connecté.
 </div>
 <form id="session-logout" method="post" action="{% url 'logout' %}" hidden>{% csrf_token %}</form>

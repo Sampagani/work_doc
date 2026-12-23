@@ -1,0 +1,71 @@
+import re
+from types import SimpleNamespace
+
+from django.conf import settings
+from django.contrib.staticfiles import finders
+from django.template.loader import render_to_string
+from django.test import SimpleTestCase
+
+from accounts.templatetags.people import initials
+
+# Pages d'erreur : elles doivent s'afficher même si les fichiers de style manquent.
+STANDALONE = {'403.html', '404.html', '500.html'}
+
+
+def templates():
+    for path in settings.BASE_DIR.glob('**/templates/**/*.html'):
+        if path.name not in STANDALONE and 'staticfiles' not in path.parts and 'site-packages' not in path.parts:
+            yield path, path.read_text(encoding='utf-8')
+
+
+class StyleOrganisationTests(SimpleTestCase):
+    """Le style reste dans static/css : une page n'écrit ni bloc de style ni couleur."""
+
+    def test_no_style_block_in_templates(self):
+        # Seule la taille du papier dépend du document imprimé.
+        found = [str(path) for path, text in templates()
+                 for block in re.findall(r'<style.*?</style>', text, re.S) if not block.startswith('<style>@page ')]
+        self.assertEqual(found, [])
+
+    def test_no_fixed_style_in_tags(self):
+        # Permis : une position calculée ({{ … }}) et un élément caché au départ.
+        found = [(str(path), value) for path, text in templates()
+                 for value in re.findall(r'\bstyle="([^"]*)"', text)
+                 if '{{' not in value and not re.fullmatch(r'display: ?none;?', value)]
+        self.assertEqual(found, [])
+
+    def test_colors_are_only_in_tokens(self):
+        for name in ('layout', 'components', 'pages'):
+            text = (settings.BASE_DIR / 'static' / 'css' / f'{name}.css').read_text(encoding='utf-8')
+            self.assertEqual(set(re.findall(r'#[0-9a-fA-F]{3,8}\b(?=[^{}]*;)', text)) - {'#000'}, set(), name)
+
+    def test_tokens_used_exist(self):
+        folder = settings.BASE_DIR / 'static' / 'css'
+        known = set(re.findall(r'(--[\w-]+):', (folder / 'tokens.css').read_text(encoding='utf-8')))
+        known |= {'--columns', '--body'}  # donnés par la page de l'agenda
+        for name in ('layout', 'components', 'pages'):
+            used = set(re.findall(r'var\((--[\w-]+)', (folder / f'{name}.css').read_text(encoding='utf-8')))
+            self.assertEqual(used - known, set(), name)
+
+    def test_static_files_named_in_templates_exist(self):
+        for path, text in templates():
+            for name in re.findall(r"\{% static '([^']+)' %\}", text):
+                self.assertIsNotNone(finders.find(name), f'{path} : {name}')
+
+
+class AvatarTests(SimpleTestCase):
+    """Sans photo, on montre des initiales, jamais le visage d'un inconnu."""
+
+    def test_initials(self):
+        for first, last, expected in (('Nadia', 'Benali', 'NB'), ('élise', '', 'É'), ('', '', '?')):
+            self.assertEqual(initials(SimpleNamespace(first_name=first, last_name=last)), expected)
+        self.assertEqual(initials(SimpleNamespace(first_name='', last_name='', username='demo')), 'D')
+
+    def test_photo_or_initials(self):
+        person = SimpleNamespace(first_name='Nadia', last_name='Benali', profile_image=None)
+        html = render_to_string('includes/avatar.html', {'person': person})
+        self.assertIn('NB', html)
+        self.assertNotIn('<img', html)
+        person.profile_image = SimpleNamespace(url='/media/patient_images/a.jpg')
+        html = render_to_string('includes/avatar.html', {'person': person})
+        self.assertIn('/media/patient_images/a.jpg', html)

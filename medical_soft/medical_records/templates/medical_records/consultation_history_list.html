@@ -162,7 +162,7 @@
                                     {% endif %}{% endfor %}
                                     {% endif %}
                                     {% if can_prescribe and past_consultation.id != consultation.id %}
-                                    <form method="post" action="{% url 'medical_records:consultation_delete' pk=past_consultation.id %}" style="display: inline;" onsubmit="return confirm('Voulez-vous vraiment supprimer cette consultation et TOUTES ses données (actes, ordonnances, analyses…) ? Cette action est définitive.');">
+                                    <form class="d-inline" method="post" action="{% url 'medical_records:consultation_delete' pk=past_consultation.id %}" onsubmit="return confirm('Voulez-vous vraiment supprimer cette consultation et TOUTES ses données (actes, ordonnances, analyses…) ? Cette action est définitive.');">
                                         {% csrf_token %}
                                         <input type="hidden" name="current_consultation_id" value="{{ consultation.id }}">
                                         <button type="submit" class="btn btn-sm btn-danger ms-1" title="Supprimer la consultation">
@@ -190,34 +190,4 @@
     </div>
 </div>
 
-<style>
-    @media (min-width: 992px) {
-        .border-end-lg {
-            border-right: 1px solid #dee2e6 !important;
-        }
-    }
-    .consultation-note-item {
-        transition: all 0.2s ease;
-    }
-    .consultation-note-item:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
-    }
-    .consultation-note-preview {
-        font-size: 0.9rem;
-    }
-    .consultation-card .card-header {
-        font-size: 0.9rem;
-    }
-    .consultation-card .card-body p {
-        margin-bottom: 0.5rem;
-    }
-    .consultation-card h5 {
-        font-size: 1.1rem;
-        margin-bottom: 0.75rem;
-    }
-     .consultation-card .list-unstyled li {
-        margin-bottom: 0.3rem;
-    }
-</style>
 {% endblock %}

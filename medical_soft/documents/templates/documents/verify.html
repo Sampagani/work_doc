@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}Vérifier un document{% endblock %}
 {% block content %}
-<div class="container mt-4" style="max-width: 640px;">
+<div class="container mt-4 width-md">
     <h2 class="mb-3"><i class="fas fa-shield-halved me-2"></i>Vérifier un document</h2>
     <form method="get" action="{% url 'documents:verify_form' %}" class="input-group mb-3">
         <input type="text" class="form-control" name="code" value="{{ code }}" maxlength="20" aria-label="Code de vérification" placeholder="Code imprimé en bas du document" required>

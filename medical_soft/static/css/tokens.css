@@ -1,0 +1,62 @@
+/* 1. Valeurs communes : couleurs, tailles, arrondis. Changez une couleur ici, elle change partout. */
+:root {
+    /* Structure */
+    --bar-height: 3.5rem;
+    --sidebar-width: 280px;
+    --radius: .375rem;
+    --radius-large: .625rem;
+
+    /* Fond, texte, traits */
+    --color-page: #fbfce6;
+    --color-surface: #fff;
+    --color-surface-soft: #f8f9fa;
+    --color-surface-strong: #e9ecef;
+    --color-text: #212529;
+    --color-text-muted: #6c757d;
+    --color-border: #dee2e6;
+
+    /* Menu du haut et barre latérale */
+    --color-bar: #212529;
+    --color-bar-soft: #343a40;
+    --color-bar-line: #495057;
+    --color-bar-text: #adb5bd;
+    --color-bar-end: #5a9bd5;
+
+    /* Actions */
+    --color-action: #0d6efd;
+    --color-on-dark: #fff;
+
+    /* États : le rouge « danger » est celui des allergies */
+    --color-danger: #b02a37;
+    --color-danger-text: #842029;
+    --color-warning: #ffc107;
+    --color-warning-soft: #fff3cd;
+    --color-warning-text: #664d03;
+    --color-notice: #dc3545;
+
+    /* Agenda */
+    --color-agenda-head: #08805c;
+
+    /* Icônes de la barre latérale */
+    --icon-blue: #0dcaf0;
+    --icon-purple: #6f42c1;
+    --icon-green: #198754;
+    --icon-red: #dc3545;
+    --icon-yellow: #ffc107;
+    --icon-indigo: #6610f2;
+    --icon-pink: #d63384;
+    --icon-teal: #20c997;
+    --icon-orange: #fd7e14;
+
+    /* Cartes de la consultation */
+    --tile-mint: linear-gradient(135deg, #a8e6cf 0%, #7dd3c0 100%);
+    --tile-sky: linear-gradient(135deg, #89cff0 0%, #6ba3d4 100%);
+    --tile-sand: linear-gradient(135deg, #fff8dc 0%, #ffe9a0 100%);
+    --tile-peach: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+    --tile-shade: linear-gradient(135deg, rgba(0, 0, 0, .1) 0%, rgba(0, 0, 0, .2) 100%);
+    --color-tabs: #e6f3f0;
+
+    /* Ombres */
+    --shadow-soft: 0 2px 5px rgba(0, 0, 0, .2);
+    --shadow-raised: 0 .5rem 1rem rgba(0, 0, 0, .15);
+}

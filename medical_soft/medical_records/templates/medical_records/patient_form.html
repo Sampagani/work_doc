@@ -77,10 +77,10 @@
                 <!-- Webcam Capture Section -->
                 <div class="mb-3">
                     <button type="button" class="btn btn-sm btn-danger" id="webcam_capture" title="Ouvrir la webcam">
-                        <i class="fas fa-camera" style="font-size: 1.5em;"></i>
+                        <i class="fas fa-camera fa-lg"></i>
                     </button>
                     <input type="hidden" id="captured_image_data" name="captured_image_data" value="{{ form.captured_image_data.value|default_if_none:'' }}">
-                    <div id="image_preview" style="margin-top: 10px;">
+                    <div class="mt-2" id="image_preview">
                         <!-- Image preview will be displayed here -->
                     </div>
                 </div>

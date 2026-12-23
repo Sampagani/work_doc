@@ -5,8 +5,8 @@
 
 {% block content %}
 {% if show_auth_links %}
-<div class="container mt-4 text-center" style="max-width: 720px;">
-    <img src="{% static 'images/home_background.jpg' %}" alt="" class="img-fluid rounded mb-4" style="max-height: 40vh;">
+<div class="container mt-4 text-center width-lg">
+    <img src="{% static 'images/home_background.jpg' %}" alt="" class="img-fluid rounded mb-4 home-picture">
     <h1>Bienvenue sur Medical Soft</h1>
     <p class="lead">Votre solution de gestion de cabinet médical.</p>
     <a href="{% url 'accounts:login' %}" class="btn btn-primary">Se connecter</a>

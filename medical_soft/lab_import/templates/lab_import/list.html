@@ -10,7 +10,7 @@
     </div>
     <form method="post" enctype="multipart/form-data" class="card card-body mb-4">{% csrf_token %}
         <label class="form-label" for="files">Fichiers HL7 ou FHIR envoyés par le laboratoire</label>
-        <div class="d-flex flex-wrap gap-2"><input type="file" name="files" id="files" class="form-control" style="max-width: 420px;" multiple required accept=".hl7,.oru,.txt,.json,.dat"><button class="btn btn-primary">Envoyer</button></div>
+        <div class="d-flex flex-wrap gap-2"><input type="file" name="files" id="files" class="form-control width-xs" multiple required accept=".hl7,.oru,.txt,.json,.dat"><button class="btn btn-primary">Envoyer</button></div>
         <small class="text-muted mt-1">Un PDF seul se joint dans la page de la demande, avec « Saisir les résultats ».</small>
     </form>
     {% if unreadable %}<div class="alert alert-danger">Fichiers illisibles dans le dossier du laboratoire : {{ unreadable|join:", " }}. Prévenez le laboratoire.</div>{% endif %}

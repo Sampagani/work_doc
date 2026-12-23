@@ -9,83 +9,18 @@
     <title>{% block title %}Medical Soft{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'fontawesome/css/all.min.css' %}">
     <link href="{% static 'bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/calendar.css' %}">
-    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+    <link rel="stylesheet" href="{% static 'css/layout.css' %}">
+    <link rel="stylesheet" href="{% static 'css/components.css' %}">
+    <link rel="stylesheet" href="{% static 'css/pages.css' %}">
     <script src="{% static 'js/jquery-3.6.0.min.js' %}"></script>
     <script src="{% static 'chartjs/chart.min.js' %}"></script>
 
     {% include 'includes/pwa.html' %}
     {% block head %}{% endblock %}
-    <style>
-      body {
-          background-color: #fbfce6; /* Light yellowish background */
-          padding-top: 56px; /* Adjust based on navbar height */
-         }
-
-        /* This class will be applied to the main content wrapper */
-        .main-page-content-wrapper { /* Renamed for clarity */
-            padding-top: 1rem; /* Space below navbar */
-            transition: margin-left 0.3s ease; /* Smooth transition for desktop */
-        }
-
-        /* On large screens (lg and up), push content to the right of the sidebar */
-        @media (min-width: 992px) { /* lg breakpoint */
-            .main-page-content-wrapper {
-                margin-left: 280px; /* Match sidebar width */
-            }
-        }
-        /* If sidebar is toggled off on desktop (if you add that feature) */
-        body.sidebar-collapsed-desktop .main-page-content-wrapper {
-            margin-left: 0;
-        }
-
-
-        /* Ensure messages are positioned correctly */
-        .messages-container {
-            position: fixed;
-            bottom: 15px; /* En bas : ne cache jamais le bandeau des allergies */
-            right: 15px;
-            z-index: 1050; /* Ensure it's above most content */
-            width: auto;
-            max-width: 400px;
-        }
-        .alert {
-             margin-bottom: 0.5rem;
-        }
-
-        /* Styles for mobile sidebar backdrop */
-        .sidebar-backdrop {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0, 0, 0, 0.5);
-            z-index: 1030; /* Below sidebar (1040), above content */
-            opacity: 0;
-            visibility: hidden;
-            transition: opacity 0.3s ease, visibility 0.3s ease;
-        }
-        .sidebar-backdrop.show {
-            opacity: 1;
-            visibility: visible;
-        }
-        /* Prevent body scroll when mobile sidebar is open */
-        body.mobile-sidebar-open {
-            overflow: hidden;
-        }
-
-
-        /* Bandeau de sécurité du patient : reste visible pendant le défilement. */
-        .patient-banner { position: sticky; top: 56px; z-index: 1010; margin-bottom: 1rem; }
-        .patient-banner-alert { background: #b02a37; color: #fff; padding: .6rem 1rem; border-radius: .375rem; }
-        .patient-banner-item { display: inline-block; margin-left: .5rem; padding: 0 .5rem; background: #fff; color: #842029; border-radius: .25rem; font-weight: 600; }
-        .patient-banner-unknown { background: #fff3cd; color: #664d03; padding: .5rem 1rem; border-radius: .375rem; }
-        .patient-banner-note { background: #f8f9fa; padding: .25rem 1rem; border-radius: .375rem; font-size: .9rem; }
-    </style>
     {% block styles %}{% endblock %}
 </head>
-<body>
+<body class="app">
     {% include 'includes/navbar.html' %}
     {% include 'includes/sidebar.html' %} {# Sidebar is now global #}
 

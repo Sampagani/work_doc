@@ -8,33 +8,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Se connecter</title>
     <link href="{% static 'bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
+    <link href="{% static 'css/tokens.css' %}" rel="stylesheet">
+    <link href="{% static 'css/layout.css' %}" rel="stylesheet">
+    <link href="{% static 'css/components.css' %}" rel="stylesheet">
     {% include 'includes/pwa.html' %}
     {% block head %}{% endblock %}
-    <style>
-        body {
-            background-color: #f8f9fa;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-        }
-        .login-container {
-            background: #fff;
-            padding: 30px;
-            border-radius: 10px;
-            box-shadow: 0 0 20px rgba(0,0,0,0.1);
-            width: 100%;
-            max-width: 500px;
-        }
-        .login-container h2 {
-            text-align: center;
-            margin-bottom: 20px;
-            color: #343a40;
-        }
-    </style>
 </head>
-<body>
-    <div class="login-container">
+<body class="auth-page">
+    <div class="auth-card">
         <h2>Se connecter</h2>
         {% if expired %}<div class="alert alert-info">Vous avez été déconnecté après une période sans activité.</div>{% endif %}
         <form method="post">
