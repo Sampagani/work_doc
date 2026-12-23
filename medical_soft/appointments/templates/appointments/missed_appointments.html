@@ -3,17 +3,17 @@
 
 {% block content %}
 <div class="container mt-4">
-    <h2>Patients Who Missed Appointments</h2>
+    <h2>Rendez-vous manqués</h2>
     
     {% if missed_appointments %}
         <table class="table table-bordered table-striped table-hover align-middle">
             <thead class="text-white" style="background-color: #0c5c44;box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.2);">
                 <tr>
-                    <th>Patient Info</th>
-                    <th>Appointment Date</th>
-                    <th>Appointment Time</th>
-                    <th>Time Since Missed (Days)</th>
-                    <th>Last Visit</th>
+                    <th>Patient</th>
+                    <th>Date du rendez-vous</th>
+                    <th>Heure</th>
+                    <th>Jours écoulés</th>
+                    <th>Dernière visite</th>
                     <th>Actions</th>
                 </tr>
             </thead>
@@ -27,30 +27,30 @@
                             <p class="h6">
                                 <span>{{ appointment.patient.last_name|upper }} {{ appointment.patient.first_name }}</span><br>
                                 <span class="text-muted" style="font-size: 0.9em;">
-                                    {% if appointment.patient.age %}{{ appointment.patient.age }} yrs{% endif %}
+                                    {% if appointment.patient.age %}{{ appointment.patient.age }} ans{% endif %}
                                 </span>
                              </p>
                         </td>
                         <td>{{ appointment.date }}</td>
-                        <td>{{ appointment.start_time|time:"h:i A" }}</td>
+                        <td>{{ appointment.start_time|time:"H:i" }}</td>
                         <td>{{ appointment.time_since_missed }}</td>
                         <td>
                             {% if appointment.days_since_last_visit_value is not None %}
-                                <span class="badge bg-secondary">{{ appointment.days_since_last_visit_value }} days ago</span>
+                                <span class="badge bg-secondary">il y a {{ appointment.days_since_last_visit_value }} jour(s)</span>
                             {% else %}
-                                <span class="badge bg-secondary">No past visits</span>
+                                <span class="badge bg-secondary">Aucune visite</span>
                             {% endif %}
                         </td>
                         <td>
-                            <a href="{% url 'medical_records:patient_detail' pk=appointment.patient.pk %}" class="btn btn-sm btn-info">View Patient</a>
-                            <a href="{% url 'appointments:appointment_edit' pk=appointment.pk %}" class="btn btn-sm btn-warning">Edit Appointment</a>
+                            <a href="{% url 'medical_records:patient_detail' pk=appointment.patient.pk %}" class="btn btn-sm btn-info">Voir le patient</a>
+                            <a href="{% url 'appointments:appointment_edit' pk=appointment.pk %}" class="btn btn-sm btn-warning">Modifier le rendez-vous</a>
                         </td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
     {% else %}
-        <p>No patients missed appointments today.</p>
+        <p>Aucun rendez-vous manqué.</p>
     {% endif %}
 </div>
 {% endblock %}

@@ -1,214 +1,155 @@
+{% extends 'base.html' %}
 {% load static %}
-{% load django_bootstrap5 %}
-{% load crispy_forms_tags %}
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Accueil</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" integrity="sha512-9usAa10IRO0HhonpyAIVpjrylPvoDwiPUiKdWk5t3PyolY1cOd4DSE0Ga+ri4AuTroPR5aQvXU9xC6qOPnzFeg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <link href="{% static 'bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
-    {% bootstrap_css %}
-    {% block head %}{% endblock %}
-    <style>
-        body {
-            background-color: #f8f9fa; /* Light grey background */
-            min-height: 100vh;
-            color: black;
-            /* Remove top padding if navbar is fixed */
-            /* padding-top: 56px; */ /* Removed or commented out */
-        }
 
-        /* Flex container for sidebar and content */
-        .page-container {
-            display: flex;
-            flex-direction: row;
-            min-height: 100vh;
-            padding-top: 56px; /* Add padding to account for fixed navbar */
-        }
+{% block title %}Accueil{% endblock %}
 
-        /* Sidebar styling (assuming it's included via base.html or similar) */
-        /* You might need to adjust this selector based on your actual sidebar implementation */
-        #sidebar {
-            width: 280px; /* Example fixed width */
-            flex-shrink: 0; /* Prevent sidebar from shrinking */
-            /* Other styles like background, position:fixed might be in the sidebar include */
-        }
-
-        /* Main content area */
-        .main-content {
-            flex-grow: 1; /* Takes remaining space */
-            padding: 20px;
-            display: flex;
-            flex-direction: column; /* Stack messages and home content */
-            margin-left: 0; /* Default for small screens */
-            transition: margin-left 0.3s ease; /* Smooth transition */
-        }
-
-        /* Adjust main content margin when sidebar is expected */
-        @media (min-width: 992px) { /* lg breakpoint */
-            .main-content {
-                 margin-left: 280px; /* Match sidebar width */
-            }
-             /* Handle cases where sidebar might be toggled off on large screens if you have that feature */
-            body.sidebar-collapsed .main-content {
-                margin-left: 0;
-            }
-        }
-
-        /* Flash messages positioned inside the main content */
-        .messages-container {
-            width: 100%;
-            display: flex;
-            justify-content: center; /* Center horizontally */
-            align-items: center; /* Center vertically */
-            margin-bottom: 20px; /* Add some space below messages */
-        }
-
-        .alert {
-            width: 100%; /* Make alerts take full width of their container */
-            max-width: 600px; /* Limit max width */
-        }
-
-        /* Center home content */
-        .home-container {
-            display: flex; /* Use flexbox for layout */
-            align-items: center; /* Vertically center items */
-            justify-content: center; /* Horizontally center content */
-            padding: 30px; /* Increased padding */
-            border-radius: 10px;
-            width: 90%; /* Increased width */
-            margin: auto; /* Center horizontally */
-            background-color: rgba(255, 255, 255, 0.9); /* Slightly more opaque white background */
-            color: black;
-            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15); /* Enhanced shadow */
-            flex-grow: 1; /* Allow container to grow if content is short */
-        }
-
-        .home-image {
-            max-width: 40%; /* Keep image size relative */
-            height: auto;
-            margin-right: 30px; /* Increased margin */
-            border-radius: 8px;
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-        }
-
-        .home-text {
-            text-align: left;
-            flex: 1; /* Allow text to take remaining space */
-        }
-
-        .home-text h1 {
-            color: #0d6efd; /* Bootstrap primary blue */
-            margin-bottom: 1rem;
-            font-size: 2.5rem; /* Larger heading */
-        }
-
-        .home-text p {
-            color: #495057; /* Darker grey text */
-            line-height: 1.7; /* Increased line height */
-            font-size: 1.1rem; /* Slightly larger text */
-        }
-
-        /* Style links within the text */
-        .home-text a {
-             color: #0d6efd;
-             font-weight: 500;
-             text-decoration: none;
-        }
-         .home-text a:hover {
-            text-decoration: underline;
-         }
-
-        /* Logout button styling */
-        .home-text .btn-warning {
-            margin-top: 1rem; /* Add space above button */
-        }
-
-
-        /* Responsive adjustments */
-        @media (max-width: 991.98px) { /* Adjust content area margin when sidebar is likely hidden */
-             .main-content {
-                margin-left: 0;
-            }
-        }
-
-        @media (max-width: 768px) {
-            /* Stack image and text vertically on smaller screens */
-            .home-container {
-                width: 95%; /* Adjust width for smaller screens */
-                flex-direction: column; /* Stack items */
-                text-align: center; /* Center text */
-            }
-
-            .home-image {
-                max-width: 60%; /* Adjust image size */
-                margin-right: 0; /* Remove right margin */
-                margin-bottom: 20px; /* Add space below image */
-            }
-
-            .home-text {
-                 text-align: center; /* Ensure text remains centered */
-            }
-             .home-text h1 {
-                 font-size: 2rem; /* Adjust heading size */
-             }
-              .home-text p {
-                 font-size: 1rem; /* Adjust paragraph size */
-             }
-        }
-    </style>
-</head>
-<body>
-
-    {# Assume base.html includes the navbar and potentially the sidebar structure #}
-    {% include 'includes/sidebar.html' %} {# Ensure sidebar is included if not in base #}
-
-    <div class="main-content">
-        {# Flash messages should ideally be handled in base.html #}
-        {% if messages %}
-            <div class="messages-container">
-                {% for message in messages %}
-                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                    </div>
-                {% endfor %}
-            </div>
-        {% endif %}
-
-        {# Main Home Content #}
-        <div class="home-container">
-            <img src="{% static 'images/home_background.jpg' %}" alt="Medical illustration" class="home-image"> {# Consider a more relevant image #}
-            <div class="home-text">
-                {% if show_auth_links %}
-                    <h1>Bienvenue sur Medical Soft !</h1>
-                    <p>Votre solution de gestion de cabinet médical.</p>
-                    <p>Veuillez <a href="{% url 'accounts:login' %}">vous connecter</a> pour commencer.</p>
-                {% else %}
-                    <h1>Bienvenue, {{ user.first_name|default:user.username }} !</h1>
-                    <p>Vous êtes connecté avec succès. Accédez aux fonctionnalités via la barre de navigation ou le menu latéral.</p>
-                    {# Optionally add quick links here #}
-                    <p>
-                        {% if is_care_staff or is_clinic_admin %}
-                        <a href="{% url 'medical_records:patient_list' %}" class="btn btn-primary me-2">Voir les Patients</a>
-                        <a href="{% url 'appointments:appointment_list' %}" class="btn btn-info">Voir les RDV</a>
-                        {% else %}
-                        <a href="{% url 'billing:invoice_list' %}" class="btn btn-primary">Voir les factures</a>
-                        {% endif %}
-                    </p>
-                    <form method="post" action="{% url 'logout' %}">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-warning"><i class="fas fa-sign-out-alt me-1"></i> Se déconnecter</button>
-                    </form>
-                {% endif %}
-            </div>
+{% block content %}
+{% if show_auth_links %}
+<div class="container mt-4 text-center" style="max-width: 720px;">
+    <img src="{% static 'images/home_background.jpg' %}" alt="" class="img-fluid rounded mb-4" style="max-height: 40vh;">
+    <h1>Bienvenue sur Medical Soft</h1>
+    <p class="lead">Votre solution de gestion de cabinet médical.</p>
+    <a href="{% url 'accounts:login' %}" class="btn btn-primary">Se connecter</a>
+</div>
+{% else %}
+<div class="container-fluid mt-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h2 class="mb-0">Bonjour {{ user.first_name|default:user.username }}</h2>
+            <span class="text-muted">{% now "l j F Y" %}</span>
         </div>
+        {% if is_care_staff %}
+        <div>
+            <a href="{% url 'medical_records:patient_add' %}" class="btn btn-primary"><i class="fas fa-user-plus me-1"></i>Nouveau patient</a>
+            <a href="{% url 'appointments:appointment_add' %}" class="btn btn-success"><i class="fas fa-calendar-plus me-1"></i>Nouveau rendez-vous</a>
+        </div>
+        {% endif %}
     </div>
 
+    <div class="row g-3">
+        {% if is_care_staff %}
+        <div class="col-md-6 col-xl-4" id="home-appointments">
+            <div class="card home-card shadow-sm">
+                <div class="card-header d-flex justify-content-between">
+                    <span><i class="fas fa-calendar-day me-2"></i>Rendez-vous du jour</span>
+                    <span class="badge bg-primary">{{ today_appointments|length }}</span>
+                </div>
+                <ul class="list-group list-group-flush">
+                    {% for appointment in today_appointments %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <a href="{% url 'appointments:appointment_detail' pk=appointment.pk %}" class="text-decoration-none">
+                            <strong>{{ appointment.start_time|time:"H:i" }}</strong> {{ appointment.patient.last_name|upper }} {{ appointment.patient.first_name }}</a>
+                        <span class="badge {% if appointment.status == 'completed' %}bg-success{% elif appointment.status == 'missed' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %}">{{ appointment.get_status_display }}</span>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item text-muted">Aucun rendez-vous aujourd'hui.</li>
+                    {% endfor %}
+                </ul>
+                <div class="card-footer mt-auto"><a href="{% url 'appointments:appointment_list' %}">Ouvrir l'agenda</a></div>
+            </div>
+        </div>
 
-    {% bootstrap_javascript %}
-    {% block scripts %}{% endblock %}
-</body>
-</html>
+        <div class="col-md-6 col-xl-4" id="home-waiting">
+            <div class="card home-card shadow-sm">
+                <div class="card-header d-flex justify-content-between">
+                    <span><i class="fas fa-clock me-2"></i>Salle d'attente</span>
+                    <span class="badge bg-warning text-dark">{{ waiting_entries|length }}</span>
+                </div>
+                <ul class="list-group list-group-flush">
+                    {% for entry in waiting_entries %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>
+                            <a href="{% url 'medical_records:patient_detail' pk=entry.patient.pk %}" class="text-decoration-none">{{ entry.patient.last_name|upper }} {{ entry.patient.first_name }}</a>
+                            <small class="text-muted d-block">depuis {{ entry.added_at|timesince }}</small>
+                        </span>
+                        {% if can_prescribe %}
+                        <form method="post" action="{% url 'medical_records:start_consultation' pk=entry.patient.pk %}">{% csrf_token %}
+                            <button type="submit" class="btn btn-success btn-sm"><i class="fas fa-stethoscope me-1"></i>Commencer</button></form>
+                        {% endif %}
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item text-muted">Personne n'attend.</li>
+                    {% endfor %}
+                </ul>
+                <div class="card-footer mt-auto"><a href="{% url 'medical_records:patient_list' %}">Liste des patients</a></div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-4" id="home-open">
+            <div class="card home-card shadow-sm">
+                <div class="card-header d-flex justify-content-between">
+                    <span><i class="fas fa-stethoscope me-2"></i>Consultations en cours</span>
+                    <span class="badge bg-success">{{ open_consultations|length }}</span>
+                </div>
+                <ul class="list-group list-group-flush">
+                    {% for item in open_consultations %}
+                    <li class="list-group-item">
+                        <a href="{% url 'medical_records:consultation_page' consultation_id=item.pk %}" class="text-decoration-none">{{ item.patient.last_name|upper }} {{ item.patient.first_name }}</a>
+                        <small class="text-muted d-block">Dr. {{ item.doctor.last_name|default:item.doctor.username }}, depuis le {{ item.started_at|date:"d/m/Y H:i" }}</small>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item text-muted">Aucune consultation en cours.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if results is not None %}
+        <div class="col-md-6 col-xl-4" id="home-results">
+            <div class="card home-card shadow-sm">
+                <div class="card-header"><i class="fas fa-vials me-2"></i>Résultats d'analyses à lire</div>
+                <ul class="list-group list-group-flush">
+                    {% for test in results %}
+                    <li class="list-group-item">
+                        <a href="{% url 'analyses:analyses_test_detail' pk=test.pk %}" class="text-decoration-none">{{ test.patient.last_name|upper }} {{ test.patient.first_name }}</a>
+                        <small class="text-muted d-block">saisi le {{ test.received_at|date:"d/m/Y H:i" }}</small>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item text-muted">Aucun nouveau résultat.</li>
+                    {% endfor %}
+                </ul>
+                <div class="card-footer mt-auto text-muted small">Résultats saisis depuis {{ results_days }} jours, déjà lus ou non.</div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if unpaid_patients is not None %}
+        <div class="col-md-6 col-xl-4" id="home-unpaid">
+            <div class="card home-card shadow-sm">
+                <div class="card-header d-flex justify-content-between">
+                    <span><i class="fas fa-file-invoice-dollar me-2"></i>Impayés</span>
+                    <strong class="text-danger">{{ unpaid_total|floatformat:2 }} DA</strong>
+                </div>
+                <ul class="list-group list-group-flush">
+                    {% for patient in unpaid_patients %}
+                    <li class="list-group-item d-flex justify-content-between">
+                        <a href="{% url 'billing:patient_invoice_list' patient.pk %}" class="text-decoration-none">{{ patient.last_name|upper }} {{ patient.first_name }}</a>
+                        <span>{{ patient.total_unpaid|floatformat:2 }} DA</span>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item text-muted">Aucun impayé.</li>
+                    {% endfor %}
+                </ul>
+                <div class="card-footer mt-auto"><a href="{% url 'billing:unpaid_invoice_list' %}">Tous les impayés ({{ unpaid_count }} patient{{ unpaid_count|pluralize }})</a></div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if admin_stats %}
+        <div class="col-md-6 col-xl-4" id="home-admin">
+            <div class="card home-card shadow-sm">
+                <div class="card-header"><i class="fas fa-shield-halved me-2"></i>Administration</div>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between"><a href="{% url 'accounts:profile_list' %}" class="text-decoration-none">Comptes actifs</a><span>{{ admin_stats.accounts }}</span></li>
+                    <li class="list-group-item d-flex justify-content-between"><span>Connexions échouées depuis 24 h</span><span>{{ admin_stats.login_failures }}</span></li>
+                    <li class="list-group-item d-flex justify-content-between"><a href="{% url 'admin:accounts_accesslog_changelist' %}?action__exact=denied" class="text-decoration-none">Accès refusés depuis 24 h</a><span>{{ admin_stats.denied }}</span></li>
+                </ul>
+                <div class="card-footer mt-auto"><a href="{% url 'dashboard:clinic_settings' %}">Réglages du cabinet</a></div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

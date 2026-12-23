@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Analyses Test</title>
+    <title>Analyses</title>
     <style>
         @page {
             size: A5 portrait;
@@ -98,6 +98,7 @@
     </style>
 </head>
 <body>
+    {% include 'includes/print_header.html' %}
 
     <div class="date-info-container">
         <span class="data-text">{{ date }}</span>
@@ -116,7 +117,7 @@
     <div class="content-area">
         <ul class="analyses-list">
             {% for test in test_results %}
-                <li>{{ forloop.counter }}/ {{ test.medical_test.name_en }}</li>
+                <li>{{ forloop.counter }}/ {{ test.medical_test.name_fr|default:test.medical_test.name_en }}</li>
             {% endfor %}
         </ul>
     </div>

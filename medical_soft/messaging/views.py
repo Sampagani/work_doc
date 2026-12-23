@@ -64,7 +64,7 @@ def conversation_detail_view(request, pk):
             # Redirect to the same page to show the new message (and clear the form)
             return redirect('messaging:conversation_detail', pk=conversation.pk)
         else:
-            messages.error(request, "Could not send message. Please try again.")
+            messages.error(request, "Message non envoyé. Réessayez.")
 
 
     other_participant = conversation.get_other_participant(request.user)
@@ -100,7 +100,7 @@ def start_conversation_view(request):
 
             if existing_conversation:
                 conversation = existing_conversation
-                messages.info(request, f"A conversation with {recipient.username} already exists.")
+                messages.info(request, f"Une conversation avec {recipient.username} existe déjà.")
             else:
                 conversation = Conversation.objects.create()
                 conversation.participants.add(request.user, recipient)

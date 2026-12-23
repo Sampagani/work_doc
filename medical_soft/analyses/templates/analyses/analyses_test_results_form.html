@@ -1,16 +1,16 @@
 {% extends 'base.html' %}
 {% load django_bootstrap5 %}
 
-{% block title %}Update Analyses Results - {{ analyses_test.patient.first_name }} {{ analyses_test.patient.last_name }}{% endblock %}
+{% block title %}Résultats d'analyses - {{ analyses_test.patient.first_name }} {{ analyses_test.patient.last_name }}{% endblock %}
 
 {% block content %}
 <div class="container-fluid pt-3">
-    <h2 class="mb-3">Update Analyses Test Results</h2>
+    <h2 class="mb-3">Saisir les résultats d'analyses</h2>
     <div class="card shadow-sm mb-4">
         <div class="card-body">
-            <p class="mb-1"><strong>Patient:</strong> {{ analyses_test.patient.first_name }} {{ analyses_test.patient.last_name }}</p>
-            <p class="mb-1"><strong>Doctor:</strong> {{ analyses_test.doctor.first_name }} {{ analyses_test.doctor.last_name }}</p>
-            <p><strong>Analysis Date:</strong> {{ analyses_test.created_at|date:"F j, Y, P" }}</p>
+            <p class="mb-1"><strong>Patient :</strong> {{ analyses_test.patient.first_name }} {{ analyses_test.patient.last_name }}</p>
+            <p class="mb-1"><strong>Médecin :</strong> {{ analyses_test.doctor.first_name }} {{ analyses_test.doctor.last_name }}</p>
+            <p><strong>Date de la demande :</strong> {{ analyses_test.created_at|date:"d/m/Y H:i" }}</p>
         </div>
     </div>
 
@@ -18,7 +18,7 @@
         {% for message in messages %}
         <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
             {{ message }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
         </div>
         {% endfor %}
     {% endif %}
@@ -36,7 +36,7 @@
                                     {{ form.instance.medical_test.name_fr }}
                                 </label>
                                 {% if form.instance.medical_test.normal_range %}
-                                    <small class="text-muted d-block">Normal Range: {{ form.instance.medical_test.normal_range }}</small>
+                                    <small class="text-muted d-block">Valeurs normales : {{ form.instance.medical_test.normal_range }}</small>
                                 {% endif %}
                             </div>
                             <div class="col-lg-7 col-md-12">
@@ -45,7 +45,7 @@
                                        id="id_test_result_{{ form.instance.id }}"
                                        value="{{ form.test_result.value|default_if_none:'' }}"
                                        class="form-control {% if form.test_result.errors %}is-invalid{% endif %}"
-                                       placeholder="Enter result for {{ form.instance.medical_test.name_fr }}">
+                                       placeholder="Résultat : {{ form.instance.medical_test.name_fr }}">
                                 {% if form.test_result.errors %}
                                     <div class="invalid-feedback">
                                         {% for error in form.test_result.errors %}
@@ -58,23 +58,23 @@
                     </div>
                 </div>
             {% empty %}
-                <div class="alert alert-info">No tests found in this analysis batch to update results for.</div>
+                <div class="alert alert-info">Aucune analyse dans cette demande.</div>
             {% endfor %}
         </div>
 
         {% if forms %} {# Only show buttons if there are forms to submit #}
         <div class="mt-4">
             <button type="submit" class="btn btn-primary">
-                <i class="fas fa-save me-1"></i> Update Results
+                <i class="fas fa-save me-1"></i> Saisir les résultats
             </button>
             <a href="{% url 'analyses:analyses_test_detail' pk=analyses_test.pk %}" class="btn btn-secondary ms-2">
-                <i class="fas fa-times me-1"></i> Cancel
+                <i class="fas fa-times me-1"></i> Annuler
             </a>
         </div>
         {% else %}
          <div class="mt-4">
              <a href="{% url 'analyses:analyses_test_detail' pk=analyses_test.pk %}" class="btn btn-secondary">
-                <i class="fas fa-arrow-left me-1"></i> Back to Analysis Details
+                <i class="fas fa-arrow-left me-1"></i> Retour à la demande
             </a>
         </div>
         {% endif %}

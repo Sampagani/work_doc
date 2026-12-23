@@ -6,6 +6,15 @@
 
 **Mise à jour du lot 1 :** la section [6](#6-rôles-et-droits-daccès) est à jour. Les autres sections décrivent l'application avant le lot 1 : modèles, adresses et formulaires ajoutés depuis n'y figurent pas encore, et la section 6 fait foi.
 
+**Mise à jour du lot 2 :**
+
+- **Langue :** l'interface est en français. Les libellés anglais cités dans ce document sont les anciens ; les valeurs enregistrées en base n'ont pas changé.
+- **Réglages du cabinet :** modèle `dashboard.ClinicSettings` (une seule ligne), page `/dashboard/settings/`, réservée à l'administrateur. Nom, adresse, téléphone, logo, en-tête imprimé, horaires, jours fermés, premier jour de la semaine, durée d'un rendez-vous (5 à 240 minutes). Ces valeurs remplacent les horaires et la durée écrits en dur (section 3.3).
+- **Accueil :** `dashboard/home.py` choisit les blocs selon le rôle.
+- **Recherche :** `medical_records/search.py`, commune à la liste, à l'agenda et à la barre du haut. Elle tient compte des accents ; l'alerte de doublon, elle, les ignore.
+- **Nouvelles adresses :** `/dashboard/settings/` et `/dashboard/medicaltests/update/<id>/`.
+- **Fichiers locaux :** Font Awesome 6.5.1 et Chart.js 4 sont dans `static/`. Aucune page ne charge de fichier depuis Internet.
+
 **Comment lire les constats :**
 
 | Marque | Sens |

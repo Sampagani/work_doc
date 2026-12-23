@@ -4,20 +4,16 @@
 {% block content %}
 <div class="container-fluid">
      <div class="row">
-         <!-- Sidebar -->
-         <div class="col-md-3">
-             {% include 'includes/sidebar.html' with active_tab='dashboard' %}
-         </div>
          <!-- Main Content Area -->
          <div class="col-md-9">
-             <h2>Confirm Delete Medical Act</h2>
+             <h2>Supprimer un acte médical</h2>
              <div class="card">
                  <div class="card-body">
-                     <p>Are you sure you want to delete "{{ object.name }}"?</p>
+                     <p>Voulez-vous vraiment supprimer « {{ object.name }} » ?</p>
                      <form method="post">
                          {% csrf_token %}
-                         <button type="submit" class="btn btn-danger">Delete</button>
-                         <a href="{% url 'dashboard:medicalact_list' %}" class="btn btn-secondary">Cancel</a>
+                         <button type="submit" class="btn btn-danger">Supprimer</button>
+                         <a href="{% url 'dashboard:medicalact_list' %}" class="btn btn-secondary">Annuler</a>
                      </form>
                  </div>
              </div>

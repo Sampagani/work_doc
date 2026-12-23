@@ -20,9 +20,9 @@ class MedicalCertificateForm(forms.ModelForm):
                   'sick_leave_start_date', 'sick_leave_end_date', 'sick_leave_reason',
                   'chronic_illness_pathology', 'chronic_illness_treatments','number_of_day']
         widgets = {
-            'certificate_date': forms.DateInput(attrs={'type': 'date'}),
-            'sick_leave_start_date': forms.DateInput(attrs={'type': 'date'}),
-            'sick_leave_end_date': forms.DateInput(attrs={'type': 'date'}),
+            'certificate_date': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+            'sick_leave_start_date': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+            'sick_leave_end_date': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
             'number_of_day':forms.NumberInput(attrs={'readonly': 'readonly'}),
             'diagnosis': forms.Textarea(attrs={'rows': 3}),
             'notes': forms.Textarea(attrs={'rows': 3}),

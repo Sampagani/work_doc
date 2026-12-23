@@ -145,7 +145,7 @@ class CriticalBugsTests(TestCase):
         self.assertIn('suppression impossible', self.messages_of(response))
         self.assertEqual(MedicalTestResult.objects.get().test_result, '0.3')
         response = self.client.post(reverse('dashboard:medicaltest_delete', args=[unused.pk]))
-        self.assertIn('deleted successfully', self.messages_of(response))
+        self.assertIn('Analyse supprimée.', self.messages_of(response))
         self.assertFalse(MedicalTest.objects.filter(pk=unused.pk).exists())
         # Supprimer la demande elle-même reste possible.
         order.delete()

@@ -6,10 +6,10 @@ from simple_history.models import HistoricalRecords
 # from simple_history.models import HistoricalRecords # Removed import
 
 class MedicalTest(models.Model):
-    name_en = models.CharField(max_length=255, blank=True, null=True, verbose_name="Test Name (English)")
-    name_fr = models.CharField(max_length=255, verbose_name="Test Name (French)")
-    normal_range = models.CharField(max_length=255, blank=True, null=True, verbose_name="Normal Range")
-    en_premier = models.BooleanField(default=False, verbose_name=" En premier")
+    name_en = models.CharField(max_length=255, blank=True, null=True, verbose_name="Nom anglais")
+    name_fr = models.CharField(max_length=255, verbose_name="Nom français")
+    normal_range = models.CharField(max_length=255, blank=True, null=True, verbose_name="Valeurs normales")
+    en_premier = models.BooleanField(default=False, verbose_name="En premier")
 
     def __str__(self):
         return f"{self.name_en} / {self.name_fr}"
@@ -28,7 +28,7 @@ class AnalysesTest(models.Model):
 class MedicalTestResult(models.Model):
     analyses_test = models.ForeignKey(AnalysesTest, on_delete=models.CASCADE, related_name='test_results')
     medical_test = models.ForeignKey(MedicalTest, on_delete=models.PROTECT, related_name='test_results')
-    test_result = models.CharField(max_length=255, blank=True, null=True, verbose_name="Test Result")
+    test_result = models.CharField(max_length=255, blank=True, null=True, verbose_name="Résultat")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     history = HistoricalRecords()

@@ -5,20 +5,20 @@
 
 {% block content %}
 <div class="container mt-4">
-    <h2>{% if form_type == 'Add' %}Add New Patient{% else %}Edit Patient{% endif %}</h2>
+    <h2>{% if form_type == 'Add' %}Nouveau patient{% else %}Modifier le patient{% endif %}</h2>
     {% if form_type == 'Edit' %}{% allergy_editor patient %}{% endif %}
     <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link active" id="pills-profile-tab" data-bs-toggle="pill"
                     data-bs-target="#pills-profile" type="button" role="tab" aria-controls="pills-profile"
-                    aria-selected="true">Patient Profile
+                    aria-selected="true">Profil
             </button>
         </li>
         {% if form_type == 'Edit' %}
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="pills-medical-history-tab" data-bs-toggle="pill"
                     data-bs-target="#pills-medical-history" type="button" role="tab"
-                    aria-controls="pills-medical-history" aria-selected="false">Medical History
+                    aria-controls="pills-medical-history" aria-selected="false">Antécédents
             </button>
         </li>
         {% endif %}
@@ -28,6 +28,23 @@
              aria-labelledby="pills-profile-tab">
             <form method="post" enctype="multipart/form-data">
                 {% csrf_token %}
+                {% if duplicates %}
+                <div class="alert alert-warning border-3" id="duplicate-alert" role="alert">
+                    <h5><i class="fas fa-triangle-exclamation me-1"></i>Ce patient existe peut-être déjà</h5>
+                    <p class="mb-1">Même nom et même date de naissance :</p>
+                    <ul>
+                        {% for other in duplicates %}
+                        <li><a href="{% url 'medical_records:patient_detail' pk=other.pk %}">{{ other.last_name|upper }} {{ other.first_name }}</a>,
+                            né(e) le {{ other.date_of_birth|date:"d/m/Y" }}, dossier n° {{ other.pk }}{% if other.archived_at %} (archivé){% endif %}</li>
+                        {% endfor %}
+                    </ul>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" name="confirm_duplicate" value="1" id="confirm-duplicate">
+                        <label class="form-check-label fw-bold" for="confirm-duplicate">C'est une autre personne : créer quand même un nouveau dossier.</label>
+                    </div>
+                    {% if form.files.profile_image %}<p class="mb-0 mt-2">Choisissez de nouveau la photo avant d'enregistrer.</p>{% endif %}
+                </div>
+                {% endif %}
 
                 {# Render other fields using bootstrap_field #}
                 {% bootstrap_field form.first_name %}
@@ -37,30 +54,16 @@
                 {% bootstrap_field form.phone_number %}
                 {% bootstrap_field form.address %}
 
-                {# Explicitly render the date_of_birth field #}
-                <div class="mb-3">
-                    <label for="{{ form.date_of_birth.id_for_label }}" class="form-label">{{ form.date_of_birth.label }}</label>
-                    <input type="date"
-                           name="{{ form.date_of_birth.name }}"
-                           id="{{ form.date_of_birth.id_for_label }}"
-                           class="form-control"
-                           {% if form.date_of_birth.value %}value="{{ form.date_of_birth.value|date:'Y-m-d' }}"{% endif %}
-                           >
-                    {% if form.date_of_birth.errors %}
-                        <div class="invalid-feedback">
-                            {{ form.date_of_birth.errors|join:", " }}
-                        </div>
-                    {% endif %}
-                </div>
+                {% bootstrap_field form.date_of_birth %}
                 
                 {% bootstrap_field form.profile_image %}
 
                 <!-- Webcam Capture Section -->
                 <div class="mb-3">
-                    <button type="button" class="btn btn-sm btn-danger" id="webcam_capture" title="Open Webcam">
+                    <button type="button" class="btn btn-sm btn-danger" id="webcam_capture" title="Ouvrir la webcam">
                         <i class="fas fa-camera" style="font-size: 1.5em;"></i>
                     </button>
-                    <input type="hidden" id="captured_image_data" name="captured_image_data">
+                    <input type="hidden" id="captured_image_data" name="captured_image_data" value="{{ form.captured_image_data.value|default_if_none:'' }}">
                     <div id="image_preview" style="margin-top: 10px;">
                         <!-- Image preview will be displayed here -->
                     </div>
@@ -81,9 +84,12 @@
                 </fieldset>
                 {% endif %}
 
-                <button type="submit" class="btn btn-primary">{% if form_type == 'Add' %}Add Patient{% else %}Save
-                    Changes{% endif %}</button>
-                <a href="{% url 'medical_records:patient_list' %}" class="btn btn-secondary ms-2">Cancel</a>
+                <button type="submit" class="btn btn-primary">Enregistrer</button>
+                {% if form_type == 'Add' %}
+                {% if can_prescribe %}<button type="submit" name="next_action" value="consultation" class="btn btn-success ms-2">Enregistrer et consulter</button>{% endif %}
+                <button type="submit" name="next_action" value="waiting" class="btn btn-warning ms-2">Enregistrer et mettre en attente</button>
+                {% endif %}
+                <a href="{% url 'medical_records:patient_list' %}" class="btn btn-secondary ms-2">Annuler</a>
             </form>
         </div>
         {% if form_type == 'Edit' %}
@@ -93,9 +99,9 @@
                 {% csrf_token %}
                 <input type="hidden" name="medical_history_form_submitted" value="1">
                 {% bootstrap_form medical_history_form %}
-                <button type="submit" class="btn btn-primary">Save Medical History</button>
+                <button type="submit" class="btn btn-primary">Enregistrer les antécédents</button>
                 <a href="{% url 'medical_records:patient_detail' pk=patient.pk %}"
-                   class="btn btn-secondary ms-2">Cancel</a>
+                   class="btn btn-secondary ms-2">Annuler</a>
             </form>
         </div>
         {% endif %}
@@ -107,16 +113,16 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="webcamModalLabel">Webcam Capture</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <h5 class="modal-title" id="webcamModalLabel">Photo par webcam</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
             </div>
             <div class="modal-body">
                 <video id="webcam_stream" width="460" height="320" autoplay></video>
                 <canvas id="webcam_canvas" width="460" height="320" style="display:none;"></canvas>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                <button type="button" class="btn btn-primary" id="capture_button">Take Picture</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+                <button type="button" class="btn btn-primary" id="capture_button">Prendre la photo</button>
             </div>
         </div>
     </div>
@@ -151,7 +157,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     alert("Error accessing webcam. Please make sure you have a webcam and that the browser has permission to use it.  Also, this feature requires a secure (HTTPS) connection.");
                 });
         } else {
-            alert('Sorry, your browser doesn\'t support webcam access!');
+            alert('Ce navigateur ne permet pas d\'utiliser la webcam.');
         }
     }
 

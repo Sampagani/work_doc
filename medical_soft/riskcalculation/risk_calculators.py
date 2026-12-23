@@ -39,7 +39,7 @@ def calculate_score2(age, sex, smoking, sbp, total_cholesterol, hdl_cholesterol,
 
     sex = sex.lower()
     if sex not in ['male', 'female'] or region not in scaling_factors:
-        raise ValueError("Invalid sex or region specified")
+        raise ValueError("Sexe ou région invalide")
 
     # Centering transformations
     cage = (age - 60) / 5
@@ -67,7 +67,7 @@ def calculate_score2(age, sex, smoking, sbp, total_cholesterol, hdl_cholesterol,
     except OverflowError:
         # Handle overflow, e.g., by capping LP or returning a max risk
         # For now, let's re-raise or return a specific error/value
-        raise ValueError("Linear predictor too large, potential overflow in risk calculation.")
+        raise ValueError("Valeurs hors des limites du calcul.")
 
 
     uncalibrated_risk = 1 - (baseline_survival ** exp_lp)
@@ -140,7 +140,7 @@ def calculate_score2_op(age, sex, smoking, sbp, region):
 
     sex = sex.lower()
     if sex not in ['male', 'female'] or region not in scaling_factors:
-        raise ValueError("Invalid sex or region specified")
+        raise ValueError("Sexe ou région invalide")
 
     # Centering transformations
     cage = age - 73
@@ -166,7 +166,7 @@ def calculate_score2_op(age, sex, smoking, sbp, region):
     try:
         exp_lp_mean_lp = math.exp(LP - mean_LP)
     except OverflowError:
-        raise ValueError("Linear predictor too large for SCORE2-OP, potential overflow.")
+        raise ValueError("Valeurs hors des limites du calcul.")
     
     uncalibrated_risk = 1 - (baseline_survival ** exp_lp_mean_lp)
 
@@ -233,7 +233,7 @@ def calculate_score2_diabetes(age, age_diabetes, sex, smoking, sbp, total_choles
 
     sex = sex.lower()
     if sex not in ['male', 'female'] or region not in scaling_factors:
-        raise ValueError("Invalid sex or region specified")
+        raise ValueError("Sexe ou région invalide")
 
     # Centering transformations
     cage = (age - 60) / 5
@@ -244,7 +244,7 @@ def calculate_score2_diabetes(age, age_diabetes, sex, smoking, sbp, total_choles
     
     # Ensure egfr > 0 for math.log
     if egfr <= 0:
-        raise ValueError("eGFR must be greater than 0 for SCORE2-Diabetes calculation.")
+        raise ValueError("Le DFG estimé doit être supérieur à 0.")
     cegfr = (math.log(egfr) - 4.5) / 0.15
     
     cegfr2 = cegfr ** 2
@@ -271,7 +271,7 @@ def calculate_score2_diabetes(age, age_diabetes, sex, smoking, sbp, total_choles
     try:
         exp_lp = math.exp(LP)
     except OverflowError:
-        raise ValueError("Linear predictor too large for SCORE2-Diabetes, potential overflow.")
+        raise ValueError("Valeurs hors des limites du calcul.")
 
     uncalibrated_risk = 1 - (baseline_survival ** exp_lp)
 
@@ -295,28 +295,28 @@ def get_considerations(risk_type, level):
     considerations = []
 
     if risk_type == 'score2':
-        if level == 'Very High':
-            considerations.append("Very High Risk: Intensive lipid-lowering therapy recommended.")
-        elif level == 'High':
-            considerations.append("High Risk: Consider lipid-lowering therapy.")
-        elif level == 'Low to Moderate':
-            considerations.append("Low to Moderate Risk: Lifestyle modifications recommended.")
+        if level == 'Très élevé':
+            considerations.append("Risque très élevé : traitement hypolipémiant intensif recommandé.")
+        elif level == 'Élevé':
+            considerations.append("Risque élevé : envisager un traitement hypolipémiant.")
+        elif level == 'Faible à modéré':
+            considerations.append("Risque faible à modéré : mesures hygiéno-diététiques recommandées.")
 
     elif risk_type == 'score2_op':
-        if level == 'Very High':
-            considerations.append("Very High Risk: Intensive risk factor management.")
-        elif level == 'High':
-            considerations.append("High Risk: Consider pharmacological intervention.")
-        elif level == 'Low to Moderate':
-            considerations.append("Low to Moderate Risk: Lifestyle modifications.")
+        if level == 'Très élevé':
+            considerations.append("Risque très élevé : prise en charge intensive des facteurs de risque.")
+        elif level == 'Élevé':
+            considerations.append("Risque élevé : envisager un traitement médicamenteux.")
+        elif level == 'Faible à modéré':
+            considerations.append("Risque faible à modéré : mesures hygiéno-diététiques.")
 
     elif risk_type == 'score2_diabetes':
-        if level == 'Very High':
-            considerations.append("Very High Risk: Intensive glucose and risk factor control.")
-        elif level == 'High':
-            considerations.append("High Risk: Intensify risk factor management; consider SGLT2i or GLP-1 RA.")
-        elif level == 'Low to Moderate':
-            considerations.append("Low to Moderate Risk: Standard diabetes management.")
+        if level == 'Très élevé':
+            considerations.append("Risque très élevé : contrôle intensif de la glycémie et des facteurs de risque.")
+        elif level == 'Élevé':
+            considerations.append("Risque élevé : intensifier la prise en charge des facteurs de risque ; envisager un iSGLT2 ou un aGLP-1.")
+        elif level == 'Faible à modéré':
+            considerations.append("Risque faible à modéré : prise en charge habituelle du diabète.")
 
     return considerations
 
@@ -329,38 +329,38 @@ def get_risk_level_and_class(risk, age, has_diabetes, risk_type):
     try:
         age = int(age)
     except (ValueError, TypeError):
-         return "Invalid Age", "risk-unknown"
+         return "Âge invalide", "risk-unknown"
 
 
     if risk_type == 'score2':
         if age < 50:
-            if risk >= 7.5: return "Very High", "score2-very-high"
-            if 2.5 <= risk < 7.5: return "High", "score2-high"
-            if risk < 2.5: return "Low to Moderate", "score2-low-moderate"
+            if risk >= 7.5: return "Très élevé", "score2-very-high"
+            if 2.5 <= risk < 7.5: return "Élevé", "score2-high"
+            if risk < 2.5: return "Faible à modéré", "score2-low-moderate"
         elif 50 <= age <= 69:
-            if risk >= 10: return "Very High", "score2-very-high"
-            if 5 <= risk < 10: return "High", "score2-high"
-            if risk < 5: return "Low to Moderate", "score2-low-moderate"
+            if risk >= 10: return "Très élevé", "score2-very-high"
+            if 5 <= risk < 10: return "Élevé", "score2-high"
+            if risk < 5: return "Faible à modéré", "score2-low-moderate"
         # Fallback for ages outside 40-69, though form should validate this.
         # However, if age_patient was None and a default age was used by the form, this could be hit.
-        return "Age Out of Range", "risk-unknown"
+        return "Âge hors limites", "risk-unknown"
 
 
     elif risk_type == 'score2_op':
-        if not (70 <= age <= 89): return "Age Out of Range", "risk-unknown" # Validate age for OP
-        if risk >= 15: return "Very High", "score2-op-very-high"
-        if 7.5 <= risk < 15: return "High", "score2-op-high"
-        if risk < 7.5: return "Low to Moderate", "score2-op-low-moderate"
+        if not (70 <= age <= 89): return "Âge hors limites", "risk-unknown" # Validate age for OP
+        if risk >= 15: return "Très élevé", "score2-op-very-high"
+        if 7.5 <= risk < 15: return "Élevé", "score2-op-high"
+        if risk < 7.5: return "Faible à modéré", "score2-op-low-moderate"
 
     elif risk_type == 'score2_diabetes':
-        if not (40 <= age <= 69): return "Age Out of Range", "risk-unknown" # Validate age for Diabetes
+        if not (40 <= age <= 69): return "Âge hors limites", "risk-unknown" # Validate age for Diabetes
         if age < 50:
-            if risk >= 15: return "Very High", "score2-diabetes-very-high"
-            if 7.5 <= risk < 15: return "High", "score2-diabetes-high"
-            if risk < 7.5: return "Low to Moderate", "score2-diabetes-low-moderate"
+            if risk >= 15: return "Très élevé", "score2-diabetes-very-high"
+            if 7.5 <= risk < 15: return "Élevé", "score2-diabetes-high"
+            if risk < 7.5: return "Faible à modéré", "score2-diabetes-low-moderate"
         elif 50 <= age <= 69:
-            if risk >= 20: return "Very High", "score2-diabetes-very-high"
-            if 10 <= risk < 20: return "High", "score2-diabetes-high"
-            if risk < 10: return "Low to Moderate", "score2-diabetes-low-moderate"
+            if risk >= 20: return "Très élevé", "score2-diabetes-very-high"
+            if 10 <= risk < 20: return "Élevé", "score2-diabetes-high"
+            if risk < 10: return "Faible à modéré", "score2-diabetes-low-moderate"
 
     return "Unknown", "risk-unknown"

@@ -2,14 +2,14 @@
 {% load static %}
 {% load django_bootstrap5 %}
 
-{% block title %}User Profiles{% endblock %}
+{% block title %}Comptes{% endblock %}
 
 {% block content %}
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>User Profiles</h2>
+        <h2>Comptes</h2>
         {% if request.user.is_staff or request.user.is_superuser %}
-        <a href="{% url 'accounts:signup' %}" class="btn btn-success"><i class="fas fa-plus me-1"></i> Add User</a>
+        <a href="{% url 'accounts:signup' %}" class="btn btn-success"><i class="fas fa-plus me-1"></i> Ajouter un compte</a>
         {% endif %}
     </div>
 
@@ -17,7 +17,7 @@
         {% for message in messages %}
         <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
             {{ message }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
         </div>
         {% endfor %}
     {% endif %}
@@ -29,13 +29,13 @@
                     <thead class="table-dark">
                         <tr>
                             <th></th> {# For Image #}
-                            <th>Username</th>
-                            <th>Full Name</th>
-                            <th>Email</th>
+                            <th>Nom d'utilisateur</th>
+                            <th>Nom complet</th>
+                            <th>E-mail</th>
                             <th>Type</th>
-                            <th>Phone</th>
-                            <th>Last login</th>
-                            <th>Status</th>
+                            <th>Téléphone</th>
+                            <th>Dernière connexion</th>
+                            <th>Statut</th>
                             <th class="text-end">Actions</th>
                         </tr>
                     </thead>
@@ -51,17 +51,17 @@
                             </td>
                             <td>{{ profile.username }}</td>
                             <td>{{ profile.last_name|upper }}, {{ profile.first_name }}</td>
-                            <td>{{ profile.email|default:"N/A" }}</td>
+                            <td>{{ profile.email|default:"-" }}</td>
                             <td><span class="badge bg-secondary">{{ profile.get_user_type_display }}</span></td>
-                            <td>{{ profile.phone_number|default:"N/A" }}</td>
-                            <td class="text-nowrap">{{ profile.last_login|date:"d/m/Y H:i"|default:"Never" }}</td>
-                            <td>{% if profile.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-danger">Disabled</span>{% endif %}</td>
+                            <td>{{ profile.phone_number|default:"-" }}</td>
+                            <td class="text-nowrap">{{ profile.last_login|date:"d/m/Y H:i"|default:"Jamais" }}</td>
+                            <td>{% if profile.is_active %}<span class="badge bg-success">Actif</span>{% else %}<span class="badge bg-danger">Désactivé</span>{% endif %}</td>
                             <td class="text-end">
-                                <a href="{% url 'accounts:profile_detail' pk=profile.pk %}" class="btn btn-sm btn-info me-1" title="View Details">
+                                <a href="{% url 'accounts:profile_detail' pk=profile.pk %}" class="btn btn-sm btn-info me-1" title="Voir">
                                     <i class="fas fa-eye"></i>
                                 </a>
                                 {% if profile.pk == request.user.pk or request.user.is_staff or request.user.is_superuser %}
-                                <a href="{% url 'accounts:profile_edit' pk=profile.pk %}" class="btn btn-sm btn-warning me-1" title="Edit Profile">
+                                <a href="{% url 'accounts:profile_edit' pk=profile.pk %}" class="btn btn-sm btn-warning me-1" title="Modifier le profil">
                                     <i class="fas fa-edit"></i>
                                 </a>
                                 {% endif %}
@@ -71,7 +71,7 @@
                                     <input type="hidden" name="active" value="{% if profile.is_active %}0{% else %}1{% endif %}">
                                     <button type="submit" class="btn btn-sm {% if profile.is_active %}btn-outline-secondary{% else %}btn-success{% endif %} me-1">{% if profile.is_active %}Désactiver{% else %}Activer{% endif %}</button>
                                 </form>
-                                <a href="{% url 'accounts:profile_delete' pk=profile.pk %}" class="btn btn-sm btn-danger" title="Delete Profile">
+                                <a href="{% url 'accounts:profile_delete' pk=profile.pk %}" class="btn btn-sm btn-danger" title="Supprimer le compte">
                                     <i class="fas fa-trash-alt"></i>
                                 </a>
                                 {% endif %}{% endif %}
@@ -79,7 +79,7 @@
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="9" class="text-center">No user profiles found.</td>
+                            <td colspan="9" class="text-center">Aucun compte.</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -90,18 +90,18 @@
 
     {# Pagination #}
     {% if is_paginated %}
-    <nav aria-label="Page navigation" class="mt-4">
+    <nav aria-label="Pages" class="mt-4">
         <ul class="pagination justify-content-center">
             {% if page_obj.has_previous %}
-                <li class="page-item"><a class="page-link" href="?page=1">« First</a></li>
-                <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+                <li class="page-item"><a class="page-link" href="?page=1">« Première</a></li>
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Précédent</a></li>
             {% endif %}
 
-            <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+            <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} sur {{ page_obj.paginator.num_pages }}</span></li>
 
             {% if page_obj.has_next %}
-                <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
-                <li class="page-item"><a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">Last »</a></li>
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Suivant</a></li>
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">Dernière »</a></li>
             {% endif %}
         </ul>
     </nav>

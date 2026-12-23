@@ -5,16 +5,6 @@
 {% block content %}
 <div class="container mt-4">
     <h2>Liste des factures</h2>
-    {% if messages %}
-        <div class="messages-container">
-            {% for message in messages %}
-                <div class="alert alert-{{ message.tags }} alert-dismissible fade show text-end" role="alert">
-                    {{ message }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                </div>
-            {% endfor %}
-        </div>
-    {% endif %}
 
      {% if page_obj %}
          {# Loop through invoices grouped by date #}
@@ -27,13 +17,13 @@
                  <table class="table table-bordered table-striped table-hover align-middle mb-0">
                      <thead class="text-white" style="background-color: #007bff;box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.2);">
                          <tr>
-                             <th>ID Facture</th>
+                             <th>N°</th>
                              <th>Patient</th>
                              <th>Date</th>
-                             <th class="text-end">Montant Total</th> {# Added text-end #}
-                             <th class="text-end">Discount</th> {# Added text-end #}
-                             <th class="text-end">Paid</th> {# Added text-end #}
-                             <th class="text-end">Unpaid</th> {# Added text-end #}
+                             <th class="text-end">Montant total</th> {# Added text-end #}
+                             <th class="text-end">Remise</th> {# Added text-end #}
+                             <th class="text-end">Payé</th> {# Added text-end #}
+                             <th class="text-end">Reste dû</th> {# Added text-end #}
                              <th>Statut</th>
                              <th>Actions</th>
                          </tr>
@@ -47,7 +37,7 @@
                                      {% if invoice.patient.profile_image %}
                                          <img src="{{ invoice.patient.profile_image.url }}" class="rounded-circle me-3" style="width: 45px; height: 45px; object-fit: cover;box-shadow: 3px 2px 2px rgba(120, 150, 231, 0.5);">
                                      {% else %}
-                                         <img src="https://i.imgur.com/Qtrsrk5.jpg" class="rounded-circle me-3" style="width: 45px; height: 45px; object-fit: cover;">
+                                         <span class="rounded-circle me-3 avatar-neutral" style="width: 45px; height: 45px; object-fit: cover;"><i class="fas fa-user"></i></span>
                                      {% endif %}
                                      <a href="{% if is_care_staff or is_clinic_admin %}{% url 'medical_records:patient_detail' pk=invoice.patient.pk %}{% else %}{% url 'billing:patient_invoice_list' invoice.patient.pk %}{% endif %}" class="text-decoration-none text-dark">
                                          <p class="h6"> {{ invoice.patient.last_name|upper }} {{ invoice.patient.first_name }} </p>
@@ -81,7 +71,7 @@
                      <tfoot style="background-color: #e9ecef;">
                          <tr>
                              {# Adjusted colspan and added Total Amount sum #}
-                             <td colspan="3" class="text-end fw-bold">Total pour {{ invoice_date }}:</td>
+                             <td colspan="3" class="text-end fw-bold">Total du {{ invoice_date }} :</td>
                              <td class="text-end fw-bold">{{ date_data.sums.amount|floatformat:2 }}</td>
                              <td class="text-end fw-bold">{{ date_data.sums.discount|floatformat:2 }}</td>
                              <td class="text-end fw-bold">{{ date_data.sums.paid|floatformat:2 }}</td>
@@ -100,34 +90,34 @@
 
          {# Pagination remains the same #}
          {% if page_obj.has_previous or page_obj.has_next %}
-             <nav aria-label="Page navigation">
+             <nav aria-label="Pages">
                 <ul class="pagination justify-content-center">
                      {% if page_obj.has_previous %}
                          <li class="page-item">
-                             <a class="page-link" href="?page=1" aria-label="First">
+                             <a class="page-link" href="?page=1" aria-label="Première">
                                  <span aria-hidden="true">«</span>
                              </a>
                          </li>
                          <li class="page-item">
-                             <a class="page-link" href="?page={{ page_obj.previous_page_number }}" aria-label="Previous">
+                             <a class="page-link" href="?page={{ page_obj.previous_page_number }}" aria-label="Précédent">
                                  <span aria-hidden="true">‹</span>
                              </a>
                          </li>
                      {% endif %}
 
                      <li class="page-item active">
-                         <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                         <span class="page-link">Page {{ page_obj.number }} sur {{ page_obj.paginator.num_pages }}</span>
                      </li>
 
                      {% if page_obj.has_next %}
                          <li class="page-item">
-                             <a class="page-link" href="?page={{ page_obj.next_page_number }}" aria-label="Next">
+                             <a class="page-link" href="?page={{ page_obj.next_page_number }}" aria-label="Suivant">
                                  <span aria-hidden="true">›</span>
                              </a>
                          </li>
                          <li class="page-item">
-                             <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}" aria-label="Last">
-                                 <span aria-hidden="true">Last »</span>
+                             <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}" aria-label="Dernière">
+                                 <span aria-hidden="true">Dernière »</span>
                              </a>
                          </li>
                      {% endif %}

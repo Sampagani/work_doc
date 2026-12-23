@@ -35,7 +35,7 @@
 #             messages.success(request, 'Account created successfully!')
 #             return redirect('home')  # Redirect to home page
 #         else:
-#              messages.error(request, 'Please correct the errors below.')
+#              messages.error(request, 'Corrigez les erreurs ci-dessous.')
 #     else:
 #         form = UserRegistrationForm()
 #     return render(request, 'accounts/signup.html', {'form': form})
@@ -49,12 +49,12 @@
 #             user = authenticate(username=username, password=password)
 #             if user is not None:
 #                 login(request, user)
-#                 messages.success(request, 'Logged in successfully!')
+#                 messages.success(request, 'Vous êtes connecté.')
 #                 return redirect('home')  # Redirect to home page after login
 #             else:
 #                 messages.error(request, 'Invalid username or password.')
 #         else:
-#             messages.error(request, 'Please correct the errors below.')
+#             messages.error(request, 'Corrigez les erreurs ci-dessous.')
 #     else:
 #         form = AuthenticationForm()
 #     return render(request, 'accounts/login.html', {'form': form})
@@ -150,17 +150,17 @@
 #                 else:
 #                     # If role_form is invalid, invalidate the whole process
 #                     # Add role_form errors to the main form's context for display
-#                     messages.error(self.request, 'Please correct the errors in the role-specific details.')
+#                     messages.error(self.request, 'Corrigez les erreurs dans les informations du médecin.')
 #                     # Manually add errors from role_form to the context if needed,
 #                     # or rely on re-rendering the page via form_invalid.
 #                     # For simplicity, we'll let form_invalid handle re-rendering.
 #                     return self.form_invalid(form) # Trigger re-render with errors
 
-#         messages.success(self.request, 'Profile updated successfully!')
+#         messages.success(self.request, 'Profil enregistré.')
 #         return super().form_valid(form)
 
 #     def form_invalid(self, form):
-#         messages.error(self.request, 'Please correct the errors below.')
+#         messages.error(self.request, 'Corrigez les erreurs ci-dessous.')
 #         # Ensure the role_form is included in the context when re-rendering
 #         context = self.get_context_data(form=form)
 #         return self.render_to_response(context)
@@ -182,10 +182,10 @@
 #     def form_valid(self, form):
 #         # Prevent deleting the logged-in user from this view
 #         if self.object == self.request.user:
-#             messages.error(self.request, "You cannot delete your own profile from here.")
+#             messages.error(self.request, "Vous ne pouvez pas supprimer votre propre compte.")
 #             return redirect(self.get_success_url())
 
-#         messages.success(self.request, f'Profile for {self.object.username} deleted successfully!')
+#         messages.success(self.request, f'Compte {self.object.username} supprimé.')
 #         return super().form_valid(form)
 
 # accounts/views.py
@@ -248,10 +248,10 @@ def signup(request):
                 Doctor.objects.create(user_profile=user)
             elif user_type == 'secretary':
                 Secretary.objects.create(user_profile=user)
-            messages.success(request, f'Account {user.username} created successfully!')
+            messages.success(request, f'Compte {user.username} créé.')
             return redirect('accounts:profile_list')
         else:
-             messages.error(request, 'Please correct the errors below.')
+             messages.error(request, 'Corrigez les erreurs ci-dessous.')
     else:
         form = UserRegistrationForm()
     return render(request, 'accounts/signup.html', {'form': form})
@@ -262,7 +262,7 @@ def custom_login(request):
         form = AuthenticationForm(request, data=request.POST)
         if form.is_valid():
             login(request, form.get_user())
-            messages.success(request, 'Logged in successfully!')
+            messages.success(request, 'Vous êtes connecté.')
             next_url = request.POST.get('next', '')
             if url_has_allowed_host_and_scheme(next_url, {request.get_host()}, request.is_secure()):
                 return redirect(next_url)
@@ -383,14 +383,14 @@ class UserProfileUpdateView(SelfOrAdminRequiredMixin, generic.UpdateView):
                 if role_form.is_valid():
                     role_form.save()
                 else:
-                    messages.error(self.request, 'Please correct the errors in the role-specific details.')
+                    messages.error(self.request, 'Corrigez les erreurs dans les informations du médecin.')
                     return self.form_invalid(form)
 
-        messages.success(self.request, 'Profile updated successfully!')
+        messages.success(self.request, 'Profil enregistré.')
         return super().form_valid(form)
 
     def form_invalid(self, form):
-        messages.error(self.request, 'Please correct the errors below.')
+        messages.error(self.request, 'Corrigez les erreurs ci-dessous.')
         context = self.get_context_data(form=form)
         return self.render_to_response(context)
 
@@ -409,7 +409,7 @@ class UserProfileDeleteView(AdminRequiredMixin, generic.DeleteView):
 
     def form_valid(self, form):
         if self.object == self.request.user:
-            messages.error(self.request, "You cannot delete your own profile from here.")
+            messages.error(self.request, "Vous ne pouvez pas supprimer votre propre compte.")
             return redirect(self.get_success_url())
 
         # Supprimer ce compte effacerait ses consultations et ses analyses.
@@ -419,7 +419,7 @@ class UserProfileDeleteView(AdminRequiredMixin, generic.DeleteView):
             response = super().form_valid(form)
         except ProtectedError:  # ordonnances, lettres, certificats
             return self.refuse_deletion()
-        messages.success(self.request, f'Profile for {self.object.username} deleted successfully!')
+        messages.success(self.request, f'Compte {self.object.username} supprimé.')
         return response
 
     def refuse_deletion(self):

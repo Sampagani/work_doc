@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html>
 <head>
@@ -24,6 +25,7 @@
     </style>
 </head>
 <body>
+    {% include 'includes/print_header.html' %}
     <!-- Date -->
     <div class="absolute" style="left: 115mm; top: 36mm;">
         {% if show_date and date %}
@@ -82,7 +84,7 @@
     <!-- Buttons -->
     <div class="no-print" style="text-align: center; margin: 20px; position: absolute; bottom: 10mm; left: 0; right: 0;">
         <button onclick="window.print()" class="print-button">Imprimer</button>
-        <a href="{% url 'medical_records:consultation_page' consultation_id=consultation_id %}" class="custom-button">Retour Consultation</a>
+        <a href="{% url 'medical_records:consultation_page' consultation_id=consultation_id %}" class="custom-button">Retour à la consultation</a>
     </div>
 </body>
 </html>

@@ -5,10 +5,10 @@ from decimal import Decimal
 
 class Invoice(models.Model):
     STATUS_CHOICES = [
-        ('pending', 'Pending'),
-        ('partially_paid', 'Partially Paid'),
-        ('paid', 'Paid'),
-        ('cancelled', 'Cancelled'),
+        ('pending', 'En attente'),
+        ('partially_paid', 'Payée en partie'),
+        ('paid', 'Payée'),
+        ('cancelled', 'Annulée'),
     ]
     consultation = models.OneToOneField(Consultation, on_delete=models.CASCADE, related_name='invoice')
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='invoices')

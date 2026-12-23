@@ -7,41 +7,41 @@ class Score2Form(forms.Form):
         min_value=40,
         max_value=69,
         required=True,
-        widget=forms.NumberInput(attrs={'placeholder': '40-69 years'})
+        widget=forms.NumberInput(attrs={'placeholder': '40 à 69 ans'})
     )
     sex = forms.ChoiceField(
-        label='Sex',
-        choices=[('', 'Select biological sex'), ('male', 'Male'), ('female', 'Female')],
-        help_text="SCORE2 n'est défini que pour ces deux valeurs : pour un patient enregistré « Other », c'est au médecin de choisir.",
+        label='Sexe',
+        choices=[('', 'Choisir'), ('male', 'Homme'), ('female', 'Femme')],
+        help_text="SCORE2 n'est défini que pour ces deux valeurs : pour un patient enregistré « Autre », c'est au médecin de choisir.",
         required=True
     )
-    smoker = forms.BooleanField(label='Smoker', required=False)
+    smoker = forms.BooleanField(label='Fumeur', required=False)
     region = forms.ChoiceField(
-        label='Region',
+        label='Région',
         choices=[
-            ('low', 'Low Risk'),
-            ('moderate', 'Moderate Risk'),
-            ('high', 'High Risk'),
-            ('very_high', 'Very High Risk'),
+            ('low', 'Risque faible'),
+            ('moderate', 'Risque modéré'),
+            ('high', 'Risque élevé'),
+            ('very_high', 'Risque très élevé'),
         ],
         required=True
     )
     sbp = forms.IntegerField(
-        label='Systolic Blood Pressure (mmHg)',
+        label='Tension systolique (mmHg)',
         min_value=100,
         max_value=225,
         required=True,
         widget=forms.NumberInput(attrs={'placeholder': '100-225 mmHg'})
     )
     total_cholesterol = forms.DecimalField(
-        label='Total Cholesterol (mmol/L)',
+        label='Cholestérol total (mmol/L)',
         min_value=3.0,
         max_value=9.0,
         required=True,
         widget=forms.NumberInput(attrs={'placeholder': '3.0-9.0 mmol/L'})
     )
     hdl = forms.DecimalField(
-        label='HDL Cholesterol (mmol/L)',
+        label='Cholestérol HDL (mmol/L)',
         min_value=0.65,
         max_value=1.94,
         required=True,
@@ -54,27 +54,27 @@ class Score2OPForm(forms.Form):
         min_value=70,
         max_value=89,
         required=True,
-        widget=forms.NumberInput(attrs={'placeholder': '70-89 years'})
+        widget=forms.NumberInput(attrs={'placeholder': '70 à 89 ans'})
     )
     sex = forms.ChoiceField(
-        label='Sex',
-        choices=[('', 'Select biological sex'), ('male', 'Male'), ('female', 'Female')],
-        help_text="SCORE2 n'est défini que pour ces deux valeurs : pour un patient enregistré « Other », c'est au médecin de choisir.",
+        label='Sexe',
+        choices=[('', 'Choisir'), ('male', 'Homme'), ('female', 'Femme')],
+        help_text="SCORE2 n'est défini que pour ces deux valeurs : pour un patient enregistré « Autre », c'est au médecin de choisir.",
         required=True
     )
-    smoker = forms.BooleanField(label='Smoker', required=False)
+    smoker = forms.BooleanField(label='Fumeur', required=False)
     region = forms.ChoiceField(
-        label='Region',
+        label='Région',
         choices=[
-            ('low', 'Low Risk'),
-            ('moderate', 'Moderate Risk'),
-            ('high', 'High Risk'),
-            ('very_high', 'Very High Risk'),
+            ('low', 'Risque faible'),
+            ('moderate', 'Risque modéré'),
+            ('high', 'Risque élevé'),
+            ('very_high', 'Risque très élevé'),
         ],
         required=True
     )
     sbp = forms.IntegerField(
-        label='Systolic Blood Pressure (mmHg)',
+        label='Tension systolique (mmHg)',
         min_value=100,
         max_value=225,
         required=True,
@@ -87,52 +87,52 @@ class Score2DiabetesForm(forms.Form):
         min_value=40,
         max_value=69,
         required=True,
-        widget=forms.NumberInput(attrs={'placeholder': '40-69 years'})
+        widget=forms.NumberInput(attrs={'placeholder': '40 à 69 ans'})
     )
     sex = forms.ChoiceField(
-        label='Sex',
-        choices=[('', 'Select biological sex'), ('male', 'Male'), ('female', 'Female')],
-        help_text="SCORE2 n'est défini que pour ces deux valeurs : pour un patient enregistré « Other », c'est au médecin de choisir.",
+        label='Sexe',
+        choices=[('', 'Choisir'), ('male', 'Homme'), ('female', 'Femme')],
+        help_text="SCORE2 n'est défini que pour ces deux valeurs : pour un patient enregistré « Autre », c'est au médecin de choisir.",
         required=True
     )
-    smoker = forms.BooleanField(label='Smoker', required=False)
+    smoker = forms.BooleanField(label='Fumeur', required=False)
     region = forms.ChoiceField(
-        label='Region',
+        label='Région',
         choices=[
-            ('low', 'Low Risk'),
-            ('moderate', 'Moderate Risk'),
-            ('high', 'High Risk'),
-            ('very_high', 'Very High Risk'),
+            ('low', 'Risque faible'),
+            ('moderate', 'Risque modéré'),
+            ('high', 'Risque élevé'),
+            ('very_high', 'Risque très élevé'),
         ],
         required=True
     )
     sbp = forms.IntegerField(
-        label='Systolic Blood Pressure (mmHg)',
+        label='Tension systolique (mmHg)',
         min_value=100,
         max_value=225,
         required=True,
         widget=forms.NumberInput(attrs={'placeholder': '100-225 mmHg'})
     )
     total_cholesterol = forms.DecimalField(
-        label='Total Cholesterol (mmol/L)',
+        label='Cholestérol total (mmol/L)',
         min_value=3.0,
         max_value=9.0,
         required=True,
         widget=forms.NumberInput(attrs={'placeholder': '3.0-9.0 mmol/L'})
     )
     hdl = forms.DecimalField(
-        label='HDL Cholesterol (mmol/L)',
+        label='Cholestérol HDL (mmol/L)',
         min_value=0.65,
         max_value=1.94,
         required=True,
         widget=forms.NumberInput(attrs={'placeholder': '0.65-1.94 mmol/L'})
     )
     diabetes_age = forms.IntegerField(
-        label="Age of Diabetes Diagnosis",
+        label="Âge au diagnostic du diabète",
         min_value=0,
         required=True,
-        help_text="Required if patient has diabetes",
-        widget=forms.NumberInput(attrs={'placeholder': 'years'})
+        help_text="Âge du patient quand le diabète a été découvert",
+        widget=forms.NumberInput(attrs={'placeholder': 'ans'})
     )
     hba1c = forms.DecimalField(
         label="HbA1c (mmol/mol)",
@@ -142,7 +142,7 @@ class Score2DiabetesForm(forms.Form):
         widget=forms.NumberInput(attrs={'placeholder': '20-150 mmol/mol'})
     )
     egfr = forms.IntegerField(
-        label="eGFR (mL/min/1.73m²)",
+        label="DFG estimé (mL/min/1,73 m²)",
         min_value=15,
         max_value=120,
         required=True,

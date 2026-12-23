@@ -4,9 +4,9 @@
 
 {% block content %}
 <div class="container-fluid pt-3">
-    <h2>{% if form_type == 'Add' %}Create Analyses Test{% else %}Edit Analyses Test{% endif %}</h2>
-    <p><strong>Patient:</strong> {{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }} </p>
-    <p><strong>Consultation Date:</strong> {{ consultation.started_at|date:"F j, Y, P" }}</p>
+    <h2>{% if form_type == 'Add' %}Nouvelle demande d'analyses{% else %}Modifier la demande d'analyses{% endif %}</h2>
+    <p><strong>Patient :</strong> {{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }} </p>
+    <p><strong>Date de la consultation :</strong> {{ consultation.started_at|date:"d/m/Y H:i" }}</p>
     
     <div class="card">
         <div class="card-body">
@@ -34,10 +34,10 @@
                     {% endif %}
                 </div>
                 <button type="submit" class="btn btn-primary">
-                    <i class="fas fa-check me-1"></i> {% if form_type == 'Add' %}Create Analyses Test{% else %}Save Changes{% endif %}
+                    <i class="fas fa-check me-1"></i> {% if form_type == 'Add' %}Nouvelle demande d'analyses{% else %}Enregistrer{% endif %}
                 </button>
                 <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-secondary ms-2">
-                    <i class="fas fa-times me-1"></i> Cancel
+                    <i class="fas fa-times me-1"></i> Annuler
                 </a>
             </form>
         </div>

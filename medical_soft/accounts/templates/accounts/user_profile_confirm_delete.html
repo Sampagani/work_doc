@@ -2,26 +2,26 @@
 {% load static %}
 {% load django_bootstrap5 %}
 
-{% block title %}Confirm Delete Profile{% endblock %}
+{% block title %}Supprimer un compte{% endblock %}
 
 {% block content %}
 <div class="container mt-4">
-    <h2>Confirm Delete Profile</h2>
+    <h2>Supprimer un compte</h2>
 
     <div class="alert alert-danger" role="alert">
-        <h4 class="alert-heading">Warning!</h4>
-        <p>Are you sure you want to delete the profile for <strong>{{ profile.username }} ({{ profile.get_full_name|default:'N/A' }})</strong>?</p>
+        <h4 class="alert-heading">Attention !</h4>
+        <p>Voulez-vous vraiment supprimer le compte de <strong>{{ profile.username }} ({{ profile.get_full_name|default:'N/A' }})</strong>?</p>
         <hr>
-        <p class="mb-0">This action cannot be undone. All associated data might be affected.</p>
+        <p class="mb-0">Cette action est définitive.</p>
     </div>
 
     <form method="post">
         {% csrf_token %}
         <button type="submit" class="btn btn-danger">
-            <i class="fas fa-trash-alt me-1"></i> Yes, Delete Profile
+            <i class="fas fa-trash-alt me-1"></i> Supprimer le compte
         </button>
         <a href="{% url 'accounts:profile_detail' pk=profile.pk %}" class="btn btn-secondary">
-            <i class="fas fa-times me-1"></i> Cancel
+            <i class="fas fa-times me-1"></i> Annuler
         </a>
     </form>
 </div>

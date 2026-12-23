@@ -52,7 +52,7 @@ def calculate_age(birthdate):
 #             except ValueError as e:
 #                 messages.error(request, str(e))
 #             except Exception as e:
-#                 messages.error(request, f"An unexpected error occurred: {str(e)}")
+#                 messages.error(request, f"Le calcul a échoué : {str(e)}")
 #         else:
 #             # Add form errors to messages if form is invalid
 #             for field, errors in form.errors.items():
@@ -116,12 +116,12 @@ def calculate_score2_view(request, consultation_id):
                     score2_considerations = get_considerations('score2', score2_level)
                     # messages.success(request, f"SCORE2 risk calculated: {score2_risk}%") # Message is good
                 else:
-                    messages.warning(request, "SCORE2 calculation did not produce a risk value.")
+                    messages.warning(request, "Le calcul SCORE2 n'a donné aucun résultat.")
 
             except ValueError as e:
                 messages.error(request, str(e))
             except Exception as e:
-                messages.error(request, f"An unexpected error occurred: {str(e)}")
+                messages.error(request, f"Le calcul a échoué : {str(e)}")
         else:
             for field, errors_list in form.errors.items():
                 for error_item in errors_list:
@@ -189,7 +189,7 @@ def calculate_score2_op_view(request, consultation_id):
             except ValueError as e:
                 messages.error(request, str(e))
             except Exception as e:
-                messages.error(request, f"An unexpected error occurred: {str(e)}")
+                messages.error(request, f"Le calcul a échoué : {str(e)}")
 
     context = {
         'form': form,
@@ -245,7 +245,7 @@ def calculate_score2_diabetes_view(request, consultation_id):
             except ValueError as e:
                 messages.error(request, str(e))
             except Exception as e:
-                messages.error(request, f"An unexpected error occurred: {str(e)}")
+                messages.error(request, f"Le calcul a échoué : {str(e)}")
 
     context = {
         'form': form,

@@ -3,6 +3,23 @@ from django import forms
 from medical_records.models import Medicine, MedicalAct  # Import MedicalAct
 from analyses.models import MedicalTest
 
+from .models import WEEKDAYS, ClinicSettings
+
+
+class ClinicSettingsForm(forms.ModelForm):
+    closed_weekdays = forms.TypedMultipleChoiceField(
+        label='Jours fermés', choices=WEEKDAYS, coerce=int, required=False,
+        widget=forms.CheckboxSelectMultiple)
+
+    class Meta:
+        model = ClinicSettings
+        fields = ['name', 'address', 'phone', 'logo', 'print_header', 'opening_time', 'closing_time',
+                  'closed_weekdays', 'first_weekday', 'appointment_minutes']
+        widgets = {
+            'opening_time': forms.TimeInput(format='%H:%M', attrs={'type': 'time'}),
+            'closing_time': forms.TimeInput(format='%H:%M', attrs={'type': 'time'}),
+        }
+
 
 class MedicineForm(forms.ModelForm):
     class Meta:
@@ -39,13 +56,13 @@ class MedicalTestForm(forms.ModelForm):
             'en_premier': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
         labels = {
-            'name_en': "Test Name (English)",
-            'name_fr': "Test Name (French)",
-            'normal_range': "Normal Range",
-            'en_premier': "Display First",
+            'name_en': "Nom anglais",
+            'name_fr': "Nom français",
+            'normal_range': "Valeurs normales",
+            'en_premier': "En premier",
         }
         help_texts = {
-            'en_premier': "Check this box if this test should appear first in lists.",
+            'en_premier': "Cochez pour afficher cette analyse en premier dans les listes.",
         }
 
 # New MedicalActForm

@@ -4,7 +4,7 @@
 <html>
 <head>
     <title>Arret de Travail</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'fontawesome/css/all.min.css' %}">
     <style>
         @page {
             size: A5 portrait;
@@ -69,6 +69,7 @@
     </style>
 </head>
 <body>
+    {% include 'includes/print_header.html' %}
 
     <div class="date-info-container">
         <span class="data-text">{{ date|date:"d/m/Y" }}</span>
@@ -87,17 +88,17 @@
 
     <div class="content-area" style="position: absolute; top: 330px; left: 50px; right: 20px; font-size: 16px;">
         <p style="text-align: center; font-weight: bold;">Je soussigné, <strong> Dr. {{ certificate.doctor.last_name|upper }} {{ certificate.doctor.first_name|upper }} </strong></p>
-        <p style="text-align: center;font-weight: bold;">certifie que l'état de santé du sus-nommé(e)</p>
-        <p style="text-align: center;font-weight: bold;">lui permet de reprondre le travail à partir de {{ certificate.sick_leave_start_date|date:"d/m/Y" }}</p>
+        <p style="text-align: center;font-weight: bold;">certifie que l'état de santé du (de la) susnommé(e)</p>
+        <p style="text-align: center;font-weight: bold;">lui permet de reprendre le travail à partir du {{ certificate.sick_leave_start_date|date:"d/m/Y" }}</p>
         <br>
-        <p style="text-align: center; font-weight: bold;"> Dont certificat</p>
+        <p style="text-align: center; font-weight: bold;"> Dont certificat.</p>
     </div>
     <div class="no-print">
         <button onclick="window.print()" class="print-button">
             <i class="fas fa-print"></i> Imprimer
         </button>
         <a href="{% url 'medical_records:consultation_page' consultation_id=consultation_id %}" class="custom-button">
-            <i class="fas fa-arrow-left"></i> Retour Consultation
+            <i class="fas fa-arrow-left"></i> Retour à la consultation
         </a>
     </div>
     </body>

@@ -14,10 +14,10 @@ class UserProfile(AbstractUser):
         ('accountant', 'Comptable'),
         ('patient', 'Patient'),
     ]
-    user_type = models.CharField(max_length=20, choices=USER_TYPE_CHOICES, default='patient')
-    profile_image = models.ImageField(upload_to='profile_images/', blank=True, null=True)
-    phone_number = models.CharField(max_length=20, blank=True, null=True)
-    address = models.CharField(max_length=255, blank=True, null=True)
+    user_type = models.CharField(max_length=20, choices=USER_TYPE_CHOICES, default='patient', verbose_name="rôle")
+    profile_image = models.ImageField(upload_to='profile_images/', blank=True, null=True, verbose_name="photo")
+    phone_number = models.CharField(max_length=20, blank=True, null=True, verbose_name="téléphone")
+    address = models.CharField(max_length=255, blank=True, null=True, verbose_name="adresse")
     social_media_accounts = models.JSONField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -45,7 +45,7 @@ class UserProfile(AbstractUser):
 
 class Doctor(models.Model):
     user_profile = models.OneToOneField(UserProfile, on_delete=models.CASCADE, primary_key=True, related_name='doctor_profile')
-    speciality = models.CharField(max_length=100)
+    speciality = models.CharField(max_length=100, verbose_name="spécialité")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     history = HistoricalRecords()

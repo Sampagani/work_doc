@@ -20,7 +20,7 @@
         {% endfor %}
         {% if free_text %}
         <p class="mt-2 mb-0"><strong>Ancien texte libre :</strong> {{ free_text }}<br>
-            <small class="text-muted">Recopiez chaque substance dans la liste ci-dessous. Le texte se corrige dans « Medical History ».</small></p>
+            <small class="text-muted">Recopiez chaque substance dans la liste ci-dessous. Le texte se corrige dans « Antécédents ».</small></p>
         {% endif %}
         <form method="post" action="{% url 'medical_records:allergy_add' patient_pk=patient.pk %}" class="row g-2 mt-2">
             {% csrf_token %}

@@ -3,14 +3,14 @@
 {% load django_bootstrap5 %}
 {% load messaging_tags %}
 
-{% block title %}My Inbox{% endblock %}
+{% block title %}Messagerie{% endblock %}
 
 {% block content %}
 <div class="container-fluid pt-3">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="h4">My Conversations</h2>
+        <h2 class="h4">Mes conversations</h2>
         <a href="{% url 'messaging:start_conversation' %}" class="btn btn-primary">
-            <i class="fas fa-plus me-1"></i> New Message
+            <i class="fas fa-plus me-1"></i> Nouveau message
         </a>
     </div>
 
@@ -38,17 +38,17 @@
                                 {% with last_message=conversation.get_last_message %}
                                     {% if last_message %}
                                         <p class="mb-1 small text-muted {% if conversation.unread_count > 0 %}fw-bold text-primary{% endif %}">
-                                            {% if last_message.sender == request.user %}You: {% endif %}
+                                            {% if last_message.sender == request.user %}Vous : {% endif %}
                                             {{ last_message.content|truncatechars:70 }}
                                         </p>
                                     {% else %}
-                                        <p class="mb-1 small text-muted fst-italic">No messages yet.</p>
+                                        <p class="mb-1 small text-muted fst-italic">Aucun message.</p>
                                     {% endif %}
                                 {% endwith %}
                             </div>
                         </div>
                         {% if conversation.last_message_timestamp %}
-                        <small class="text-muted text-nowrap">{{ conversation.last_message_timestamp|timesince }} ago</small>
+                        <small class="text-muted text-nowrap">il y a {{ conversation.last_message_timestamp|timesince }}</small>
                         {% endif %}
                     </div>
                 </a>
@@ -57,8 +57,8 @@
     {% else %}
         <div class="alert alert-info text-center" role="alert">
             <i class="fas fa-comments fs-3 mb-2 d-block"></i>
-            You have no conversations yet.
-            <a href="{% url 'messaging:start_conversation' %}" class="alert-link">Start a new one!</a>
+            Aucune conversation.
+            <a href="{% url 'messaging:start_conversation' %}" class="alert-link">Commencer une conversation</a>
         </div>
     {% endif %}
 </div>

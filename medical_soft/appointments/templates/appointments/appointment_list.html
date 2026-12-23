@@ -3,29 +3,29 @@
 {% load django_bootstrap5 %}
 {% load custom_filters %} {# For get_item in _calendar.html #}
 
-{% block title %}Appointment List{% endblock %}
+{% block title %}Liste des rendez-vous{% endblock %}
 
 {% block content %}
 <div class="container mt-3 mb-3"> {# Changed to mt-3 mb-3 for consistent spacing #}
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
-        <h2 class="mb-2 mb-md-0">Appointment Dashboard</h2>
+        <h2 class="mb-2 mb-md-0">Rendez-vous</h2>
         <a href="{% url 'appointments:appointment_add' %}" class="btn btn-success">
-            <i class="fas fa-plus me-1"></i> Add Appointment
+            <i class="fas fa-plus me-1"></i> Nouveau rendez-vous
         </a>
     </div>
 
     <!-- Search Form -->
     <form method="get" class="mb-3">
         <div class="input-group">
-            <input type="text" name="q" class="form-control" placeholder="Search by patient name..." value="{{ query }}">
+            <input type="text" name="q" class="form-control" placeholder="Chercher un patient…" value="{{ query }}">
             {% if week_offset != 0 %} {# Preserve week offset if it's not the default #}
             <input type="hidden" name="week" value="{{ week_offset }}">
             {% endif %}
             <button type="submit" class="btn btn-primary">
-                <i class="fas fa-search"></i> <span class="d-none d-sm-inline">Search</span>
+                <i class="fas fa-search"></i> <span class="d-none d-sm-inline">Chercher</span>
             </button>
             {% if query %}
-                <a href="{% url 'appointments:appointment_list' %}{% if week_offset != 0 %}?week={{ week_offset }}{% endif %}" class="btn btn-outline-secondary" title="Clear Search">
+                <a href="{% url 'appointments:appointment_list' %}{% if week_offset != 0 %}?week={{ week_offset }}{% endif %}" class="btn btn-outline-secondary" title="Effacer la recherche">
                     <i class="fas fa-times"></i>
                 </a>
             {% endif %}
@@ -35,17 +35,17 @@
     <!-- Calendar Navigation -->
     <div class="d-flex justify-content-between align-items-center mb-3 p-2 rounded shadow-sm" style="background-color: #e9ecef;">
         <a href="{% url 'appointments:appointment_list' %}?week={{ week_offset|add:"-1" }}{% if query %}&q={{ query }}{% endif %}" class="btn btn-outline-secondary btn-sm">
-            <i class="fas fa-chevron-left"></i> Prev
+            <i class="fas fa-chevron-left"></i> Précédente
         </a>
         <h5 class="mb-0 text-center text-secondary">
             {% if days_of_week %}
-                {{ days_of_week.0|date:"d M" }} - {{ days_of_week.5|date:"d M  Y" }} {# Corrected to show 6 days #}
+                {{ days_of_week.0|date:"j F" }} - {{ days_of_week|last|date:"j F Y" }}
             {% else %}
-                Calendar
+                Calendrier
             {% endif %}
         </h5>
         <a href="{% url 'appointments:appointment_list' %}?week={{ week_offset|add:"1" }}{% if query %}&q={{ query }}{% endif %}" class="btn btn-outline-secondary btn-sm">
-            Next <i class="fas fa-chevron-right"></i>
+            Suivante <i class="fas fa-chevron-right"></i>
         </a>
     </div>
 
@@ -54,16 +54,16 @@
         {% include 'appointments/_calendar.html' with appointments_by_day=appointments_by_day days_of_week=days_of_week current_week_start=current_week_start week_offset=week_offset %}
     </div>
 
-    <h3 class="mb-3">Scheduled Appointments List</h3>
+    <h3 class="mb-3">Liste des rendez-vous</h3>
     {% if page_obj %}
         <div class="table-responsive-container"> {# Wrapper for responsive table styles #}
             <table class="table table-hover align-middle responsive-table">
                 <thead class="table-light d-none d-md-table-header-group"> {# Hide thead on mobile, styles handle labels #}
                     <tr>
-                        <th>Patient Info</th>
+                        <th>Patient</th>
                         <th>Date</th>
-                        <th>Time</th>
-                        <th>Status</th>
+                        <th>Heure</th>
+                        <th>Statut</th>
                         <th class="text-end">Actions</th>
                     </tr>
                 </thead>
@@ -73,11 +73,11 @@
                     {% empty %}
                         <tr>
                             <td colspan="5" class="text-center py-4">
-                                <p class="mb-2">No appointments found matching your criteria.</p>
+                                <p class="mb-2">Aucun rendez-vous trouvé.</p>
                                 {% if query %}
-                                    <a href="{% url 'appointments:appointment_list' %}{% if week_offset != 0 %}?week={{ week_offset }}{% endif %}" class="btn btn-sm btn-outline-primary">Clear Search and View All</a>
+                                    <a href="{% url 'appointments:appointment_list' %}{% if week_offset != 0 %}?week={{ week_offset }}{% endif %}" class="btn btn-sm btn-outline-primary">Effacer la recherche</a>
                                 {% else %}
-                                    <a href="{% url 'appointments:appointment_add' %}" class="btn btn-sm btn-primary">Schedule a New Appointment</a>
+                                    <a href="{% url 'appointments:appointment_add' %}" class="btn btn-sm btn-primary">Nouveau rendez-vous</a>
                                 {% endif %}
                             </td>
                         </tr>
@@ -88,18 +88,18 @@
 
         <!-- Pagination Controls -->
         {% if page_obj.has_other_pages %}
-        <nav aria-label="Page navigation" class="mt-4">
+        <nav aria-label="Pages" class="mt-4">
             <ul class="pagination justify-content-center flex-wrap">
                 {% if page_obj.has_previous %}
                     <li class="page-item">
-                        <a class="page-link" href="?page=1{% if query %}&q={{ query }}{% endif %}{% if week_offset != 0 %}&week={{ week_offset }}{% endif %}" aria-label="First">« First</a>
+                        <a class="page-link" href="?page=1{% if query %}&q={{ query }}{% endif %}{% if week_offset != 0 %}&week={{ week_offset }}{% endif %}" aria-label="Première">« Première</a>
                     </li>
                     <li class="page-item">
-                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if week_offset != 0 %}&week={{ week_offset }}{% endif %}" aria-label="Previous">‹ Prev</a>
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if week_offset != 0 %}&week={{ week_offset }}{% endif %}" aria-label="Précédent">‹ Précédent</a>
                     </li>
                 {% else %}
-                    <li class="page-item disabled"><span class="page-link">« First</span></li>
-                    <li class="page-item disabled"><span class="page-link">‹ Prev</span></li>
+                    <li class="page-item disabled"><span class="page-link">« Première</span></li>
+                    <li class="page-item disabled"><span class="page-link">‹ Précédent</span></li>
                 {% endif %}
 
                 {% for page_num in page_obj.paginator.page_range %}
@@ -114,26 +114,25 @@
 
                 {% if page_obj.has_next %}
                     <li class="page-item">
-                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if week_offset != 0 %}&week={{ week_offset }}{% endif %}" aria-label="Next">Next ›</a>
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if week_offset != 0 %}&week={{ week_offset }}{% endif %}" aria-label="Suivant">Suivant ›</a>
                     </li>
                     <li class="page-item">
-                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if query %}&q={{ query }}{% endif %}{% if week_offset != 0 %}&week={{ week_offset }}{% endif %}" aria-label="Last">Last »</a>
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if query %}&q={{ query }}{% endif %}{% if week_offset != 0 %}&week={{ week_offset }}{% endif %}" aria-label="Dernière">Dernière »</a>
                     </li>
                 {% else %}
-                    <li class="page-item disabled"><span class="page-link">Next ›</span></li>
-                    <li class="page-item disabled"><span class="page-link">Last »</span></li>
+                    <li class="page-item disabled"><span class="page-link">Suivant ›</span></li>
+                    <li class="page-item disabled"><span class="page-link">Dernière »</span></li>
                 {% endif %}
             </ul>
         </nav>
         {% endif %}
     {% else %} {# This case should ideally not be hit if paginator always has pages, but good for robustness #}
-        <div class="alert alert-info mt-4">No appointments scheduled. <a href="{% url 'appointments:appointment_add' %}" class="alert-link">Add a new appointment</a>.</div>
+        <div class="alert alert-info mt-4">Aucun rendez-vous prévu. <a href="{% url 'appointments:appointment_add' %}" class="alert-link">Ajouter un rendez-vous</a>.</div>
     {% endif %}
 </div>
 {% endblock %} {# Correctly ends the 'content' block #}
 
-{% block extra_css %} {# This block is now correctly placed AFTER the content block #}
-{{ block.super }}
+{% block styles %}
 <style>
     .fs-08rem { /* Custom font size for badges */
         font-size: 0.8rem;
@@ -164,6 +163,7 @@
         background-color: #08805c;
         color: white;
         font-weight: normal;
+        height: auto;
         /* MODIFIED PADDING FOR th */
         padding: 0.4rem 0.1rem; /* Reduced vertical and horizontal padding */
     }

@@ -24,11 +24,11 @@ def orientation_letter_create(request, consultation_id):
 
     atcds = ""
     if medical_history:
-        atcds += f"Past Illnesses: {medical_history.past_illnesses or 'N/A'}\n"
-        atcds += f"Surgeries: {medical_history.surgeries or 'N/A'}\n"
-        atcds += f"Allergies: {medical_history.allergies or 'N/A'}\n"
+        atcds += f"Maladies passées : {medical_history.past_illnesses or '-'}\n"
+        atcds += f"Chirurgies : {medical_history.surgeries or '-'}\n"
+        atcds += f"Allergies : {medical_history.allergies or '-'}\n"
     if chief_complaint:
-        atcds += f"Chief Complaint: {chief_complaint or 'N/A'}\n"
+        atcds += f"Motif de consultation : {chief_complaint or '-'}\n"
 
     if request.method == 'POST':
         form = OrientationLetterForm(request.POST)
@@ -39,10 +39,10 @@ def orientation_letter_create(request, consultation_id):
             letter.consultation = consultation
             letter.patient_age = calculate_age(patient.date_of_birth)
             letter.save()
-            messages.success(request, "Referral letter created successfully!")
+            messages.success(request, "Lettre enregistrée.")
             return redirect('orientations:orientation_letter_print', pk=letter.pk)
         else:
-            messages.error(request, "Please correct the errors in the form.")
+            messages.error(request, "Corrigez les erreurs ci-dessous.")
     else:
         form = OrientationLetterForm(initial={
             'patient_age': calculate_age(patient.date_of_birth),
@@ -67,10 +67,10 @@ def orientation_letter_update(request, pk):
         form = OrientationLetterForm(request.POST, instance=letter)
         if form.is_valid():
             form.save()
-            messages.success(request, "Referral letter updated successfully!")
+            messages.success(request, "Lettre modifiée.")
             return redirect('orientations:orientation_letter_print', pk=letter.pk)
         else:
-            messages.error(request, "Please correct the errors in the form.")
+            messages.error(request, "Corrigez les erreurs ci-dessous.")
     else:
         form = OrientationLetterForm(instance=letter)
 
@@ -105,7 +105,7 @@ def orientation_letter_delete(request, pk):
     consultation = letter.consultation
     if request.method == 'POST':
         letter.delete()
-        messages.success(request, "Referral letter deleted successfully!")
+        messages.success(request, "Lettre supprimée.")
         return redirect('orientations:patient_orientation_letters', patient_id=patient_id)
 
     return render(request, 'orientations/orientation_letter_confirm_delete.html', {
@@ -122,6 +122,7 @@ def orientation_letter_print(request, pk):
 
     context = {
         'letter': letter,
+        'date': letter.referral_date,
         'chief_complaint': chief_complaint,
         'hospital_name': settings.HOSPITAL_NAME,
         'hospital_address': settings.HOSPITAL_ADDRESS,
@@ -159,10 +160,10 @@ def medical_certificate_create(request, consultation_id):
             certificate.patient = patient
             certificate.consultation = consultation
             certificate.save()
-            messages.success(request, "Medical certificate created successfully!")
+            messages.success(request, "Certificat enregistré.")
             return redirect('orientations:patient_medical_certificates', patient_id=patient.pk)
         else:
-            messages.error(request, "Please correct the errors in the form.")
+            messages.error(request, "Corrigez les erreurs ci-dessous.")
     else:
         form = MedicalCertificateForm()
 
@@ -194,10 +195,10 @@ def medical_certificate_update(request, pk):
         form = MedicalCertificateForm(request.POST, instance=certificate)
         if form.is_valid():
             form.save()
-            messages.success(request, "Medical certificate updated successfully!")
+            messages.success(request, "Certificat modifié.")
             return redirect('orientations:patient_medical_certificates', patient_id=patient.pk)
         else:
-            messages.error(request, "Please correct the errors in the form.")
+            messages.error(request, "Corrigez les erreurs ci-dessous.")
     else:
         form = MedicalCertificateForm(instance=certificate)
 
@@ -218,7 +219,7 @@ def medical_certificate_delete(request, pk):
     consultation = certificate.consultation
     if request.method == 'POST':
         certificate.delete()
-        messages.success(request, "Medical certificate deleted successfully!")
+        messages.success(request, "Certificat supprimé.")
         return redirect('orientations:patient_medical_certificates', patient_id=patient.pk)
 
     return render(request, 'orientations/medical_certificate_confirm_delete.html', {

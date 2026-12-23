@@ -17,7 +17,7 @@
                             <div class="mb-1">
                                 <a href="{% url 'appointments:appointment_detail' pk=appointment.pk %}" class="text-decoration-none">
                                     <span class="badge {% if appointment.status == 'scheduled' %}bg-info{% elif appointment.status == 'completed' %}bg-success{% elif appointment.status == 'missed' %}bg-warning{% elif appointment.status == 'cancelled' %}bg-danger{% endif %}">
-                                        {{ appointment.start_time }} - {{ appointment.patient.last_name|upper}} {{ appointment.patient.first_name }}
+                                        {{ appointment.start_time|time:"H:i" }} - {{ appointment.patient.last_name|upper}} {{ appointment.patient.first_name }}
                                     </span>
                                 </a>
                             </div>

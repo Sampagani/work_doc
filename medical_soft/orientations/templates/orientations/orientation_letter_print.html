@@ -96,9 +96,10 @@
 <body>
 
     <div class="page-wrapper">
+        {% include 'includes/print_header.html' %}
         {% if date %}
             <div class="date-info-container">
-                <span class="data-text">{{ date }}</span>
+                <span class="data-text">{{ date|date:"d/m/Y" }}</span>
             </div>
         {% endif %}
 
@@ -124,7 +125,7 @@
                 <strong>Motif :</strong> {{ letter.motif }}
             </p>
             <p>
-                <strong>ATCDs :</strong> {{ letter.atcds }}
+                <strong>Antécédents :</strong> {{ letter.atcds }}
             </p>
             <p>
                 Je vous remercie de bien vouloir prendre en charge ce patient(e) et de m’informer des résultats de votre évaluation.

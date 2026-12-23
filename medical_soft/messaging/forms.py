@@ -12,7 +12,7 @@ class MessageForm(forms.ModelForm):
             'content': forms.Textarea(attrs={
                 'class': 'form-control', # form-control-sm will be applied in template via bootstrap_field
                 'rows': 1, # MODIFIED: Reduced rows to 1 for a shorter default height
-                'placeholder': 'Your message...' # MODIFIED: More concise placeholder
+                'placeholder': 'Votre message…' # MODIFIED: More concise placeholder
             })
         }
         labels = {
@@ -21,25 +21,25 @@ class MessageForm(forms.ModelForm):
 
 class StartConversationForm(forms.Form):
     recipient_username = forms.CharField(
-        label="Search User",
+        label="Chercher un utilisateur",
         max_length=150,
         widget=forms.TextInput(attrs={
             'class': 'form-control',
-            'placeholder': 'Enter username, first or last name to search...'
+            'placeholder': "Nom, prénom ou nom d'utilisateur…"
         })
     )
     recipient = forms.ModelChoiceField(
         queryset=UserProfile.objects.none(), # Initially empty
         widget=forms.HiddenInput(), # Will be hidden, value set by JS
         required=True,
-        label="Recipient"
+        label="Destinataire"
     )
     initial_message = forms.CharField(
-        label="Initial Message",
+        label="Message",
         widget=forms.Textarea(attrs={
             'class': 'form-control',
             'rows': 3,
-            'placeholder': 'Start the conversation...'
+            'placeholder': 'Votre message…'
         }),
         required=True
     )
@@ -54,7 +54,7 @@ class StartConversationForm(forms.Form):
     def clean_recipient(self):
         recipient = self.cleaned_data.get('recipient')
         if self.user and recipient == self.user:
-            raise forms.ValidationError("You cannot start a conversation with yourself.")
+            raise forms.ValidationError("Vous ne pouvez pas vous écrire à vous-même.")
         if recipient and recipient.user_type not in STAFF_USER_TYPES:
-            raise forms.ValidationError("You can only message doctors or secretaries.")
+            raise forms.ValidationError("Ce destinataire ne fait pas partie du cabinet.")
         return recipient

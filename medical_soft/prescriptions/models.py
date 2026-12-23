@@ -8,10 +8,10 @@ from medical_records.models import Patient, Consultation, Medicine
 
 class Prescription(models.Model):
     STATUS_CHOICES = [
-        ('DRAFT', 'Draft'),
+        ('DRAFT', 'Brouillon'),
         ('ACTIVE', 'Active'),
-        ('COMPLETED', 'Completed'),
-        ('CANCELLED', 'Cancelled')
+        ('COMPLETED', 'Terminée'),
+        ('CANCELLED', 'Annulée')
     ]
     
     doctor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='prescriptions_created')
@@ -76,7 +76,7 @@ class PrescriptionItem(models.Model):
     ]
 
     prescription = models.ForeignKey(Prescription, on_delete=models.CASCADE, related_name='items')
-    medicine = models.ForeignKey(Medicine, on_delete=models.PROTECT)
+    medicine = models.ForeignKey(Medicine, on_delete=models.PROTECT, verbose_name="médicament")
     dosage = models.DecimalField(
         max_digits=4,
         decimal_places=1,
@@ -87,10 +87,10 @@ class PrescriptionItem(models.Model):
         max_length=50,
         choices=MEDICINE_FORM_CHOICES,
         default='comprime',
-        verbose_name="Form"  # Added verbose name for clarity
+        verbose_name="Forme"  # Added verbose name for clarity
     )
-    frequency = models.CharField(max_length=10, choices=FREQUENCY_CHOICES, default='jour')
-    quantity = models.CharField(max_length=10, choices=DURATION_UNIT_CHOICES, default='3mois')
+    frequency = models.CharField(max_length=10, choices=FREQUENCY_CHOICES, default='jour', verbose_name="fréquence")
+    quantity = models.CharField(max_length=10, choices=DURATION_UNIT_CHOICES, default='3mois', verbose_name="durée")
     instructions = models.TextField(blank=True)
 
     def __str__(self):

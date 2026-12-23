@@ -2,16 +2,18 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from .models import Invoice
+from .services import unpaid_patients
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from medical_records.models import Patient
 from django.contrib import messages
 from django.db import OperationalError
-from django.db.models import Q, F, Max, Prefetch, Sum, Value, DecimalField
+from django.db.models import F, Sum, Value, DecimalField
 from django.db.models.functions import TruncMonth, Coalesce
 from decimal import Decimal, InvalidOperation
 from collections import defaultdict, OrderedDict
 from itertools import groupby
 from django.utils import timezone
+from django.utils.formats import date_format
 from datetime import timedelta, date as datetime_date
 from django.urls import reverse
 import calendar # Import the calendar module
@@ -131,7 +133,7 @@ def invoice_detail(request, pk):
                 invoice.amount_paid = max(Decimal(0), invoice.total_amount - invoice.discount_amount)
             invoice.status = new_status
             invoice.save()
-            messages.success(request, 'Invoice status updated successfully!')
+            messages.success(request, 'Statut de la facture enregistré.')
         elif 'amount_paid' in request.POST:
             try:
                 amount_paid = parse_amount(request.POST.get('amount_paid'), invoice.amount_paid)
@@ -158,7 +160,7 @@ def invoice_detail(request, pk):
             if request.POST.get('notes'):
                 invoice.notes = request.POST['notes']
             invoice.save()
-            messages.success(request, 'Payment/Discount recorded successfully!')
+            messages.success(request, 'Paiement ou remise enregistré.')
 
         return redirect('billing:invoice_detail', pk=pk)
 
@@ -176,20 +178,7 @@ def patient_invoice_list(request, patient_id):
 
 @login_required
 def unpaid_invoice_list(request):
-    unpaid = Q(invoices__status__in=['pending', 'partially_paid'])
-    patients = Patient.objects.annotate(
-        total_unpaid=Sum(
-            F('invoices__total_amount') - F('invoices__amount_paid') - F('invoices__discount_amount'),
-            filter=unpaid
-        ),
-        last_unpaid_date=Max('invoices__invoice_date', filter=unpaid),
-    ).filter(last_unpaid_date__isnull=False).order_by('-last_unpaid_date', 'pk').prefetch_related(
-        Prefetch(
-            'invoices',
-            queryset=Invoice.objects.filter(status__in=['pending', 'partially_paid']).order_by('-invoice_date', '-pk'),
-            to_attr='unpaid_invoices',
-        )
-    )
+    patients = unpaid_patients()
 
     paginator = Paginator(patients, 10)
     page_number = request.GET.get('page')
@@ -276,7 +265,7 @@ def revenue_report(request):
     weekly_revenue_list = sorted(all_weeks_list, key=lambda item: item['week'], reverse=True)
     # Sort for chart based on the filtered list
     weekly_revenue_list_sorted_asc = sorted(all_weeks_list, key=lambda item: item['week'])
-    weekly_chart_labels = [item['week'].strftime("%Y-%m-%d") for item in weekly_revenue_list_sorted_asc]
+    weekly_chart_labels = [item['week'].strftime("%d/%m") for item in weekly_revenue_list_sorted_asc]
     weekly_chart_values = [float(item['total_revenue']) for item in weekly_revenue_list_sorted_asc]
 
 
@@ -311,11 +300,11 @@ def revenue_report(request):
 
         # Prepare for template
         monthly_revenue_list = sorted(all_months_list, key=lambda item: item['month'], reverse=True)
-        monthly_chart_labels = [item['month'].strftime("%B") for item in all_months_list] # Use the generated list
+        monthly_chart_labels = [date_format(item['month'], 'F') for item in all_months_list] # Use the generated list
         monthly_chart_values = [float(item['total_revenue']) for item in all_months_list]
 
     except OperationalError:
-         messages.warning(request, "Database aggregation for monthly revenue failed.")
+         messages.warning(request, "Le calcul des revenus par mois a échoué.")
          monthly_revenue_list = []
          monthly_chart_labels = []
          monthly_chart_values = []
@@ -333,7 +322,7 @@ def revenue_report(request):
         'weekly_chart_values': weekly_chart_values,
         'monthly_chart_labels': monthly_chart_labels,
         'monthly_chart_values': monthly_chart_values,
-        'current_month_name': today.strftime("%B %Y"),
+        'current_month_name': date_format(today, 'F Y'),
         'active_tab': 'billing'
     }
 

@@ -8,36 +8,41 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.db.models import Q, Subquery, OuterRef, Max, ExpressionWrapper, F, DurationField
+from django.urls import reverse
 from django.utils import timezone
 from datetime import datetime, timedelta, date # Import date for type hinting and clarity
 from .forms import AppointmentForm
 from .models import Appointment
 from .services import overlapping_appointments
+from dashboard.models import ClinicSettings
+from medical_records.search import patient_search
 from medical_records.models import Patient, Consultation
 from django.http import JsonResponse, Http404
 
 
 def get_calendar_data(week_offset=0):
-    """Generate calendar data (same as before)."""
+    """La semaine affichée, depuis le premier jour choisi dans les réglages du cabinet."""
     today = timezone.localdate()
-    week_start = today - timedelta(days=(today.weekday() + 2) % 7)
+    clinic = ClinicSettings.load()
+    week_start = today - timedelta(days=(today.weekday() - clinic.first_weekday) % 7)
     try:
         week_offset = int(week_offset)
         current_week_start = week_start + timedelta(weeks=week_offset)
         current_week_start + timedelta(days=6)
     except (ValueError, OverflowError):  # adresse modifiée à la main : semaine en cours
         week_offset, current_week_start = 0, week_start
-    days_of_week = [current_week_start + timedelta(days=i) for i in range(6)]
+    days_of_week = [current_week_start + timedelta(days=i) for i in range(7)]
     return {
         'days_of_week': days_of_week,
         'current_week_start': current_week_start,
-        'week_offset': week_offset
+        'week_offset': week_offset,
+        'closed_weekdays': clinic.closed_weekdays,
     }
 
 @login_required
 def appointment_list(request):
     if not is_care_staff(request.user):
-        messages.error(request, "You don't have permission to view this page.")
+        messages.error(request, "Votre rôle ne permet pas d'ouvrir cette page.")
         return redirect('home')
 
     query = request.GET.get('q', '')
@@ -97,6 +102,12 @@ def appointment_list(request):
         if appt.date in appointments_by_day: # Ensure date is in the current calendar week
             appointments_by_day[appt.date].append(appt)
 
+    # Un jour fermé n'est affiché que s'il contient un rendez-vous.
+    calendar_data['days_of_week'] = [
+        day for day in calendar_data['days_of_week']
+        if appointments_by_day[day] or day.weekday() not in calendar_data['closed_weekdays']
+    ]
+
 
     # Handle pagination for the main list (which is already filtered by 'q' if query exists)
     # Filter the main list for display to be from today onwards if not searching,
@@ -145,6 +156,11 @@ from django.http import JsonResponse, Http404
 # ... (get_calendar_data and appointment_list remain the same) ...
 
 def warn_if_overlapping(request, appointment):
+    clinic = ClinicSettings.load()
+    if appointment.status == 'scheduled' and (
+            appointment.date.weekday() in clinic.closed_weekdays
+            or appointment.start_time < clinic.opening_time or appointment.start_time >= clinic.closing_time):
+        messages.warning(request, "Attention, ce rendez-vous est en dehors des horaires du cabinet.")
     others = overlapping_appointments(
         appointment.date, appointment.start_time, appointment.end_time, exclude_pk=appointment.pk
     ).select_related('patient')
@@ -156,7 +172,7 @@ def warn_if_overlapping(request, appointment):
 @login_required
 def appointment_add(request):
     if not is_care_staff(request.user):
-        messages.error(request, "You don't have permission to add appointments.")
+        messages.error(request, "Votre rôle ne permet pas d'ajouter un rendez-vous.")
         return redirect('home')
 
     selected_patient = None
@@ -166,7 +182,7 @@ def appointment_add(request):
         try:
             selected_patient = get_object_or_404(Patient, pk=patient_id_get, archived_at__isnull=True)
         except (ValueError, Http404):
-            messages.error(request, "Invalid patient specified in URL.")
+            messages.error(request, "Patient introuvable.")
             return redirect('appointments:appointment_list')
 
     if request.method == 'POST':
@@ -191,7 +207,7 @@ def appointment_add(request):
             #     appointment.patient = selected_patient
             
             appointment.save()
-            messages.success(request, 'Appointment scheduled successfully!')
+            messages.success(request, 'Rendez-vous enregistré.')
             warn_if_overlapping(request, appointment)
             return redirect('appointments:appointment_list')
         else:
@@ -243,7 +259,7 @@ def appointment_add(request):
 def appointment_detail(request, pk):
     # (appointment_detail view remains the same)
     if not is_care_staff(request.user):
-        messages.error(request, "You don't have permission to view this page.")
+        messages.error(request, "Votre rôle ne permet pas d'ouvrir cette page.")
         return redirect('home')
     
     appointment = get_object_or_404(Appointment, pk=pk)
@@ -253,7 +269,7 @@ def appointment_detail(request, pk):
 def appointment_edit(request, pk):
     # (appointment_edit view remains the same)
     if not is_care_staff(request.user):
-        messages.error(request, "You don't have permission to edit appointments.")
+        messages.error(request, "Votre rôle ne permet pas de modifier un rendez-vous.")
         return redirect('home')
     
     appointment = get_object_or_404(Appointment, pk=pk)
@@ -261,7 +277,7 @@ def appointment_edit(request, pk):
         form = AppointmentForm(request.POST, instance=appointment)
         if form.is_valid():
             appointment = form.save()
-            messages.success(request, 'Appointment updated successfully!')
+            messages.success(request, 'Rendez-vous modifié.')
             warn_if_overlapping(request, appointment)
             return redirect('appointments:appointment_list')
     else:
@@ -277,13 +293,13 @@ def appointment_edit(request, pk):
 def appointment_delete(request, pk):
     # (appointment_delete view remains the same)
     if not is_care_staff(request.user):
-        messages.error(request, "You don't have permission to delete appointments.")
+        messages.error(request, "Votre rôle ne permet pas de supprimer un rendez-vous.")
         return redirect('home')
     
     appointment = get_object_or_404(Appointment, pk=pk)
     if request.method == 'POST':
         appointment.delete()
-        messages.success(request, 'Appointment deleted successfully!')
+        messages.success(request, 'Rendez-vous supprimé.')
         return redirect('appointments:appointment_list')
     
     return render(request, 'appointments/appointment_confirm_delete.html', {'appointment': appointment})
@@ -293,7 +309,7 @@ def appointment_delete(request, pk):
 def appointment_status_update(request, pk, status):
     # (appointment_status_update view remains the same)
     if not is_care_staff(request.user):
-        messages.error(request, "You don't have permission to perform this action.")
+        messages.error(request, "Votre rôle ne permet pas cette action.")
         return redirect('home')
     
     appointment = get_object_or_404(Appointment, pk=pk)
@@ -302,14 +318,14 @@ def appointment_status_update(request, pk, status):
         return redirect('appointments:appointment_list')
     appointment.status = status
     appointment.save()
-    messages.success(request, f"Appointment status updated to {status}.")
+    messages.success(request, f"Rendez-vous marqué « {appointment.get_status_display()} ».")
     return redirect('appointments:appointment_list')
 
 
 @login_required
 def missed_appointments_list(request):
     if not is_care_staff(request.user):
-        messages.error(request, "You don't have permission to view this page.")
+        messages.error(request, "Votre rôle ne permet pas d'ouvrir cette page.")
         return redirect('home')
 
     # Subquery to get the latest consultation date for each patient
@@ -361,15 +377,15 @@ def search_patients(request):
     """
     Searches for patients based on a query and returns JSON data.
     """
-    query = request.GET.get('q', '')
+    query = request.GET.get('q', '').strip()
     results = []
     if query:
-        patients = Patient.objects.filter(archived_at__isnull=True).filter(
-            Q(first_name__icontains=query) | Q(last_name__icontains=query)
-        )
+        patients = Patient.objects.filter(patient_search(query), archived_at__isnull=True).order_by('last_name', 'first_name')[:20]
         for patient in patients:
             results.append({
                 'id': patient.id,
-                'name': f"{patient.first_name} {patient.last_name}"
+                'name': f"{patient.first_name} {patient.last_name}",
+                'detail': f"né(e) le {patient.date_of_birth:%d/%m/%Y} · dossier n° {patient.pk}",
+                'url': reverse('medical_records:patient_detail', args=[patient.pk]),
             })
     return JsonResponse(results, safe=False)

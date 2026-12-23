@@ -1,8 +1,9 @@
 # billing/services.py
 from django.db import transaction
+from django.db.models import F, Max, Prefetch, Q, Sum
 from django.utils import timezone
 
-from medical_records.models import Consultation
+from medical_records.models import Consultation, Patient
 
 from .models import Invoice, InvoiceItem
 
@@ -14,9 +15,27 @@ class UnpricedActError(Exception):
         self.act_names = act_names
         super().__init__(
             "Prix manquant pour : " + ", ".join(act_names) + ". "
-            "Indiquez le prix dans Dashboard > Medical Act List (0 si l'acte est gratuit), "
+            "Indiquez le prix dans Catalogues > Actes médicaux (0 si l'acte est gratuit), "
             "puis terminez la consultation."
         )
+
+
+def unpaid_patients():
+    """Patients qui ont une facture à payer, avec leur total dû."""
+    unpaid = Q(invoices__status__in=['pending', 'partially_paid'])
+    return Patient.objects.annotate(
+        total_unpaid=Sum(
+            F('invoices__total_amount') - F('invoices__amount_paid') - F('invoices__discount_amount'),
+            filter=unpaid
+        ),
+        last_unpaid_date=Max('invoices__invoice_date', filter=unpaid),
+    ).filter(last_unpaid_date__isnull=False).order_by('-last_unpaid_date', 'pk').prefetch_related(
+        Prefetch(
+            'invoices',
+            queryset=Invoice.objects.filter(status__in=['pending', 'partially_paid']).order_by('-invoice_date', '-pk'),
+            to_attr='unpaid_invoices',
+        )
+    )
 
 
 @transaction.atomic

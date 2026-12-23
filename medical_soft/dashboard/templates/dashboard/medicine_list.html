@@ -5,17 +5,17 @@
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-10">
-            <h2 class="text-center mb-4" style="background-color:#007bff; color:white; padding: 10px; border-radius: 5px;">Medicine List</h2>
+            <h2 class="text-center mb-4" style="background-color:#007bff; color:white; padding: 10px; border-radius: 5px;">Médicaments</h2>
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <a href="{% url 'dashboard:medicine_create' %}" class="btn btn-primary">Add Medicine</a>
+                <a href="{% url 'dashboard:medicine_create' %}" class="btn btn-primary">Ajouter un médicament</a>
             </div>
             <div class="table-responsive">
                 <table class="table table-striped">
                     <thead style="background-color:#007bff; color:white;">
                         <tr>
-                            <th>Name</th>
+                            <th>Nom</th>
                             <th>Dosage</th>
-                            <th>Conditioning</th>
+                            <th>Conditionnement</th>
                             <th class="text-end">Actions</th>
                         </tr>
                     </thead>
@@ -27,10 +27,10 @@
                                 <td>{{ medicine.Conditionnement }}</td>
                                 <td class="text-end">
                                     <div class="d-inline-flex">
-                                        <a href="{% url 'dashboard:medicine_update' pk=medicine.pk %}" class="btn btn-sm btn-dark me-1" title="Edit">
+                                        <a href="{% url 'dashboard:medicine_update' pk=medicine.pk %}" class="btn btn-sm btn-dark me-1" title="Modifier">
                                             <i class="fas fa-edit"></i>
                                         </a>
-                                        <a href="{% url 'dashboard:medicine_delete' pk=medicine.pk %}" class="btn btn-sm btn-danger" title="Delete">
+                                        <a href="{% url 'dashboard:medicine_delete' pk=medicine.pk %}" class="btn btn-sm btn-danger" title="Supprimer">
                                             <i class="fas fa-trash-alt"></i>
                                         </a>
                                     </div>
@@ -38,23 +38,23 @@
                             </tr>
                         {% empty %}
                             <tr>
-                                <td colspan="13">No medicines found.</td>
+                                <td colspan="13">Aucun médicament.</td>
                             </tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
             {% if is_paginated %}
-            <nav aria-label="Page navigation">
+            <nav aria-label="Pages">
                 <ul class="pagination justify-content-center">
                     {% if page_obj.has_previous %}
                         <li class="page-item">
-                            <a class="page-link" href="?page=1" aria-label="First">
-                                <span aria-hidden="true">« First</span>
+                            <a class="page-link" href="?page=1" aria-label="Première">
+                                <span aria-hidden="true">« Première</span>
                             </a>
                         </li>
                         <li class="page-item">
-                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}" aria-label="Previous">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}" aria-label="Précédent">
                                 <span aria-hidden="true">‹</span>
                             </a>
                         </li>
@@ -84,13 +84,13 @@
                     
                     {% if page_obj.has_next %}
                         <li class="page-item">
-                            <a class="page-link" href="?page={{ page_obj.next_page_number }}" aria-label="Next">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}" aria-label="Suivant">
                                 <span aria-hidden="true">›</span>
                             </a>
                         </li>
                         <li class="page-item">
-                            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}" aria-label="Last">
-                                <span aria-hidden="true">Last »</span>
+                            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}" aria-label="Dernière">
+                                <span aria-hidden="true">Dernière »</span>
                             </a>
                         </li>
                     {% endif %}

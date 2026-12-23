@@ -117,6 +117,7 @@ TEMPLATES = [
                  'messaging.context_processors.unread_messages_count',
                 'accounts.permissions.role_flags',
                 'accounts.context_processors.session_timeout',
+                'dashboard.context_processors.clinic',
             ],
         },
     },
@@ -240,7 +241,7 @@ HOSPITAL_ADDRESS = "123 Main Street, City"
 HOSPITAL_CONTACT = "+1234567890"
 
 
-# Horaires du cabinet, utilisés pour placer les rendez-vous de suivi.
+# Valeurs de départ de la page « Réglages du cabinet », qui les remplace dès le premier enregistrement.
 # Jours fermés : 0 = lundi ... 4 = vendredi ... 6 = dimanche.
 CLINIC_OPENING_TIME = datetime.time(9, 0)
 CLINIC_CLOSING_TIME = datetime.time(17, 0)

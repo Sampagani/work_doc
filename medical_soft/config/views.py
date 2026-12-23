@@ -6,6 +6,7 @@ from django.shortcuts import render
 from django.views.static import serve
 
 from accounts.permissions import is_admin, is_care_staff
+from dashboard.home import home_context
 from django.contrib.auth.decorators import login_required
 
 def home(request):
@@ -13,13 +14,13 @@ def home(request):
     Renders the home page.
     """
     if request.user.is_authenticated:
-        return render(request, 'home.html')
+        return render(request, 'home.html', home_context(request.user))
     else:
         return render(request, 'home.html', {'show_auth_links': True})
 
 
-# Photos des comptes et des patients, affichées aussi sur les factures.
-PHOTO_FOLDERS = ('patient_images/', 'profile_images/')
+# Photos des comptes et des patients, affichées aussi sur les factures, et logo du cabinet.
+PHOTO_FOLDERS = ('patient_images/', 'profile_images/', 'cabinet/')
 SAFE_TYPES = {'application/pdf', 'image/jpeg', 'image/png', 'image/gif', 'image/webp'}
 
 

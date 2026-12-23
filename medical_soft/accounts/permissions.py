@@ -32,6 +32,9 @@ VIEW_ROLES = {
     'orientations:medical_certificate_delete': PRESCRIBERS,
 }
 
+# Pages réservées à l'administrateur.
+ADMIN_VIEWS = {'dashboard:clinic_settings'}
+
 # Actions de la page de consultation interdites à l'infirmier.
 NURSE_FORBIDDEN_ACTIONS = {'save_examination', 'end_consultation'}
 
@@ -63,6 +66,8 @@ def can_open(user, view_name, app_name):
         return False
     if view_name == 'billing:revenue_report':
         return can_see_revenue(user)
+    if view_name in ADMIN_VIEWS:
+        return is_admin(user)
     if view_name in VIEW_ROLES:
         return user.user_type in VIEW_ROLES[view_name]
     if app_name in SHARED_APPS or view_name == 'media':  # la vue media filtre elle-même les fichiers

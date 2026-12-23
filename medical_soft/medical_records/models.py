@@ -10,31 +10,31 @@ from .validators import validate_medical_file
 
 class Patient(models.Model):
     GENDER_CHOICES = [
-        ('male', 'Male'),
-        ('female', 'Female'),
-        ('other', 'Other'),
+        ('male', 'Homme'),
+        ('female', 'Femme'),
+        ('other', 'Autre'),
     ]
     legacy_uuid = models.CharField(
         max_length=36, 
         blank=True, 
         null=True, 
         unique=True, 
-        verbose_name="Legacy System ID",
-        help_text="Reference UUID from the old system. Can be left blank."
+        verbose_name="Identifiant de l'ancien logiciel",
+        help_text="Référence dans l'ancien logiciel. Facultatif."
     )
-    first_name = models.CharField(max_length=100)
-    last_name = models.CharField(max_length=100)
-    date_of_birth = models.DateField()
-    gender = models.CharField(max_length=10, choices=GENDER_CHOICES)
-    phone_number = models.CharField(max_length=20, blank=True, null=True)
-    address = models.CharField(max_length=255, blank=True, null=True)
-    profile_image = models.ImageField(upload_to='patient_images/', blank=True, null=True)
+    first_name = models.CharField(max_length=100, verbose_name="prénom")
+    last_name = models.CharField(max_length=100, verbose_name="nom")
+    date_of_birth = models.DateField(verbose_name="date de naissance")
+    gender = models.CharField(max_length=10, choices=GENDER_CHOICES, verbose_name="sexe")
+    phone_number = models.CharField(max_length=20, blank=True, null=True, verbose_name="téléphone")
+    address = models.CharField(max_length=255, blank=True, null=True, verbose_name="adresse")
+    profile_image = models.ImageField(upload_to='patient_images/', blank=True, null=True, verbose_name="photo")
     no_known_allergies = models.BooleanField("aucune allergie connue", default=False)
     archived_at = models.DateTimeField("archivé le", blank=True, null=True, db_index=True)
     archived_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, blank=True, null=True,
         related_name='archived_patients', verbose_name="archivé par")
-    height = models.CharField(max_length=10, blank=True, null=True, verbose_name="Height (cm)") 
+    height = models.CharField(max_length=10, blank=True, null=True, verbose_name="Taille (cm)") 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     history = HistoricalRecords()
@@ -44,7 +44,7 @@ class Patient(models.Model):
 
     def clean(self):
         if self.date_of_birth is not None and self.date_of_birth >= timezone.now().date():
-            raise ValidationError("Date of birth must be in the past.")
+            raise ValidationError("La date de naissance doit être dans le passé.")
     
     
     @property
@@ -94,11 +94,11 @@ class MedicalHistory(models.Model):
     serious_conditions = models.TextField(
         "Maladies graves à signaler", blank=True, null=True,
         help_text="Affichées dans le bandeau rouge sur toutes les pages du patient.")
-    past_illnesses = models.TextField(blank=True, null=True)
-    surgeries = models.TextField(blank=True, null=True)
-    allergies = models.TextField(blank=True, null=True)
-    vaccinations = models.TextField(blank=True, null=True)
-    family_history = models.TextField(blank=True, null=True)
+    past_illnesses = models.TextField(blank=True, null=True, verbose_name="maladies passées")
+    surgeries = models.TextField(blank=True, null=True, verbose_name="chirurgies")
+    allergies = models.TextField(blank=True, null=True, verbose_name="allergies")
+    vaccinations = models.TextField(blank=True, null=True, verbose_name="vaccinations")
+    family_history = models.TextField(blank=True, null=True, verbose_name="antécédents familiaux")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     history = HistoricalRecords()
@@ -109,15 +109,15 @@ class MedicalHistory(models.Model):
 
 class Consultation(models.Model):
     CONSULTATION_TYPE_CHOICES = [
-        ('general', 'General'),
-        ('specialist', 'Specialist'),
-        ('follow_up', 'Follow-up'),
+        ('general', 'Générale'),
+        ('specialist', 'Spécialiste'),
+        ('follow_up', 'Suivi'),
     ]
     CONSULTATION_STATUS_CHOICES = [
-        ('scheduled', 'Scheduled'),
-        ('in_progress','In Progress'),
-        ('completed', 'Completed'),
-        ('cancelled', 'Cancelled'),
+        ('scheduled', 'Prévue'),
+        ('in_progress','En cours'),
+        ('completed', 'Terminée'),
+        ('cancelled', 'Annulée'),
     ]
 
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='patient_consultations')
@@ -128,16 +128,16 @@ class Consultation(models.Model):
     status = models.CharField(max_length=20, choices=CONSULTATION_STATUS_CHOICES, default='scheduled')
     
     # Vitals
-    blood_pressure = models.CharField(max_length=20, blank=True, null=True)
-    temperature = models.CharField(max_length=10, blank=True, null=True)
-    heart_rate = models.IntegerField(blank=True, null=True)
-    weight = models.CharField(max_length=10, blank=True, null=True)
+    blood_pressure = models.CharField(max_length=20, blank=True, null=True, verbose_name="tension")
+    temperature = models.CharField(max_length=10, blank=True, null=True, verbose_name="température")
+    heart_rate = models.IntegerField(blank=True, null=True, verbose_name="fréquence cardiaque")
+    weight = models.CharField(max_length=10, blank=True, null=True, verbose_name="poids")
     
     # Examination
-    chief_complaint = models.TextField(blank=True, null=True)
-    physical_examination = models.TextField(blank=True, null=True)
-    clinical_notes = models.TextField(blank=True, null=True)
-    diagnosis = models.TextField(blank=True, null=True)
+    chief_complaint = models.TextField(blank=True, null=True, verbose_name="motif de consultation")
+    physical_examination = models.TextField(blank=True, null=True, verbose_name="examen physique")
+    clinical_notes = models.TextField(blank=True, null=True, verbose_name="notes cliniques")
+    diagnosis = models.TextField(blank=True, null=True, verbose_name="diagnostic")
 
     def __str__(self):
         return f"Consultation for {self.patient} on {self.started_at}"
@@ -175,19 +175,19 @@ class VitalThreshold(models.Model):
 
 
 class MedicalAct(models.Model):
-    name = models.CharField(max_length=200)
-    description = models.TextField(blank=True, null=True)
-    price = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)  # Adding price field
+    name = models.CharField(max_length=200, verbose_name="nom")
+    description = models.TextField(blank=True, null=True, verbose_name="description")
+    price = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True, verbose_name="prix")  # Adding price field
 
     def __str__(self):
         return self.name
 
 class ConsultationAct(models.Model):
     consultation = models.ForeignKey(Consultation, on_delete=models.CASCADE)
-    medical_act = models.ForeignKey(MedicalAct, on_delete=models.CASCADE)
+    medical_act = models.ForeignKey(MedicalAct, on_delete=models.CASCADE, verbose_name="acte médical")
     performed_at = models.DateTimeField(auto_now_add=True)
     notes = models.TextField(blank=True, null=True)
-    price = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
+    price = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True, verbose_name="prix")
 
     def __str__(self):
         return f"{self.medical_act.name} during {self.consultation}"
@@ -201,10 +201,10 @@ class MedicalTest(models.Model):
 
 class TestOrder(models.Model):
     TEST_STATUS_CHOICES = [
-        ('ordered', 'Ordered'),
-        ('in_progress', 'In Progress'),
-        ('completed', 'Completed'),
-        ('cancelled', 'Cancelled'),
+        ('ordered', 'Demandée'),
+        ('in_progress', 'En cours'),
+        ('completed', 'Terminée'),
+        ('cancelled', 'Annulée'),
     ]
     consultation = models.ForeignKey(Consultation, on_delete=models.CASCADE,related_name='test_orders')
     test = models.ForeignKey(MedicalTest, on_delete=models.CASCADE)
@@ -217,15 +217,15 @@ class TestOrder(models.Model):
 
 class Medicine(models.Model):
     Nom = models.CharField(max_length=255,  blank=True, null=True)
-    Dci = models.CharField(max_length=255, blank=True, null=True)
-    Classe_therapeutique = models.CharField(max_length=255, blank=True, null=True)
-    Classe_pharmacologique = models.CharField(max_length=255, blank=True, null=True)
+    Dci = models.CharField(max_length=255, blank=True, null=True, verbose_name="DCI")
+    Classe_therapeutique = models.CharField(max_length=255, blank=True, null=True, verbose_name="classe thérapeutique")
+    Classe_pharmacologique = models.CharField(max_length=255, blank=True, null=True, verbose_name="classe pharmacologique")
     Dosage = models.CharField(max_length=255, blank=True, null=True)
     Princeps = models.CharField(max_length=255, blank=True, null=True)
     Conditionnement = models.CharField(max_length=255, blank=True, null=True)
     # N_denregistrement = models.CharField(max_length=255, blank=True, null=True)
     Laboratoire = models.CharField(max_length=255, blank=True, null=True)
-    Fome_galenique = models.CharField(max_length=255, blank=True, null=True)
+    Fome_galenique = models.CharField(max_length=255, blank=True, null=True, verbose_name="forme galénique")
     # Liste = models.CharField(max_length=255, blank=True, null=True)
     Prix = models.CharField(max_length=255, blank=True, null=True)
     # PDF_Link = models.URLField(blank=True, null=True)

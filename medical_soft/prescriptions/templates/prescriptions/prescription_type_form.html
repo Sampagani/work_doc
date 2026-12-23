@@ -4,17 +4,17 @@
 {% load django_bootstrap5 %}
 {% load crispy_forms_tags %}
 
-{% block title %}Edit Special E-Prescription - {{ consultation.patient.first_name }} {{ consultation.patient.last_name }}{% endblock %}
+{% block title %}Ordonnance spéciale - {{ consultation.patient.first_name }} {{ consultation.patient.last_name }}{% endblock %}
 
 {% block content %}
 <div class="container-fluid">
-    <h2 class="mb-4">Edit Special E-Prescription for {{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }}</h2>
+    <h2 class="mb-4">Ordonnance spéciale de {{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }}</h2>
     <div class="card shadow-sm">
         <div class="card-header bg-warning text-dark"> {# Changed color for "special" #}
-            <h5 class="mb-0"><i class="fas fa-pills me-2"></i>Special Prescription Details</h5>
+            <h5 class="mb-0"><i class="fas fa-pills me-2"></i>Ordonnance spéciale</h5>
         </div>
         <div class="card-body">
-            <p><strong>Consultation Date:</strong> {{ consultation.started_at|date:"j F Y, P" }}</p>
+            <p><strong>Date de la consultation :</strong> {{ consultation.started_at|date:"d/m/Y H:i" }}</p>
             <form method="post" action="{% url 'prescriptions:create_or_update_special_prescription' %}?consultation_id={{ consultation.id }}" id="special-prescription-form">
                 {% csrf_token %}
                 {% include 'prescriptions/_allergy_alert.html' %}
@@ -23,20 +23,20 @@
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" name="type" id="type_special" checked disabled>
                         <label class="form-check-label fw-bold" for="type_special">
-                            This is a Special Prescription (Long-term/Chronic)
+                            Ordonnance spéciale (traitement au long cours)
                         </label>
                     </div>
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label fw-bold">Search & Add Medicine</label>
+                    <label class="form-label fw-bold">Chercher et ajouter un médicament</label>
                     <div class="input-group">
                         <input type="text" id="medicine-search-input" class="form-control medicine-search"
-                               placeholder="Type to search medicine..." aria-label="Search medicine" autocomplete="off">
+                               placeholder="Nom ou DCI du médicament…" aria-label="Chercher un médicament" autocomplete="off">
                         <div class="search-results-dropdown"></div>
                         <input type="hidden" id="selected-medicine-id" name="selected_medicine_id" value="">
                         <button type="button" id="add-item-button" class="btn btn-success">
-                            <i class="fas fa-plus"></i> Add
+                            <i class="fas fa-plus"></i> Ajouter
                         </button>
                     </div>
                 </div>
@@ -45,11 +45,11 @@
                     <table class="table table-bordered table-hover" id="item-formset-container">
                         <thead class="table-light">
                             <tr>
-                                <th style="width: 30%;">Medicine</th>
+                                <th style="width: 30%;">Médicament</th>
                                 <th style="width: 10%;">Dosage</th>
-                                <th style="width: 15%;">Form</th>
-                                <th style="width: 15%;">Frequency</th>
-                                <th style="width: 15%;">Duration</th>
+                                <th style="width: 15%;">Forme</th>
+                                <th style="width: 15%;">Fréquence</th>
+                                <th style="width: 15%;">Durée</th>
                                 <th style="width: 20%;">Instructions</th>
                                 <th style="width: 5%;">Actions</th>
                             </tr>
@@ -69,7 +69,7 @@
                                 <td>{{ form.quantity }}</td>
                                 <td>{{ form.instructions }}</td>
                                 <td>
-                                    <button type="button" class="btn btn-danger btn-sm remove-item" title="Remove Item"
+                                    <button type="button" class="btn btn-danger btn-sm remove-item" title="Retirer"
                                             {% if form.instance.pk %}data-item-id="{{ form.instance.pk }}"{% endif %}>
                                         <i class="fas fa-trash-alt"></i>
                                     </button>
@@ -87,13 +87,13 @@
 
                 <div class="mt-4">
                     <button type="submit" class="btn btn-primary" id="save-prescription-btn">
-                        <i class="fas fa-save me-1"></i> Save & Print Special Prescription
+                        <i class="fas fa-save me-1"></i> Enregistrer et imprimer
                     </button>
-                    <a href="{% url 'prescriptions:special_prescription_form_delete_item' consultation_id=consultation.id %}" class="btn btn-outline-danger ms-2" title="Manage/Delete Existing Items">
-                        <i class="fas fa-edit me-1"></i> Manage Items
+                    <a href="{% url 'prescriptions:special_prescription_form_delete_item' consultation_id=consultation.id %}" class="btn btn-outline-danger ms-2" title="Gérer les médicaments enregistrés">
+                        <i class="fas fa-edit me-1"></i> Gérer les médicaments
                     </a>
                     <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-secondary ms-2" role="button">
-                       <i class="fas fa-times me-1"></i> Cancel
+                       <i class="fas fa-times me-1"></i> Annuler
                     </a>
                 </div>
             </form>
@@ -153,7 +153,7 @@
                     // You might want to add a hidden input like `form-X-DELETE` and set it to true.
                     // However, the current `delete_prescription_item` view handles direct deletion.
                     // If you want to delete immediately:
-                    if (confirm('Are you sure you want to remove this existing item from the prescription?')) {
+                    if (confirm('Retirer ce médicament de l\'ordonnance ?')) {
                         fetch(`/prescriptions/delete-item/${itemId}/`, {
                             method: 'POST',
                             headers: {
@@ -168,12 +168,12 @@
                                 updateFormCount();
                                 reIndexForms();
                             } else {
-                                alert('Failed to delete the item from the server.');
+                                alert('Le médicament n\'a pas pu être retiré.');
                             }
                         })
                         .catch(error => {
                             console.error('Error deleting item:', error);
-                            alert('An error occurred while deleting the item.');
+                            alert('Le médicament n\'a pas pu être retiré.');
                         });
                     }
                 } else {
@@ -200,7 +200,7 @@
                         data.forEach(medicine => {
                             const resultDiv = document.createElement('div');
                             resultDiv.classList.add('dropdown-item', 'search-result-item');
-                            resultDiv.textContent = `${medicine.Nom} (${medicine.Dci || 'N/A'})`;
+                            resultDiv.textContent = `${medicine.Nom} (${medicine.Dci || '-'})`;
                             resultDiv.dataset.medicineId = medicine.id;
                             resultDiv.dataset.medicineName = medicine.Nom;
                             resultDiv.addEventListener('click', function () {
@@ -215,7 +215,7 @@
                     } else {
                         const noResultsDiv = document.createElement('div');
                         noResultsDiv.classList.add('dropdown-item', 'disabled');
-                        noResultsDiv.textContent = 'No results found';
+                        noResultsDiv.textContent = 'Aucun résultat';
                         searchResultsContainer.appendChild(noResultsDiv);
                         searchResultsContainer.style.display = 'block';
                     }
@@ -235,7 +235,7 @@
             const medicineName = searchInput.value;
 
             if (!medicineId || !medicineName) {
-                alert("Please select a medicine from the search results.");
+                alert("Choisissez un médicament dans les résultats.");
                 return;
             }
 
@@ -278,7 +278,7 @@
                     </select>
                 </td>
                 <td><input type="text" name="form-${currentFormCount}-instructions" id="id_form-${currentFormCount}-instructions" class="form-control"></td>
-                <td><button type="button" class="btn btn-danger btn-sm remove-item" title="Remove Item"><i class="fas fa-trash-alt"></i></button></td>
+                <td><button type="button" class="btn btn-danger btn-sm remove-item" title="Retirer"><i class="fas fa-trash-alt"></i></button></td>
             `;
             itemFormsetContainer.appendChild(newRow);
             updateFormCount();

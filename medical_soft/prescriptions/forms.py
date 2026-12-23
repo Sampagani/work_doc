@@ -13,7 +13,7 @@ class PrescriptionItemForm(forms.ModelForm):
         required=False,
         widget=forms.TextInput(attrs={
             'class': 'medicine-search form-control',  # Added form-control
-            'placeholder': 'Search medicine...',
+            'placeholder': 'Chercher un médicament…',
             'data-url': '/prescriptions/api/medicines/search/'
         })
     )
@@ -31,11 +31,11 @@ class PrescriptionItemForm(forms.ModelForm):
         }
         labels = {
             'dosage': 'Dosage',
-            'form': 'Form',
+            'form': 'Forme',
         }
         help_texts = { # Add help texts
-            'dosage': 'Enter the dosage amount.',
-            'form': 'Select the medicine form.',
+            'dosage': 'Quantité par prise.',
+            'form': 'Forme du médicament.',
         }
 
     field_order = ['medicine_search', 'medicine', 'dosage', 'form', 'frequency', 'quantity', 'instructions']

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block title %}Réglages du cabinet{% endblock %}
+
+{% block content %}
+<div class="container mt-4" style="max-width: 860px;">
+    <h2 class="mb-3"><i class="fas fa-hospital me-2"></i>Réglages du cabinet</h2>
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% bootstrap_form_errors form type='non_fields' %}
+        <div class="card mb-3">
+            <div class="card-header">Cabinet et documents imprimés</div>
+            <div class="card-body">
+                {% bootstrap_field form.name %}
+                {% bootstrap_field form.address %}
+                {% bootstrap_field form.phone %}
+                {% bootstrap_field form.logo %}
+                {% bootstrap_field form.print_header %}
+            </div>
+        </div>
+        <div class="card mb-3">
+            <div class="card-header">Horaires et agenda</div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-sm-4">{% bootstrap_field form.opening_time %}</div>
+                    <div class="col-sm-4">{% bootstrap_field form.closing_time %}</div>
+                    <div class="col-sm-4">{% bootstrap_field form.appointment_minutes %}</div>
+                </div>
+                {% bootstrap_field form.closed_weekdays %}
+                {% bootstrap_field form.first_weekday %}
+                <p class="text-muted small mb-0">Un jour fermé n'apparaît pas dans l'agenda, sauf s'il contient déjà un rendez-vous.
+                    La nouvelle durée s'applique aux prochains rendez-vous, pas à ceux déjà enregistrés.</p>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Enregistrer</button>
+    </form>
+</div>
+{% endblock %}

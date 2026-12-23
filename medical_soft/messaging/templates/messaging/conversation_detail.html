@@ -2,16 +2,16 @@
 {% load static %}
 {% load django_bootstrap5 %}
 
-{% block title %}Conversation with {{ other_participant.get_full_name|default:other_participant.username }}{% endblock %}
+{% block title %}Conversation avec {{ other_participant.get_full_name|default:other_participant.username }}{% endblock %}
 
 {% block content %}
 <div class="container-fluid pt-3">
     <div class="d-flex align-items-center mb-3">
-        <a href="{% url 'messaging:inbox' %}" class="btn btn-outline-secondary me-3" title="Back to Inbox">
+        <a href="{% url 'messaging:inbox' %}" class="btn btn-outline-secondary me-3" title="Retour à la messagerie">
             <i class="fas fa-arrow-left"></i>
         </a>
         <h2 class="h4 mb-0">
-            Conversation with
+            Conversation avec
             {% if other_participant.profile_image %}
                 <img src="{{ other_participant.profile_image.url }}" alt="{{ other_participant.username }}" class="rounded-circle mx-1" style="width: 30px; height: 30px; object-fit: cover;">
             {% endif %}
@@ -34,17 +34,17 @@
                     <div class="message-bubble p-2 rounded-3 shadow-sm {% if message.sender == request.user %}bg-primary text-white ms-auto{% else %}bg-light text-dark me-auto{% endif %}" style="max-width: 70%;">
                         <p class="mb-1 small">{{ message.content|linebreaksbr }}</p>
                         <small class="d-block text-end {% if message.sender == request.user %}text-white-50{% else %}text-muted{% endif %}" style="font-size: 0.75rem;">
-                            {{ message.timestamp|date:"M d, H:i" }}
+                            {{ message.timestamp|date:"d/m H:i" }}
                             {% if message.sender == request.user and message.is_read %}
-                                <i class="fas fa-check-double ms-1 text-info" title="Read"></i>
+                                <i class="fas fa-check-double ms-1 text-info" title="Lu"></i>
                             {% elif message.sender == request.user %}
-                                <i class="fas fa-check ms-1" title="Sent"></i>
+                                <i class="fas fa-check ms-1" title="Envoyé"></i>
                             {% endif %}
                         </small>
                     </div>
 
                      {% if message.sender == request.user and request.user.profile_image %}
-                        <img src="{{ request.user.profile_image.url }}" alt="My Profile" class="rounded-circle ms-2 align-self-end" style="width: 35px; height: 35px; object-fit: cover;">
+                        <img src="{{ request.user.profile_image.url }}" alt="Mon profil" class="rounded-circle ms-2 align-self-end" style="width: 35px; height: 35px; object-fit: cover;">
                     {% elif message.sender == request.user %}
                          <span class="ms-2 bg-primary text-white rounded-circle d-flex align-items-center justify-content-center align-self-end" style="width: 35px; height: 35px; font-size: 1rem;">
                             {{ request.user.username|slice:":1"|upper }}
@@ -52,7 +52,7 @@
                     {% endif %}
                 </div>
             {% empty %}
-                <p class="text-center text-muted fst-italic">No messages in this conversation yet. Start by sending one below!</p>
+                <p class="text-center text-muted fst-italic">Aucun message. Écrivez le premier ci-dessous.</p>
             {% endfor %}
         </div>
         <div class="card-footer bg-white py-2 border-top">
@@ -65,10 +65,10 @@
                               class="form-control form-control-sm flex-grow-1 me-2"
                               rows="{{ form.content.field.widget.attrs.rows|default:1 }}"
                               placeholder="{{ form.content.field.widget.attrs.placeholder|default:'Your message...' }}"
-                              aria-label="Message content"
+                              aria-label="Message"
                               >{% if form.content.value %}{{ form.content.value }}{% endif %}</textarea>
                     <button class="btn btn-primary btn-sm" type="submit" id="button-send">
-                        <i class="fas fa-paper-plane"></i> <span class="d-none d-sm-inline">Send</span>
+                        <i class="fas fa-paper-plane"></i> <span class="d-none d-sm-inline">Envoyer</span>
                     </button>
                 </div>
                 {# Display errors for the content field specifically #}

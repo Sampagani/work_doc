@@ -26,7 +26,7 @@ class PatientForm(forms.ModelForm):
         fields = ['first_name', 'last_name', 'date_of_birth', 'gender', 'height', 'phone_number', 'address',
                   'profile_image']
         widgets = {
-            'date_of_birth': forms.DateInput(attrs={'type': 'date'}),
+            'date_of_birth': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -118,9 +118,9 @@ class VitalsForm(forms.ModelForm):
         fields = ['blood_pressure', 'temperature', 'heart_rate', 'weight']
         widgets = {
             'blood_pressure': forms.TextInput(attrs={'placeholder': '120/80 mmHg'}),
-            'temperature': forms.TextInput(attrs={'placeholder': 'temperature C'}),
-            'heart_rate': forms.TextInput(attrs={'placeholder': 'heart rate bpm'}),
-            'weight': forms.TextInput(attrs={'placeholder': 'weight kg'}),
+            'temperature': forms.TextInput(attrs={'placeholder': '37 °C'}),
+            'heart_rate': forms.TextInput(attrs={'placeholder': '70 battements/min'}),
+            'weight': forms.TextInput(attrs={'placeholder': '70 kg'}),
         }
 
     def clean_blood_pressure(self):
@@ -185,11 +185,11 @@ class MedicalActForm(forms.ModelForm):
 
 class ScheduleAfterAnalysisForm(forms.Form):
     SCHEDULE_CHOICES = [
-        ('1_week', '1 Week'),
-        ('2_weeks', '2 Weeks'),
-        ('1_month', '1 Month'),
-        ('2_months', '2 Months'),
-        ('3_months', '3 Months'),
+        ('1_week', '1 semaine'),
+        ('2_weeks', '2 semaines'),
+        ('1_month', '1 mois'),
+        ('2_months', '2 mois'),
+        ('3_months', '3 mois'),
     ]
     schedule_after = forms.ChoiceField(
         choices=SCHEDULE_CHOICES,

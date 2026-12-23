@@ -8,7 +8,7 @@
 <!-- Consultation Header -->
     <div class="row mb-4 g-3">
         <div class="col-12">
-            <h2 class="mb-3">Consultation Details</h2>
+            <h2 class="mb-3">Consultation</h2>
         </div>
 
         <!-- Consultation Info Card -->
@@ -19,7 +19,7 @@
                     <div class="d-flex align-items-start justify-content-between mb-2">
                         <div class="bg-white bg-opacity-75 rounded-3 px-3 py-2">
                             <i class="fas fa-star text-warning me-1"></i>
-                            <span class="fw-bold text-dark">First Visit</span>
+                            <span class="fw-bold text-dark">Première visite</span>
                         </div>
                     </div>
                 {% else %}
@@ -27,11 +27,11 @@
                     <div class="d-flex flex-wrap gap-2 mb-2">
                         <span class="badge bg-white bg-opacity-75 text-dark px-3 py-2 rounded-pill">
                             <i class="fas fa-hashtag me-1"></i>
-                            Consultation {{ consultation_count }}
+                            Consultation n° {{ consultation_count }}
                         </span>
                         <span class="badge bg-warning text-dark px-3 py-2 rounded-pill">
                             <i class="fas fa-calendar-day me-1"></i>
-                            {{ days_since_last_consultation }} days ago
+                            il y a {{ days_since_last_consultation }} jour(s)
                         </span>
                     </div>
                 {% endif %}
@@ -63,7 +63,7 @@
                         <div class="bg-white rounded-circle d-inline-flex align-items-center justify-content-center mb-2" style="width: 50px; height: 50px;">
                             <i class="fas fa-calendar-plus fa-lg text-info"></i>
                         </div>
-                        <h5 class="mb-0 fw-bold text-dark">Schedule Follow-up</h5>
+                        <h5 class="mb-0 fw-bold text-dark">Prochain rendez-vous</h5>
                     </div>
                     <form method="post" action="{% url 'medical_records:consultation_page' consultation.id %}">
                         {% csrf_token %}
@@ -72,7 +72,7 @@
                             {{ schedule_form.schedule_after }}
                         </div>
                         <button type="submit" class="btn btn-info w-100 rounded-pill shadow-sm">
-                            <i class="fas fa-check-circle me-2"></i>Schedule
+                            <i class="fas fa-check-circle me-2"></i>Planifier
                         </button>
                     </form>
                 </div>
@@ -91,7 +91,7 @@
                             <i class="fas fa-check-circle fa-lg text-success"></i>
                             {% endif %}
                         </div>
-                        <h5 class="mb-0 fw-bold text-dark">Status</h5>
+                        <h5 class="mb-0 fw-bold text-dark">Statut</h5>
                     </div>
                     <div class="mb-3">
                         <span class="badge {% if consultation.status == 'in_progress' %}bg-primary{% else %}bg-success{% endif %} px-4 py-2 rounded-pill">
@@ -103,12 +103,12 @@
                             {% csrf_token %}
                             <input type="hidden" name="action" value="end_consultation">
                             <button class="btn btn-success w-100 rounded-pill shadow-sm">
-                                <i class="fas fa-check-circle me-2"></i>End Consultation
+                                <i class="fas fa-check-circle me-2"></i>Terminer la consultation
                             </button>
                         </form>
                     {% else %}
                         <a href="{% url 'medical_records:patient_list' %}" class="btn btn-secondary w-100 rounded-pill shadow-sm">
-                            <i class="fas fa-arrow-left me-2"></i>Back to List
+                            <i class="fas fa-arrow-left me-2"></i>Retour à la liste
                         </a>
                     {% endif %}
                 </div>
@@ -123,7 +123,7 @@
                         <div class="bg-white bg-opacity-75 rounded-circle d-inline-flex align-items-center justify-content-center mb-2" style="width: 50px; height: 50px;">
                             <i class="fas fa-weight fa-lg {% if bmi %}text-dark{% else %}text-muted{% endif %}"></i>
                         </div>
-                        <h5 class="mb-0 fw-bold text-white">BMI</h5>
+                        <h5 class="mb-0 fw-bold text-white">IMC</h5>
                     </div>
                     {% if bmi %}
                         <h2 class="display-6 fw-bold text-white mb-2">{{ bmi }}</h2>
@@ -135,7 +135,7 @@
                             <i class="fas fa-info-circle me-2"></i>
                             {{ bmi_category }}
                         </p>
-                        <small class="text-white-50 d-block mt-2">Add weight to calculate</small>
+                        <small class="text-white-50 d-block mt-2">Saisissez le poids pour le calculer</small>
                     {% endif %}
                 </div>
             </div>
@@ -147,25 +147,25 @@
         <li class="nav-item">
             <a class="nav-link active" id="vitals-tab" data-bs-toggle="tab" href="#vitals" role="tab">
                 <i class="fas fa-heartbeat"></i>
-                <span class="d-none d-md-inline-block ms-1">Vitals</span>
+                <span class="d-none d-md-inline-block ms-1">Constantes</span>
             </a>
         </li>
          <li class="nav-item">
             <a class="nav-link" id="medical-history-tab" data-bs-toggle="tab" href="#medical-history" role="tab">
                 <i class="fas fa-notes-medical"></i>
-                <span class="d-none d-md-inline-block ms-1">Medical History</span>
+                <span class="d-none d-md-inline-block ms-1">Antécédents</span>
             </a>
         </li>
         <li class="nav-item">
             <a class="nav-link" id="examination-tab" data-bs-toggle="tab" href="#examination" role="tab">
                 <i class="fas fa-stethoscope"></i>
-                <span class="d-none d-md-inline-block ms-1">Examination</span>
+                <span class="d-none d-md-inline-block ms-1">Examen</span>
             </a>
         </li>
         <li class="nav-item">
             <a class="nav-link" id="acts-tab" data-bs-toggle="tab" href="#acts" role="tab">
                 <i class="fas fa-clipboard-list"></i>
-                <span class="d-none d-md-inline-block ms-1">Medical Acts</span>
+                <span class="d-none d-md-inline-block ms-1">Actes</span>
             </a>
         </li>
         <li class="nav-item">
@@ -177,7 +177,7 @@
         <li class="nav-item">
             <a class="nav-link" id="files-tab" data-bs-toggle="tab" href="#files" role="tab">
                 <i class="fas fa-file"></i>
-                <span class="d-none d-md-inline-block ms-1">Files</span>
+                <span class="d-none d-md-inline-block ms-1">Fichiers</span>
             </a>
         </li>
     </ul>
@@ -189,11 +189,11 @@
             <div class="card shadow-sm mb-4">
                 {% if not consultation.blood_pressure and not consultation.temperature and not consultation.heart_rate and not consultation.weight %}
                     <div class="card-header bg-warning text-white" style="box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.2);">
-                        <h5 class="card-title mb-0">Vitals ⚠️</h5>
+                        <h5 class="card-title mb-0">Constantes ⚠️</h5>
                     </div>
                 {% else %}
                     <div class="card-header bg-primary text-white" style="box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.2);">
-                        <h5 class="card-title mb-0">Vitals</h5>
+                        <h5 class="card-title mb-0">Constantes</h5>
                     </div>
                 {% endif %}
                 <div class="card-body">
@@ -203,28 +203,28 @@
                         <div class="row g-3">
                             <div class="col-12 col-md-3">
                                 <div class="form-group d-flex flex-column">
-                                    <label class="form-label mb-1 text-nowrap" style="min-height: 1.5em;">Blood Pressure</label>
+                                    <label class="form-label mb-1 text-nowrap" style="min-height: 1.5em;">Tension</label>
                                     {{ vitals_form.blood_pressure }}
                                     {% include 'medical_records/_vital_state.html' with field=vitals_form.blood_pressure flag=abnormal_vitals.blood_pressure %}
                                 </div>
                             </div>
                             <div class="col-12 col-md-3">
                                 <div class="form-group d-flex flex-column">
-                                    <label class="form-label mb-1 text-nowrap" style="min-height: 1.5em;">Temperature</label>
+                                    <label class="form-label mb-1 text-nowrap" style="min-height: 1.5em;">Température</label>
                                     {{ vitals_form.temperature }}
                                     {% include 'medical_records/_vital_state.html' with field=vitals_form.temperature flag=abnormal_vitals.temperature %}
                                 </div>
                             </div>
                             <div class="col-12 col-md-3">
                                 <div class="form-group d-flex flex-column">
-                                    <label class="form-label mb-1 text-nowrap" style="min-height: 1.5em;">Heart Rate</label>
+                                    <label class="form-label mb-1 text-nowrap" style="min-height: 1.5em;">Fréquence cardiaque</label>
                                     {{ vitals_form.heart_rate }}
                                     {% include 'medical_records/_vital_state.html' with field=vitals_form.heart_rate flag=abnormal_vitals.heart_rate %}
                                 </div>
                             </div>
                             <div class="col-12 col-md-3">
                                 <div class="form-group d-flex flex-column">
-                                    <label class="form-label mb-1 text-nowrap" style="min-height: 1.5em;">Weight</label>
+                                    <label class="form-label mb-1 text-nowrap" style="min-height: 1.5em;">Poids</label>
                                     {{ vitals_form.weight }}
                                     {% include 'medical_records/_vital_state.html' with field=vitals_form.weight flag=abnormal_vitals.weight %}
                                 </div>
@@ -233,7 +233,7 @@
                 
                         <div class="row mt-4">
                             <div class="col-12 text-center">
-                                <button type="submit" class="btn btn-primary w-100 w-md-auto">Save Vitals</button>
+                                <button type="submit" class="btn btn-primary w-100 w-md-auto">Enregistrer les constantes</button>
                             </div>
                         </div>
                     </form>
@@ -275,7 +275,7 @@
          <div class="tab-pane fade" id="medical-history" role="tabpanel">
             <div class="card shadow-sm">
                 <div class="card-header bg-success text-white"style="box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.2);">
-                    <h5 class="card-title mb-0">Medical History</h5>
+                    <h5 class="card-title mb-0">Antécédents</h5>
                 </div>
                 <div class="card-body">
                     {% if consultation.patient.medical_history %}
@@ -289,7 +289,7 @@
                             </div>
 
                             <div class="mb-3">
-                                <label for="pastIllnesses" class="form-label fw-bold">Past Illnesses</label>
+                                <label for="pastIllnesses" class="form-label fw-bold">Maladies passées</label>
                                 <textarea id="pastIllnesses" name="past_illnesses" class="form-control" rows="3">{{ medical_history_form.past_illnesses.value|default_if_none:"" }}</textarea>
                                 <button type="button" class="btn btn-danger mt-2 record-button" data-target="pastIllnesses">
                                     <i class="fas fa-microphone"></i>
@@ -297,7 +297,7 @@
                             </div>
 
                             <div class="mb-3">
-                                <label for="surgeries" class="form-label fw-bold">Surgeries</label>
+                                <label for="surgeries" class="form-label fw-bold">Chirurgies</label>
                                 <textarea id="surgeries" name="surgeries" class="form-control" rows="3">{{ medical_history_form.surgeries.value|default_if_none:"" }}</textarea>
                                 <button type="button" class="btn btn-danger mt-2 record-button" data-target="surgeries">
                                     <i class="fas fa-microphone"></i>
@@ -321,17 +321,17 @@
                             </div>
 
                             <div class="mb-3">
-                                <label for="familyHistory" class="form-label fw-bold">Family History</label>
+                                <label for="familyHistory" class="form-label fw-bold">Antécédents familiaux</label>
                                 <textarea id="familyHistory" name="family_history" class="form-control" rows="3">{{ medical_history_form.family_history.value|default_if_none:"" }}</textarea>
                                 <button type="button" class="btn btn-danger mt-2 record-button" data-target="familyHistory">
                                     <i class="fas fa-microphone"></i>
                                 </button>
                             </div>
 
-                            <button type="submit" class="btn btn-primary">Save Medical History</button>
+                            <button type="submit" class="btn btn-primary">Enregistrer les antécédents</button>
                         </form>
                     {% else %}
-                        <p>No medical history recorded for this patient.</p>
+                        <p>Aucun antécédent enregistré pour ce patient.</p>
                         <form id="add-medical-history-form" method="post">
                              {% csrf_token %}
                             <div class="mb-3">
@@ -340,7 +340,7 @@
                             </div>
 
                             <div class="mb-3">
-                                <label for="pastIllnesses" class="form-label fw-bold">Past Illnesses</label>
+                                <label for="pastIllnesses" class="form-label fw-bold">Maladies passées</label>
                                 <textarea id="pastIllnesses" name="past_illnesses" class="form-control" rows="3"></textarea>
                                 <button type="button" class="btn btn-danger mt-2 record-button" data-target="pastIllnesses">
                                     <i class="fas fa-microphone"></i>
@@ -348,7 +348,7 @@
                             </div>
 
                             <div class="mb-3">
-                                <label for="surgeries" class="form-label fw-bold">Surgeries</label>
+                                <label for="surgeries" class="form-label fw-bold">Chirurgies</label>
                                 <textarea id="surgeries" name="surgeries" class="form-control" rows="3"></textarea>
                                 <button type="button" class="btn btn-danger mt-2 record-button" data-target="surgeries">
                                     <i class="fas fa-microphone"></i>
@@ -372,13 +372,13 @@
                             </div>
 
                             <div class="mb-3">
-                                <label for="familyHistory" class="form-label fw-bold">Family History</label>
+                                <label for="familyHistory" class="form-label fw-bold">Antécédents familiaux</label>
                                 <textarea id="familyHistory" name="family_history" class="form-control" rows="3"></textarea>
                                 <button type="button" class="btn btn-danger mt-2 record-button" data-target="familyHistory">
                                     <i class="fas fa-microphone"></i>
                                 </button>
                             </div>
-                            <button type="submit" class="btn btn-success">Add Medical History</button>
+                            <button type="submit" class="btn btn-success">Ajouter des antécédents</button>
                         </form>
                     {% endif %}
                     <div id="message"></div>
@@ -390,7 +390,7 @@
         <div class="tab-pane fade" id="examination" role="tabpanel">
             <div class="card shadow-sm">
                 <div class="card-header bg-success text-white"style="box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.2);">
-                    <h5 class="card-title mb-0">Record Examination Details</h5>
+                    <h5 class="card-title mb-0">Examen</h5>
                 </div>
                 <div class="card-body">
                     <form method="post" action="{% url 'medical_records:consultation_page' consultation.id %}">
@@ -398,7 +398,7 @@
                         <input type="hidden" name="action" value="save_examination">
         
                         <div class="mb-3">
-                            <label for="chiefComplaint" class="form-label fw-bold">Chief Complaint</label>
+                            <label for="chiefComplaint" class="form-label fw-bold">Motif de consultation</label>
                             <textarea id="chiefComplaint" name="chief_complaint" class="form-control" rows="3">{{ examination_form.chief_complaint.value|default_if_none:"" }}</textarea>
                             <button type="button" class="btn btn-danger mt-2 record-button" data-target="chiefComplaint">
                                 <i class="fas fa-microphone"></i>
@@ -406,7 +406,7 @@
                         </div>
         
                         <div class="mb-3">
-                            <label for="physicalExamination" class="form-label fw-bold">Physical Examination</label>
+                            <label for="physicalExamination" class="form-label fw-bold">Examen physique</label>
                             <textarea id="physicalExamination" name="physical_examination" class="form-control" rows="3">{{ examination_form.physical_examination.value|default_if_none:"" }}</textarea>
                             <button type="button" class="btn btn-danger mt-2 record-button" data-target="physicalExamination">
                                 <i class="fas fa-microphone"></i>
@@ -414,7 +414,7 @@
                         </div>
         
                         <div class="mb-3">
-                            <label for="clinicalNotes" class="form-label fw-bold">Clinical Notes</label>
+                            <label for="clinicalNotes" class="form-label fw-bold">Notes cliniques</label>
                             <textarea id="clinicalNotes" name="clinical_notes" class="form-control" rows="3">{{ examination_form.clinical_notes.value|default_if_none:"" }}</textarea>
                             <button type="button" class="btn btn-danger mt-2 record-button" data-target="clinicalNotes">
                                 <i class="fas fa-microphone"></i>
@@ -422,7 +422,7 @@
                         </div>
         
                         <div class="mb-3">
-                            <label for="diagnosis" class="form-label fw-bold">Diagnosis</label>
+                            <label for="diagnosis" class="form-label fw-bold">Diagnostic</label>
                             <textarea id="diagnosis" name="diagnosis" class="form-control" rows="3">{{ examination_form.diagnosis.value|default_if_none:"" }}</textarea>
                             <button type="button" class="btn btn-danger mt-2 record-button" data-target="diagnosis">
                                 <i class="fas fa-microphone"></i>
@@ -430,7 +430,7 @@
                         </div>
 
         
-                        <button type="submit" class="btn btn-primary">Save Examination</button>
+                        <button type="submit" class="btn btn-primary">Enregistrer l'examen</button>
                     </form>
                 </div>
             </div>
@@ -441,7 +441,7 @@
         <div class="tab-pane fade" id="acts" role="tabpanel">
             <div class="card shadow-sm">
                 <div class="card-header bg-success text-white"style="box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.2);">
-                    <h5 class="card-title mb-0">Add Medical Act</h5>
+                    <h5 class="card-title mb-0">Ajouter un acte médical</h5>
                 </div>
                 <div class="card-body">
                     {% if consultation.status == 'in_progress' %}
@@ -449,27 +449,27 @@
                             {% csrf_token %}
                             <input type="hidden" name="action" value="add_act">
                             <div class="form-group">
-                                <label class="form-label">Select Act</label>
+                                <label class="form-label">Choisir un acte</label>
                                 {{ act_form.medical_act }}
                             </div>
                             <div class="form-group mt-3">
                                 <label class="form-label">Notes</label>
                                 {{ act_form.notes }}
                             </div>
-                            <button type="submit" class="btn btn-primary mt-3">Add Act</button>
+                            <button type="submit" class="btn btn-primary mt-3">Ajouter l'acte</button>
                         </form>
                     {% else %}
-                        <p class="text-muted">Medical acts cannot be added to past consultations.</p>
+                        <p class="text-muted">On ne peut pas ajouter d'acte à une consultation terminée.</p>
                     {% endif %}
 
-                    <h6 class="mt-4">Performed Acts</h6>
+                    <h6 class="mt-4">Actes réalisés</h6>
                     <table class="table table-hover">
                         <thead>
                             <tr>
-                                <th>Act</th>
-                                <th>Performed At</th>
+                                <th>Acte</th>
+                                <th>Réalisé le</th>
                                 <th>Notes</th>
-                                <th>Price</th>
+                                <th>Prix</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -482,7 +482,7 @@
                             </tr>
                             {% empty %}
                                 <tr>
-                                    <td colspan="4" class="text-muted">No acts performed yet.</td>
+                                    <td colspan="4" class="text-muted">Aucun acte réalisé.</td>
                                 </tr>
                             {% endfor %}
                         </tbody>
@@ -502,21 +502,21 @@
                         {% csrf_token %}
                         <input type="hidden" name="action" value="save_ecg">
                         <div class="form-group">
-                            <label for="ecg-upload" class="form-label">Choose ECG File</label>
+                            <label for="ecg-upload" class="form-label">Fichier ECG</label>
                             <input type="file" class="form-control" id="ecg-upload" name="ecg_pdf" accept=".pdf, .jpg, .jpeg, .png"/>
                         </div>
                         <div class="form-group mt-3">
                             <label class="form-label">Notes</label>
                             <textarea class="form-control" name="notes" rows="3">{{ consultation.ecgs.first.notes|default_if_none:"" }}</textarea>
                         </div>
-                        <button type="submit" class="btn btn-primary mt-3">Save ECG</button>
+                        <button type="submit" class="btn btn-primary mt-3">Enregistrer l'ECG</button>
                     </form>
                     {% if consultation.ecgs.first %}
-                        <h6 class="mt-4">Existing ECG</h6>
+                        <h6 class="mt-4">ECG enregistré</h6>
                         {% if consultation.ecgs.first.ecg_pdf %}
-                            <p><a href="{{ consultation.ecgs.first.ecg_pdf.url }}" target="_blank">View ECG</a></p>
+                            <p><a href="{{ consultation.ecgs.first.ecg_pdf.url }}" target="_blank">Voir l'ECG</a></p>
                         {% endif %}
-                        <p><strong>Notes:</strong> {{ consultation.ecgs.first.notes|default:"N/A" }}</p>
+                        <p><strong>Notes :</strong> {{ consultation.ecgs.first.notes|default:"-" }}</p>
                     {% endif %}
                 </div>
             </div>
@@ -526,41 +526,41 @@
         <div class="tab-pane fade" id="files" role="tabpanel">
             <div class="card shadow-sm">
                 <div class="card-header bg-success text-white"style="box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.2);">
-                    <h5 class="card-title mb-0">Other Files</h5>
+                    <h5 class="card-title mb-0">Autres fichiers</h5>
                 </div>
                 <div class="card-body">
                     <form method="post" action="{% url 'medical_records:consultation_page' consultation.id %}" enctype="multipart/form-data">
                         {% csrf_token %}
                         <input type="hidden" name="action" value="upload_files">
                         <div class="form-group">
-                            <label for="file-upload" class="form-label">Upload Files</label>
+                            <label for="file-upload" class="form-label">Envoyer les fichiers</label>
                             <input type="file" class="form-control" id="file-upload" name="files" accept=".pdf,.jpg,.jpeg,.png" multiple>
                             <small class="text-muted">PDF, JPEG ou PNG.</small>
                         </div>
                         {# Container for dynamic description inputs #}
                         <div id="description-inputs" class="mt-3"></div>
                         
-                        <button type="submit" class="btn btn-primary mt-3">Upload Files</button>
+                        <button type="submit" class="btn btn-primary mt-3">Envoyer les fichiers</button>
                     </form>
-                    <h6 class="mt-4">Uploaded Files</h6>
+                    <h6 class="mt-4">Fichiers envoyés</h6>
                     <table class="table table-hover">
                         <thead>
                             <tr>
-                                <th>File</th>
+                                <th>Fichier</th>
                                 <th>Description</th>
-                                <th>Uploaded At</th>
+                                <th>Envoyé le</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for file in consultation.files.all %}
                                 <tr>
                                     <td><a href="{{ file.file.url }}" target="_blank">{{ file.file.name }}</a></td>
-                                    <td>{{ file.description|default:"N/A" }}</td>
+                                    <td>{{ file.description|default:"-" }}</td>
                                     <td>{{ file.uploaded_at }}</td>
                                 </tr>
                             {% empty %}
                                 <tr>
-                                    <td colspan="3" class="text-muted">No files uploaded yet.</td>
+                                    <td colspan="3" class="text-muted">Aucun fichier.</td>
                                 </tr>
                             {% endfor %}
                         </tbody>
@@ -723,14 +723,14 @@ $(document).ready(function() {
             const systolicData = data.map(bp => bp ? bp.systolic : null);
             const diastolicData = data.map(bp => bp ? bp.diastolic : null);
             datasets = [{
-                label: 'Systolic',
+                label: 'Systolique',
                 data: systolicData,
                 borderColor: chartColors[0],
                 tension: 0.1,
                 fill: false
             },
             {
-                label: 'Diastolic',
+                label: 'Diastolique',
                 data: diastolicData,
                 borderColor: chartColors[1],
                 tension: 0.1,
@@ -773,10 +773,10 @@ $(document).ready(function() {
     }
 
     if (vitalsData.labels.length > 0) {
-        createChart('bloodPressureChart', vitalsData.labels, vitalsData.blood_pressure, 'Blood Pressure', 'mmHg', chartColors[0]);
-        createChart('temperatureChart', vitalsData.labels, vitalsData.temperature, 'Temperature', '°C', chartColors[1]);
-        createChart('heartRateChart', vitalsData.labels, vitalsData.heart_rate, 'Heart Rate', 'bpm', chartColors[2]);
-        createChart('weightChart', vitalsData.labels, vitalsData.weight, 'Weight', 'kg', chartColors[3]);
+        createChart('bloodPressureChart', vitalsData.labels, vitalsData.blood_pressure, 'Tension', 'mmHg', chartColors[0]);
+        createChart('temperatureChart', vitalsData.labels, vitalsData.temperature, 'Température', '°C', chartColors[1]);
+        createChart('heartRateChart', vitalsData.labels, vitalsData.heart_rate, 'Fréquence cardiaque', 'bpm', chartColors[2]);
+        createChart('weightChart', vitalsData.labels, vitalsData.weight, 'Poids', 'kg', chartColors[3]);
     }
 
     const fileUpload = document.getElementById('file-upload');

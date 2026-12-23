@@ -73,14 +73,14 @@ def delete_prescription_item(request, item_id):
         item = get_object_or_404(PrescriptionItem, id=item_id, prescription__cancelled_at__isnull=True)
         consultation_id = item.prescription.consultation.id # Get consultation_id before deleting
         item.delete()
-        messages.success(request, 'Prescription item deleted successfully!')
+        messages.success(request, 'Médicament retiré.')
         # Redirect back to the edit form or return a success status for HTMX
         # For now, redirecting back to the form where deletion happens
         # Consider using HTMX response headers if using HTMX for deletion confirmation
         return redirect('prescriptions:special_prescription_form_delete_item', consultation_id=consultation_id)
     else:
         # Handle GET requests appropriately (e.g., show confirmation page or return error)
-        return HttpResponse("Invalid request method.", status=405)
+        return HttpResponse("Action refusée.", status=405)
 
 
 @login_required
@@ -104,7 +104,7 @@ def create_prescription(request):
                     break
 
             if not has_medicine:
-                messages.error(request, 'Please add at least one medicine to the prescription.')
+                messages.error(request, 'Ajoutez au moins un médicament.')
             else:
                 allergy_alert, allergy_confirmation = check_allergies(request, consultation.patient, item_formset)
             if has_medicine and not allergy_alert:
@@ -126,7 +126,7 @@ def create_prescription(request):
                         item.prescription = prescription
                         item.save()
 
-                messages.success(request, 'Prescription created successfully!')
+                messages.success(request, 'Ordonnance enregistrée.')
                 # Redirect to the consultation page after creating a regular prescription
                 return redirect('medical_records:consultation_page', consultation_id=consultation_id)
 
@@ -136,8 +136,8 @@ def create_prescription(request):
                  if form.errors:
                      for field, error_list in form.errors.items():
                          for error in error_list:
-                             messages.error(request, f"Medicine {i+1} - {field}: {error}")
-            messages.error(request, 'Please correct the errors in the medicine form.')
+                             messages.error(request, f"Médicament {i+1} - {field} : {error}")
+            messages.error(request, 'Corrigez les erreurs sur les médicaments.')
         keep_medicine_names(item_formset)
 
     else:
@@ -226,7 +226,7 @@ def create_or_update_special_prescription(request):
             if has_medicine:
                 allergy_alert, allergy_confirmation = check_allergies(request, consultation.patient, item_formset)
             else:
-                messages.error(request, 'Please add at least one medicine to the prescription.')
+                messages.error(request, 'Ajoutez au moins un médicament.')
             if not has_medicine or allergy_alert:
                 keep_medicine_names(item_formset)
                 return render(request, 'prescriptions/prescription_type_form.html', {
@@ -292,7 +292,7 @@ def create_or_update_special_prescription(request):
             if ids_to_delete:
                 PrescriptionItem.objects.filter(id__in=ids_to_delete, prescription=prescription).delete()
 
-            messages.success(request, 'Special prescription updated successfully!')
+            messages.success(request, 'Ordonnance spéciale enregistrée.')
 
             return redirect('prescriptions:print_prescription_html', pk=prescription.pk)
 
@@ -303,8 +303,8 @@ def create_or_update_special_prescription(request):
                     for field, error_list in form.errors.items():
                          # Skip DELETE field errors unless you want to show them
                          if field != 'DELETE':
-                            messages.error(request, f"Medicine {i+1} - {field}")
-            messages.error(request, 'Please correct the errors below.')
+                            messages.error(request, f"Médicament {i+1} - {field}")
+            messages.error(request, 'Corrigez les erreurs ci-dessous.')
             keep_medicine_names(item_formset)
             prescription_form = PrescriptionForm()
             return render(request, 'prescriptions/prescription_type_form.html', {

@@ -1,0 +1,9 @@
+{% if clinic.print_header %}
+<div style="position: absolute; top: 6mm; left: 10mm; right: 10mm; height: 24mm; display: flex; align-items: center; gap: 5mm; overflow: hidden; font-family: Arial, sans-serif;">
+    {% if clinic.logo %}<img src="{{ clinic.logo.url }}" alt="" style="max-height: 22mm; max-width: 40mm;">{% endif %}
+    <div style="font-size: 12px; line-height: 1.35;">
+        {% if clinic.name %}<strong style="font-size: 15px;">{{ clinic.name }}</strong><br>{% endif %}
+        {{ clinic.address }}{% if clinic.phone %}<br>Tél. : {{ clinic.phone }}{% endif %}
+    </div>
+</div>
+{% endif %}

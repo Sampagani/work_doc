@@ -1,40 +1,40 @@
 {% extends 'base.html' %}
 {% load django_bootstrap5 %}
 
-{% block title %}Referral Letter Details - {{ letter.patient.first_name }} {{ letter.patient.last_name }}{% endblock %}
+{% block title %}Lettre d'orientation - {{ letter.patient.first_name }} {{ letter.patient.last_name }}{% endblock %}
 
 {% block content %}
 <div class="container-fluid pt-3"> {# Removed col-md-9 and row, added pt-3 for spacing #}
-    <h2 class="mb-3">Referral Letter Details</h2>
+    <h2 class="mb-3">Lettre d'orientation</h2>
     <div class="card shadow-sm">
         <div class="card-header bg-info text-white">
-            <h5 class="mb-0"><i class="fas fa-share-alt me-2"></i>Letter for {{ letter.patient.first_name }} {{ letter.patient.last_name }}</h5>
+            <h5 class="mb-0"><i class="fas fa-share-alt me-2"></i>Lettre pour {{ letter.patient.first_name }} {{ letter.patient.last_name }}</h5>
         </div>
         <div class="card-body">
-            <p><strong>Patient:</strong> {{ letter.patient.last_name|upper }} {{ letter.patient.first_name }} </p>
-            <p><strong>Patient Age:</strong> {{ letter.patient_age|default_if_none:"N/A" }} ans</p>
-            <p><strong>Doctor:</strong> Dr. {{ letter.doctor.first_name }} {{ letter.doctor.last_name }}</p>
-            <p><strong>Referral Date:</strong> {{ letter.referral_date|date:"F j, Y" }}</p>
-            <p><strong>Consultation Date:</strong> {{ letter.consultation.started_at|date:"F j, Y, P" }}</p>
+            <p><strong>Patient :</strong> {{ letter.patient.last_name|upper }} {{ letter.patient.first_name }} </p>
+            <p><strong>Âge :</strong> {{ letter.patient_age|default_if_none:"-" }} ans</p>
+            <p><strong>Médecin :</strong> Dr. {{ letter.doctor.first_name }} {{ letter.doctor.last_name }}</p>
+            <p><strong>Date :</strong> {{ letter.referral_date|date:"d/m/Y" }}</p>
+            <p><strong>Date de la consultation :</strong> {{ letter.consultation.started_at|date:"d/m/Y H:i" }}</p>
             
             <hr>
-            <h5 class="mt-3">Content:</h5>
-            <p><strong>ATCDs:</strong> {{ letter.atcds|default_if_none:"N/A"|linebreaksbr }}</p>
-            <p><strong>Motif of Orientation:</strong> {{ letter.motif|default_if_none:"N/A"|linebreaksbr }}</p>
-            <p><strong>Object of Orientation:</strong> {{ letter.object_of_orientation|default_if_none:"N/A"|linebreaksbr }}</p>
+            <h5 class="mt-3">Contenu :</h5>
+            <p><strong>Antécédents :</strong> {{ letter.atcds|default_if_none:"-"|linebreaksbr }}</p>
+            <p><strong>Motif :</strong> {{ letter.motif|default_if_none:"-"|linebreaksbr }}</p>
+            <p><strong>Objet :</strong> {{ letter.object_of_orientation|default_if_none:"-"|linebreaksbr }}</p>
 
             <div class="mt-4">
                 <a href="{% url 'orientations:orientation_letter_update' pk=letter.pk %}" class="btn btn-warning">
-                    <i class="fas fa-edit me-1"></i> Update
+                    <i class="fas fa-edit me-1"></i> Modifier
                 </a>
                 <a href="{% url 'orientations:orientation_letter_print' pk=letter.pk %}" class="btn btn-primary" target="_blank">
-                    <i class="fas fa-print me-1"></i> Print
+                    <i class="fas fa-print me-1"></i> Imprimer
                 </a>
                 <a href="{% url 'orientations:patient_orientation_letters' patient_id=letter.patient.pk %}" class="btn btn-secondary ms-2">
-                    <i class="fas fa-list me-1"></i> Back to Letters List
+                    <i class="fas fa-list me-1"></i> Retour aux lettres
                 </a>
                  <button type="button" class="btn btn-danger float-end" data-bs-toggle="modal" data-bs-target="#deleteConfirmModal{{ letter.pk }}">
-                    <i class="fas fa-trash-alt me-1"></i> Delete
+                    <i class="fas fa-trash-alt me-1"></i> Supprimer
                 </button>
             </div>
         </div>
@@ -46,18 +46,17 @@
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header bg-danger text-white">
-        <h5 class="modal-title" id="deleteConfirmModalLabel{{ letter.pk }}"><i class="fas fa-exclamation-triangle me-2"></i>Confirm Deletion</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        <h5 class="modal-title" id="deleteConfirmModalLabel{{ letter.pk }}"><i class="fas fa-exclamation-triangle me-2"></i>Confirmer la suppression</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
       </div>
       <div class="modal-body">
-        Are you sure you want to delete this referral letter created on <strong>{{ letter.referral_date|date:"F j, Y" }}</strong>?
-        This action cannot be undone.
+        Voulez-vous vraiment supprimer la lettre du <strong>{{ letter.referral_date|date:"d/m/Y" }}</strong>? Cette action est définitive.
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
         <form method="post" action="{% url 'orientations:orientation_letter_delete' pk=letter.pk %}" style="display: inline;">
             {% csrf_token %}
-            <button type="submit" class="btn btn-danger"><i class="fas fa-trash-alt me-1"></i>Delete Letter</button>
+            <button type="submit" class="btn btn-danger"><i class="fas fa-trash-alt me-1"></i>Supprimer</button>
         </form>
       </div>
     </div>

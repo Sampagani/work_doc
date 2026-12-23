@@ -70,7 +70,7 @@ class ImportantBugsTests(TestCase):
         appointment = Appointment.objects.get()
         self.assertEqual(appointment.date, datetime.date(2026, 1, 17))
         self.assertEqual((appointment.start_time, appointment.end_time), (datetime.time(9, 0), datetime.time(9, 20)))
-        self.assertIn('17/01/2026 at 09:00', self.messages_of(response))
+        self.assertIn('17/01/2026 à 09:00', self.messages_of(response))
 
     def test_free_slot_skips_closed_day_taken_slot_and_full_day(self):
         friday, saturday = datetime.date(2026, 1, 16), datetime.date(2026, 1, 17)
@@ -196,7 +196,7 @@ class ImportantBugsTests(TestCase):
     # I12
     def test_patient_invoice_page(self):
         url = reverse('billing:patient_invoice_list', args=[self.patient.pk])
-        self.assertContains(self.client.get(url), 'No invoices for this patient.')
+        self.assertContains(self.client.get(url), 'Aucune facture pour ce patient.')
         invoice = self.invoice()
         self.assertContains(self.client.get(url), reverse('billing:invoice_detail', args=[invoice.pk]))
         self.assertContains(self.client.get(reverse('billing:invoice_detail', args=[invoice.pk])), url)
@@ -241,12 +241,12 @@ class ImportantBugsTests(TestCase):
     # I15
     def test_advice_matches_the_level(self):
         url = reverse('riskcalculation:calculate_score2', args=[self.consultation.pk])
-        for risk, level in ((8, 'Very High'), (3, 'High'), (1, 'Low to Moderate')):
+        for risk, level in ((8, 'Très élevé'), (3, 'Élevé'), (1, 'Faible à modéré')):
             with patch('riskcalculation.views.calculate_score2', return_value=risk):
                 response = self.client.post(url, {
                     'age': 45, 'sex': 'male', 'sbp': 130, 'total_cholesterol': 5, 'hdl': 1.3, 'region': 'low'})
             self.assertEqual(response.context['score2_level'], level)
-            self.assertTrue(response.context['score2_considerations'][0].startswith(f'{level} Risk'))
+            self.assertTrue(response.context['score2_considerations'][0].startswith(f'Risque {level.lower()} :'))
 
     # I17
     def test_doctor_with_records_cannot_be_deleted(self):
@@ -270,7 +270,7 @@ class ImportantBugsTests(TestCase):
         Patient.objects.filter(pk=self.patient.pk).update(gender='other')
         for name in ('calculate_score2', 'calculate_score2_diabetes'):
             response = self.client.get(reverse(f'riskcalculation:{name}', args=[self.consultation.pk]))
-            self.assertContains(response, 'Select biological sex')
+            self.assertContains(response, 'Choisir')
             self.assertNotContains(response, 'value="male" selected')
 
     # I19

@@ -1,8 +1,9 @@
+{% load static %}
 <!DOCTYPE html>
 <html>
 <head>
     <title>Certificat Médical Général</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'fontawesome/css/all.min.css' %}">
     <style>
         @page {
             size: A5 portrait;
@@ -66,6 +67,7 @@
     </style>
 </head>
 <body>
+    {% include 'includes/print_header.html' %}
     <div class="date-info-container">
         {% if show_date and date %}
             <span class="data-text">Le : {{ date|date:"d/m/Y" }}</span>
@@ -110,7 +112,7 @@
             <i class="fas fa-print"></i> Imprimer
         </button>
         <a href="{% url 'medical_records:consultation_page' consultation_id=consultation_id %}" class="custom-button">
-            <i class="fas fa-arrow-left"></i> Retour Consultation
+            <i class="fas fa-arrow-left"></i> Retour à la consultation
         </a>
     </div>
     </body>

@@ -32,10 +32,10 @@ def analyses_test_create(request, consultation_id):
             for test in selected_tests:
                 MedicalTestResult.objects.create(analyses_test=analyses_test, medical_test=test)
             
-            messages.success(request, 'Analyses test created successfully!')
+            messages.success(request, "Demande d'analyses enregistrée.")
             return redirect('analyses:analyses_test_detail', pk=analyses_test.pk)
         else:
-             messages.error(request, 'Please correct the errors below.')
+             messages.error(request, 'Corrigez les erreurs ci-dessous.')
     else:
         form = AnalysesTestForm()
     return render(request, 'analyses/analyses_test_form.html', {
@@ -73,7 +73,7 @@ def print_analyses_test(request, pk):
         'patient_first_name': analyses_test.patient.first_name,
         'age': analyses_test.patient.age,
         'patient_id': analyses_test.patient.id,
-        'test_results': analyses_test.test_results.all(),
+        'test_results': analyses_test.test_results.select_related('medical_test'),
         'hospital_name': settings.HOSPITAL_NAME,
         'hospital_address': settings.HOSPITAL_ADDRESS,
         'hospital_contact': settings.HOSPITAL_CONTACT
@@ -104,12 +104,12 @@ def analyses_test_update_results(request, pk):
                 # Add errors to messages or pass invalid forms back
                 for field, errors in form.errors.items():
                     for error in errors:
-                        messages.error(request, f"Error for {result.medical_test.name_fr} ({field}): {error}")
+                        messages.error(request, f"{result.medical_test.name_fr} : {error}")
             
         if all_valid:
             for form in forms:
                 form.save()
-            messages.success(request, 'Analyses test results updated successfully!')
+            messages.success(request, "Résultats d'analyses enregistrés.")
             return redirect('analyses:analyses_test_detail', pk=analyses_test.pk)
         else:
             # If not all valid, re-render the form with errors.
@@ -157,7 +157,7 @@ def analyses_test_delete(request, pk):
 
     if request.method == 'POST':
         analyses_test.delete()
-        messages.success(request, 'Analyses test deleted successfully!')
+        messages.success(request, "Demande d'analyses supprimée.")
         # Redirect back to the patient's analyses list for the specific consultation
         return redirect('analyses:patient_analyses_list', consultation_id=consultation_id)
     # If not a POST request, it means someone tried to access the delete URL directly,

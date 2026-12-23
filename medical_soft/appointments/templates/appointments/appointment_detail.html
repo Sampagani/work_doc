@@ -3,7 +3,7 @@
 {% load static %}
 {% block content %}
 <div class="container mt-4">
-    <h2>Appointment Details</h2>
+    <h2>Rendez-vous</h2>
     <div class="card">
         <div class="card-body">
             <div class="d-flex align-items-center mb-3">
@@ -15,26 +15,26 @@
                     {% elif appointment.patient.gender == 'female' %}
                         <img src="{% static 'images/femelle1.jpg' %}" class="rounded-circle me-3" style="width: 60px; height: 60px; object-fit: cover;box-shadow: 2px 2px 3px rgba(117, 115, 115, 0.5);">
                     {% else %}
-                        <img src="https://i.imgur.com/Qtrsrk5.jpg" class="rounded-circle me-3" style="width: 60px; height: 60px; object-fit: cover;box-shadow: 2px 2px 3px rgba(117, 115, 115, 0.5);">
+                        <span class="rounded-circle me-3 avatar-neutral" style="width: 60px; height: 60px; object-fit: cover;box-shadow: 2px 2px 3px rgba(117, 115, 115, 0.5);"><i class="fas fa-user"></i></span>
                     {% endif %}
                 {% endif %}
                 <div>
                     <h5 class="mb-0">{{ appointment.patient.last_name|upper }} {{ appointment.patient.first_name }}</h5>
                     <p class="text-muted mb-0">
-                        {% if appointment.patient.age %}{{ appointment.patient.age }} yrs{% endif %}
+                        {% if appointment.patient.age %}{{ appointment.patient.age }} ans{% endif %}
                         {% if appointment.patient.phone_number %}<span class="ms-2"><i class="fas fa-phone-alt me-1"></i>{{ appointment.patient.phone_number }}</span>{% endif %}
                     </p>
                 </div>
             </div>
-            <p><strong>Date:</strong> {{ appointment.date }}</p>
-            <p><strong>Start Time:</strong> {{ appointment.start_time }}</p>
-            <p><strong>End Time:</strong> {{ appointment.end_time }}</p>
-            <p><strong>Status:</strong> {{ appointment.get_status_display }}</p>
-            <p><strong>Notes:</strong> {{ appointment.notes|default:"N/A" }}</p>
-            <p><strong>Created at:</strong> {{ appointment.created_at }}</p>
-            <p><strong>Updated at:</strong> {{ appointment.updated_at }}</p>
-            <a href="{% url 'appointments:appointment_edit' pk=appointment.pk %}" class="btn btn-warning">Edit</a>
-            <a href="{% url 'appointments:appointment_list' %}" class="btn btn-secondary ms-2">Back to List</a>
+            <p><strong>Date :</strong> {{ appointment.date }}</p>
+            <p><strong>Début :</strong> {{ appointment.start_time }}</p>
+            <p><strong>Fin :</strong> {{ appointment.end_time }}</p>
+            <p><strong>Statut :</strong> {{ appointment.get_status_display }}</p>
+            <p><strong>Notes :</strong> {{ appointment.notes|default:"-" }}</p>
+            <p><strong>Créé le :</strong> {{ appointment.created_at }}</p>
+            <p><strong>Modifié le :</strong> {{ appointment.updated_at }}</p>
+            <a href="{% url 'appointments:appointment_edit' pk=appointment.pk %}" class="btn btn-warning">Modifier</a>
+            <a href="{% url 'appointments:appointment_list' %}" class="btn btn-secondary ms-2">Retour à la liste</a>
         </div>
     </div>
 </div>

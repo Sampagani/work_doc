@@ -73,6 +73,7 @@
 
     <div class="page-wrapper" id="pageWrapper">
         <div class="recto-headers">
+            {% include 'includes/print_header.html' %}
             {% if show_date and date %}<div class="date-info-container"><span class="data-text">{{ date }}</span></div>{% endif %}
             {% if show_patient_name and patient_last_name and patient_first_name %}<div class="patient-name-container"><span class="data-text">{{ patient_last_name|upper }} {{ patient_first_name }}</span></div>{% endif %}
             {% if show_patient_name and patient_age %}<div class="patient-age-container"><span class="data-text">{{ patient_age }} ans</span></div>{% endif %}

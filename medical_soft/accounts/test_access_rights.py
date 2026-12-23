@@ -235,7 +235,7 @@ class AccountListTests(Base):
         self.client.force_login(self.admin)
         self.toggle(secretary, '0')
         self.assertEqual(other.get('/medical/patients/').status_code, 302)  # déconnecté tout de suite
-        self.assertContains(self.client.get(reverse('accounts:profile_list')), 'Disabled')
+        self.assertContains(self.client.get(reverse('accounts:profile_list')), 'Désactivé')
         self.toggle(secretary, '1')
         secretary.refresh_from_db()
         self.assertTrue(secretary.is_active)
@@ -256,7 +256,7 @@ class AccountListTests(Base):
         self.client.force_login(self.admin)
         response = self.client.get(reverse('accounts:profile_list'))
         self.assertContains(response, '04/03/2026 10:05')
-        self.assertContains(response, 'Never')
+        self.assertContains(response, 'Jamais')
 
     def test_django_admin_cannot_delete_a_doctor_with_records(self):
         Prescription.objects.all().delete()

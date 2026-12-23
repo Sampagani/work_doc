@@ -4,7 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from .forms import AllergyForm, AllergyFormSet, EMPTY_ALLERGIES, PatientForm, MedicalHistoryForm, VitalsForm, ExaminationForm, TestOrderForm, MedicalActForm, ScheduleAfterAnalysisForm
 from .models import Allergy, Patient, WaitingList, MedicalHistory, Consultation, MedicalTest, MedicalAct, TestOrder, ConsultationAct, Medicine, ECG, ConsultationFile
-from django.db.models import Q, Max, OuterRef, Subquery, Prefetch
+from django.db.models import Count, Q, Max, OuterRef, Subquery, Prefetch
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
@@ -15,6 +15,7 @@ from django.views.decorators.http import require_POST
 from accounts.models import UserProfile
 from accounts.permissions import NURSE, NURSE_FORBIDDEN_ACTIONS, can_prescribe, is_admin, is_care_staff
 from .allergies import known_allergies, normalize
+from .search import patient_search, same_person
 from .services import delete_patient_permanently, patient_contents
 from .validators import validate_medical_file
 from .vitals import abnormal_vitals
@@ -37,51 +38,48 @@ import random
 @login_required
 def patient_list(request):
     if not is_care_staff(request.user):
-        messages.error(request, "You don't have permission to view this page.")
+        messages.error(request, "Votre rôle ne permet pas d'ouvrir cette page.")
         return redirect('home')
 
-    query = request.GET.get('q')
+    query = request.GET.get('q', '').strip()
     show_archived = request.GET.get('archived') == '1'
-    visible_patients = Patient.objects.filter(archived_at__isnull=not show_archived)
+    now = timezone.now()
+    today = timezone.localdate()
 
     latest_consultation_date = Consultation.objects.filter(
         patient=OuterRef('pk')
     ).order_by('-started_at').values('started_at')[:1]
+    visible_patients = Patient.objects.filter(archived_at__isnull=not show_archived).annotate(
+        last_visit=Subquery(latest_consultation_date))
 
+    # Les filtres et leurs compteurs portent sur tous les patients, pas sur la page affichée.
+    filters = {
+        'recent': ('Vus depuis moins de 30 jours', Q(last_visit__gt=now - timedelta(days=30))),
+        'overdue': ('Non vus depuis 90 jours', Q(last_visit__lte=now - timedelta(days=90))),
+        'waiting': ("Salle d'attente", Q(waiting_list_entry__isnull=False)),
+        'new': ('Jamais vus', Q(last_visit__isnull=True)),
+    }
+    counts = visible_patients.aggregate(
+        all=Count('pk'), **{name: Count('pk', filter=condition) for name, (_, condition) in filters.items()})
+    active_filter = request.GET.get('f') if request.GET.get('f') in filters else 'all'
+
+    patients = visible_patients.select_related('waiting_list_entry')
     if query:
-        patients = visible_patients.filter(
-            Q(first_name__icontains=query) | Q(last_name__icontains=query) | Q(phone_number__icontains=query)
-        ).annotate(
-            last_visit=Subquery(latest_consultation_date)
-        ).order_by('first_name')
+        patients = patients.filter(patient_search(query)).order_by('last_name', 'first_name', 'pk')
     else:
-        patients = visible_patients.annotate(
-            last_visit=Subquery(latest_consultation_date)
-        ).order_by('-id')
+        patients = patients.order_by('-id')
+    if active_filter != 'all':
+        patients = patients.filter(filters[active_filter][1])
 
-    today = timezone.now().date()
-    for patient in patients:
-        if patient.last_visit:
-            patient.days_since_last_visit = (today - patient.last_visit.date()).days
-        else:
-            patient.days_since_last_visit = None
+    def add_days_since_last_visit(patient, last_visit):
+        patient.days_since_last_visit = (
+            (today - timezone.localtime(last_visit).date()).days if last_visit else None)
 
-    waiting_list_patients = Patient.objects.annotate(
-        last_visit=Subquery(latest_consultation_date)
-    ).filter(waiting_list_entry__isnull=False)
-
-    for patient in waiting_list_patients:
-        if patient.last_visit:
-            patient.days_since_last_visit = (today - patient.last_visit.date()).days
-        else:
-            patient.days_since_last_visit = None
-
-    waiting_list_with_patient_data = []
-    for entry in WaitingList.objects.all():
-        patient_with_data = next((p for p in waiting_list_patients if p.pk == entry.patient.pk), None)
-        if patient_with_data:
-            entry.patient = patient_with_data
-        waiting_list_with_patient_data.append(entry)
+    waiting_list = list(WaitingList.objects.select_related('patient').annotate(
+        last_visit=Subquery(Consultation.objects.filter(
+            patient=OuterRef('patient')).order_by('-started_at').values('started_at')[:1])))
+    for entry in waiting_list:
+        add_days_since_last_visit(entry.patient, entry.last_visit)
 
     page = request.GET.get('page', 1)
     paginator = Paginator(patients, 15)
@@ -93,6 +91,8 @@ def patient_list(request):
         page_obj = None
 
     if page_obj:
+        for patient in page_obj:
+            add_days_since_last_visit(patient, patient.last_visit)
         elided_page_range = paginator.get_elided_page_range(number=page_obj.number, on_each_side=2, on_ends=1)
     else:
         elided_page_range = []
@@ -100,7 +100,11 @@ def patient_list(request):
     context = {
         'page_obj': page_obj,
         'query': query,
-        'waiting_list': waiting_list_with_patient_data,
+        'waiting_list': waiting_list,
+        'filter_choices': [('all', 'Tous', counts['all'])] + [
+            (name, label, counts[name]) for name, (label, _) in filters.items()],
+        'counts': counts,
+        'active_filter': active_filter,
         'elided_page_range': elided_page_range,
         'show_archived': show_archived,
     }
@@ -110,7 +114,7 @@ def patient_list(request):
 @login_required
 def patient_add(request):
     if not is_care_staff(request.user):
-        messages.error(request, "You don't have permission to view this page.")
+        messages.error(request, "Votre rôle ne permet pas d'ouvrir cette page.")
         return redirect('home')
     if request.method == 'POST':
         form = PatientForm(request.POST, request.FILES)
@@ -118,24 +122,29 @@ def patient_add(request):
             request.POST if 'allergy-TOTAL_FORMS' in request.POST else EMPTY_ALLERGIES,
             queryset=Allergy.objects.none(), prefix='allergy')
         if form.is_valid() and allergy_formset.is_valid():
+            duplicates = [] if 'confirm_duplicate' in request.POST else same_person(
+                form.cleaned_data['first_name'], form.cleaned_data['last_name'], form.cleaned_data['date_of_birth'])
+            if duplicates:
+                return render(request, 'medical_records/patient_form.html', {
+                    'form': form, 'form_type': 'Add', 'allergy_formset': allergy_formset, 'duplicates': duplicates})
             patient = form.save()
             for allergy in allergy_formset.save(commit=False):
                 allergy.patient = patient
                 allergy.created_by = request.user
                 allergy.save()
-            messages.success(request, f'Patient {patient.first_name} {patient.last_name} added successfully!')
+            messages.success(request, f'Patient {patient.first_name} {patient.last_name} ajouté.')
             
             next_action = request.POST.get('next_action', 'list')
             if next_action == 'consultation' and can_prescribe(request.user):
                 return _open_consultation(request, patient)
             elif next_action == 'waiting':
                 WaitingList.objects.create(patient=patient)
-                messages.info(request, f'{patient.first_name} added to waiting list.')
+                messages.info(request, f"{patient.first_name} {patient.last_name} est en salle d'attente.")
                 return redirect('medical_records:patient_list')
             else:
                 return redirect('medical_records:patient_list')
         else:
-            messages.error(request, 'There were errors in the form. Please correct them.')
+            messages.error(request, 'Corrigez les erreurs ci-dessous.')
     else:
         form = PatientForm()
         allergy_formset = AllergyFormSet(queryset=Allergy.objects.none(), prefix='allergy')
@@ -146,7 +155,7 @@ def patient_add(request):
 @login_required
 def patient_detail(request, pk):
     if not is_care_staff(request.user):
-        messages.error(request, "You don't have permission to view this page.")
+        messages.error(request, "Votre rôle ne permet pas d'ouvrir cette page.")
         return redirect('home')
     patient = get_object_or_404(Patient, pk=pk)
     medical_history = getattr(patient, 'medical_history', None)
@@ -170,7 +179,7 @@ def patient_detail(request, pk):
                     new_medical_history = medical_history_form.save(commit=False)
                     new_medical_history.patient = patient
                     new_medical_history.save()
-                messages.success(request, 'Medical history updated successfully!')
+                messages.success(request, 'Antécédents enregistrés.')
                 return redirect('medical_records:patient_detail', pk=pk)
             else:
                 form = PatientForm(instance=patient)
@@ -190,10 +199,10 @@ def patient_detail(request, pk):
             if all(form.is_valid() for form in forms):
                 for form in forms:
                     form.save()
-                messages.success(request, 'Analyses test results updated successfully!')
+                messages.success(request, "Résultats d'analyses enregistrés.")
                 return redirect('medical_records:patient_detail', pk=pk)
             else:
-                messages.error(request, 'Please correct the errors below.')
+                messages.error(request, 'Corrigez les erreurs ci-dessous.')
                 form = PatientForm(instance=patient)
                 medical_history_form = MedicalHistoryForm(instance=medical_history)
                 return render(request, 'medical_records/patient_form.html',
@@ -205,7 +214,7 @@ def patient_detail(request, pk):
             medical_history_form = MedicalHistoryForm(instance=medical_history)
             if form.is_valid():
                 form.save()
-                messages.success(request, 'Patient updated successfully!')
+                messages.success(request, 'Patient enregistré.')
                 return redirect('medical_records:patient_detail', pk=pk)
             else:
                 return render(request, 'medical_records/patient_form.html',
@@ -222,6 +231,7 @@ def patient_detail(request, pk):
 
     return render(request, 'medical_records/patient_detail.html', {
         'patient': patient,
+        'consultations': patient.patient_consultations.select_related('doctor').order_by('-started_at'),
         'medical_history_form': medical_history_form,
         'form': form,
         'results': results_without_values,
@@ -232,7 +242,7 @@ def patient_detail(request, pk):
 @login_required
 def patient_edit(request, pk):
     if not is_care_staff(request.user):
-        messages.error(request, "You don't have permission to edit patients.")
+        messages.error(request, "Votre rôle ne permet pas de modifier un patient.")
         return redirect('home')
 
     patient = get_object_or_404(Patient, pk=pk)
@@ -240,24 +250,24 @@ def patient_edit(request, pk):
     medical_history_form = MedicalHistoryForm(instance=medical_history)
 
     if request.method == 'POST' and 'medical_history_form_submitted' in request.POST:
-        # Onglet « Medical History » : formulaire distinct de celui du profil.
+        # Onglet « Antécédents » : formulaire distinct de celui du profil.
         medical_history_form = MedicalHistoryForm(request.POST, instance=medical_history)
         form = PatientForm(instance=patient)
         if medical_history_form.is_valid():
             history = medical_history_form.save(commit=False)
             history.patient = patient
             history.save()
-            messages.success(request, 'Medical history updated successfully!')
+            messages.success(request, 'Antécédents enregistrés.')
             return redirect('medical_records:patient_detail', pk=pk)
-        messages.error(request, 'Please correct the errors below.')
+        messages.error(request, 'Corrigez les erreurs ci-dessous.')
     elif request.method == 'POST':
         form = PatientForm(request.POST, request.FILES, instance=patient)
         if form.is_valid():
             form.save()
-            messages.success(request, 'Patient updated successfully!')
+            messages.success(request, 'Patient enregistré.')
             return redirect('medical_records:patient_detail', pk=pk)
         else:
-            messages.error(request, 'Please correct the errors below.')
+            messages.error(request, 'Corrigez les erreurs ci-dessous.')
             return render(request, 'medical_records/patient_form.html', {'form': form, 'form_type': 'Edit', 'patient': patient, 'medical_history_form': medical_history_form})
     else:
         form = PatientForm(instance=patient)
@@ -377,10 +387,10 @@ def add_to_waiting_list(request, pk):
     if _refuse_archived(request, patient):
         return redirect('medical_records:patient_detail', pk=pk)
     if hasattr(patient, 'waiting_list_entry'):
-        messages.warning(request, f"{patient.first_name} {patient.last_name} is already in the waiting list.")
+        messages.warning(request, f"{patient.first_name} {patient.last_name} est déjà en salle d'attente.")
         return redirect('medical_records:patient_list')
     WaitingList.objects.create(patient=patient)
-    messages.success(request, f"{patient.first_name} {patient.last_name} added to the waiting list.", extra_tags='waiting_list_updated')
+    messages.success(request, f"{patient.first_name} {patient.last_name} est en salle d'attente.", extra_tags='waiting_list_updated')
     return redirect('medical_records:patient_list')
 
 
@@ -391,9 +401,9 @@ def remove_from_waiting_list(request, pk):
         waiting_entry = WaitingList.objects.get(patient_id=pk)
         patient_name = f"{waiting_entry.patient.first_name} {waiting_entry.patient.last_name}"
         waiting_entry.delete()
-        messages.success(request, f"{patient_name} removed from the waiting list.", extra_tags='waiting_list_updated')
+        messages.success(request, f"{patient_name} n'est plus en salle d'attente.", extra_tags='waiting_list_updated')
     except WaitingList.DoesNotExist:
-        messages.error(request, "Patient is not in the waiting list.")
+        messages.error(request, "Ce patient n'est pas en salle d'attente.")
     return redirect('medical_records:patient_list')
 
 
@@ -427,7 +437,7 @@ def _open_consultation(request, patient):
 
     consultation = Consultation.objects.create(patient=patient, doctor=request.user, status='in_progress')
 
-    messages.success(request, f"Consultation started for {patient.first_name} {patient.last_name}.", extra_tags='consultation_started')
+    messages.success(request, f"Consultation commencée pour {patient.first_name} {patient.last_name}.", extra_tags='consultation_started')
 
     try:
         waiting_entry = WaitingList.objects.get(patient=patient)
@@ -441,11 +451,11 @@ def _open_consultation(request, patient):
 @login_required
 def medical_history_add(request, patient_pk):
     if not is_care_staff(request.user):
-        messages.error(request, "You don't have permission to view this page.")
+        messages.error(request, "Votre rôle ne permet pas d'ouvrir cette page.")
         return redirect('home')
     patient = get_object_or_404(Patient, pk=patient_pk)
     if hasattr(patient, 'medical_history'):
-        messages.error(request, "Medical history already exists for this patient. Please edit instead.")
+        messages.error(request, "Ce patient a déjà des antécédents : modifiez-les.")
         return redirect('medical_records:patient_detail', pk=patient_pk)
     if request.method == 'POST':
         form = MedicalHistoryForm(request.POST)
@@ -453,7 +463,7 @@ def medical_history_add(request, patient_pk):
             medical_history = form.save(commit=False)
             medical_history.patient = patient
             medical_history.save()
-            messages.success(request, 'Medical history added successfully!')
+            messages.success(request, 'Antécédents enregistrés.')
             return redirect('medical_records:patient_detail', pk=patient_pk)
     else:
         form = MedicalHistoryForm()
@@ -464,7 +474,7 @@ def medical_history_add(request, patient_pk):
 @login_required
 def medical_history_detail(request, patient_pk):
     if not is_care_staff(request.user):
-        messages.error(request, "You don't have permission to view this page.")
+        messages.error(request, "Votre rôle ne permet pas d'ouvrir cette page.")
         return redirect('home')
     patient = get_object_or_404(Patient, pk=patient_pk)
     medical_history = get_object_or_404(MedicalHistory, patient=patient)
@@ -475,7 +485,7 @@ def medical_history_detail(request, patient_pk):
 @login_required
 def medical_history_edit(request, patient_pk):
     if not is_care_staff(request.user):
-        messages.error(request, "You don't have permission to view this page.")
+        messages.error(request, "Votre rôle ne permet pas d'ouvrir cette page.")
         return redirect('home')
     patient = get_object_or_404(Patient, pk=patient_pk)
     medical_history = get_object_or_404(MedicalHistory, patient=patient)
@@ -483,7 +493,7 @@ def medical_history_edit(request, patient_pk):
         form = MedicalHistoryForm(request.POST, instance=medical_history)
         if form.is_valid():
             form.save()
-            messages.success(request, 'Medical history updated successfully!')
+            messages.success(request, 'Antécédents enregistrés.')
             return redirect('medical_records:medical_history_edit', patient_pk=patient_pk)
     else:
         form = MedicalHistoryForm(instance=medical_history)
@@ -547,16 +557,16 @@ class ConsultationView(LoginRequiredMixin, View):
                 bmi = round(weight_kg / (height_m ** 2), 2)
 
                 if bmi < 18.5:
-                    bmi_category = "Underweight"
+                    bmi_category = "Insuffisance pondérale"
                     bmi_color_class = "bg-primary"
                 elif 18.5 <= bmi < 25:
-                    bmi_category = "Normal weight"
+                    bmi_category = "Poids normal"
                     bmi_color_class = "bg-success"
                 elif 25 <= bmi < 30:
-                    bmi_category = "Overweight"
+                    bmi_category = "Surpoids"
                     bmi_color_class = "bg-warning"
                 else:
-                    bmi_category = "Obese"
+                    bmi_category = "Obésité"
                     bmi_color_class = "bg-danger"
 
         except (TypeError, ValueError):
@@ -566,7 +576,7 @@ class ConsultationView(LoginRequiredMixin, View):
 
         except ZeroDivisionError:
             bmi = None
-            bmi_category = "Invalid Height"
+            bmi_category = "Taille invalide"
             bmi_color_class = "bg-secondary"
 
         context = {
@@ -601,7 +611,7 @@ class ConsultationView(LoginRequiredMixin, View):
             form = VitalsForm(request.POST, instance=consultation)
             if form.is_valid():
                 form.save()
-                messages.success(request, 'Vitals saved successfully!', extra_tags='vitals_saved')
+                messages.success(request, 'Constantes enregistrées.', extra_tags='vitals_saved')
                 return redirect('medical_records:consultation_page', consultation_id=consultation_id)
             else:
                 messages.error(request, "Constantes non enregistrées : corrigez les valeurs signalées.")
@@ -611,10 +621,10 @@ class ConsultationView(LoginRequiredMixin, View):
             form = ExaminationForm(request.POST, instance=consultation)
             if form.is_valid():
                 form.save()
-                messages.success(request, 'Examination details saved successfully!', extra_tags='examination_saved')
+                messages.success(request, 'Examen enregistré.', extra_tags='examination_saved')
                 return redirect('medical_records:consultation_page', consultation_id=consultation_id)
             else:
-                messages.error(request, 'Error saving examination details. Please check the form.')
+                messages.error(request, 'Examen non enregistré : vérifiez le formulaire.')
                 return self.get(request, consultation_id)
 
         elif action == 'order_test':
@@ -623,10 +633,10 @@ class ConsultationView(LoginRequiredMixin, View):
                 test_order = form.save(commit=False)
                 test_order.consultation = consultation
                 test_order.save()
-                messages.success(request, f'Test "{test_order.test.name}" ordered successfully!', extra_tags='test_ordered')
+                messages.success(request, f'Examen « {test_order.test.name} » demandé.', extra_tags='test_ordered')
                 return redirect('medical_records:consultation_page', consultation_id=consultation_id)
             else:
-                messages.error(request, 'Error ordering test. Please check the form.')
+                messages.error(request, 'Examen non demandé : vérifiez le formulaire.')
                 return self.get(request, consultation_id)
 
         elif action == 'add_act':
@@ -636,10 +646,10 @@ class ConsultationView(LoginRequiredMixin, View):
                 consultation_act.consultation = consultation
                 consultation_act.price = consultation_act.medical_act.price
                 consultation_act.save()
-                messages.success(request, f'Medical act "{consultation_act.medical_act.name}" added successfully!', extra_tags='act_added')
+                messages.success(request, f'Acte « {consultation_act.medical_act.name} » ajouté.', extra_tags='act_added')
                 return redirect('medical_records:consultation_page', consultation_id=consultation_id)
             else:
-                messages.error(request, 'Error adding medical act. Please check the form.')
+                messages.error(request, 'Acte non ajouté : vérifiez le formulaire.')
                 return self.get(request, consultation_id)
 
         elif action == 'save_ecg':
@@ -662,7 +672,7 @@ class ConsultationView(LoginRequiredMixin, View):
                 ecg.save()
             else:
                 ECG.objects.create(consultation=consultation, notes=notes, ecg_pdf=ecg_pdf)
-            messages.success(request, 'ECG saved successfully!', extra_tags='ecg_saved')
+            messages.success(request, 'ECG enregistré.', extra_tags='ecg_saved')
             return redirect('medical_records:consultation_page', consultation_id=consultation_id)
 
         elif action == 'upload_files':
@@ -682,7 +692,7 @@ class ConsultationView(LoginRequiredMixin, View):
                 ConsultationFile.objects.create(consultation=consultation, file=file, description=description)
                 saved += 1
             if saved:
-                messages.success(request, f'{saved} file(s) uploaded successfully!', extra_tags='files_uploaded')
+                messages.success(request, f'{saved} fichier(s) envoyé(s).', extra_tags='files_uploaded')
             return redirect('medical_records:consultation_page', consultation_id=consultation_id)
 
         elif action == 'end_consultation':
@@ -692,7 +702,7 @@ class ConsultationView(LoginRequiredMixin, View):
                 messages.error(request, str(error))
                 return redirect('medical_records:consultation_page', consultation_id=consultation_id)
             if created:
-                messages.success(request, f"Consultation ended. Invoice #{invoice.id} created for {invoice.total_amount} DA.", extra_tags='consultation_ended')
+                messages.success(request, f"Consultation terminée. Facture n° {invoice.id} créée : {invoice.total_amount} DA.", extra_tags='consultation_ended')
             else:
                 messages.info(request, f"Cette consultation était déjà terminée (facture n° {invoice.id}).")
             return redirect('medical_records:patient_list')
@@ -724,14 +734,14 @@ class ConsultationView(LoginRequiredMixin, View):
                             date=appointment_date,
                             start_time=start_time,
                             end_time=end_time,
-                            notes=f"Follow-up appointment after analyses (scheduled {schedule_after})"
+                            notes=f"Rendez-vous de suivi après analyses"
                         )
 
-                        messages.success(request, f"Follow-up appointment scheduled for {appointment_date.strftime('%d/%m/%Y')} at {start_time:%H:%M}.", extra_tags='appointment_scheduled')
+                        messages.success(request, f"Prochain rendez-vous le {appointment_date.strftime('%d/%m/%Y')} à {start_time:%H:%M}.", extra_tags='appointment_scheduled')
                 else:
-                    messages.warning(request, "Please select a scheduling option.")
+                    messages.warning(request, "Choisissez un délai.")
             else:
-                messages.error(request, "Invalid scheduling form.")
+                messages.error(request, "Choix invalide.")
             return redirect('medical_records:consultation_page', consultation_id=consultation_id)
 
         return self.get(request, consultation_id)
@@ -810,7 +820,7 @@ def consultation_history(request, consultation_id):
 @login_required
 def consultation_delete(request, pk):
     if not can_prescribe(request.user):
-        messages.error(request, "You don't have permission to perform this action.")
+        messages.error(request, "Votre rôle ne permet pas cette action.")
         return redirect('home')
 
     consultation_to_delete = get_object_or_404(Consultation, pk=pk)
@@ -819,32 +829,32 @@ def consultation_delete(request, pk):
 
     active_consultation = Consultation.objects.filter(patient=patient, status='in_progress').first()
     if active_consultation and consultation_to_delete.id == active_consultation.id:
-         messages.error(request, "Cannot delete the currently active consultation from the history view.")
+         messages.error(request, "Impossible de supprimer la consultation en cours.")
          return redirect('medical_records:consultation_history', consultation_id=active_consultation.id)
 
     if request.method == 'POST':
         try:
             consultation_date = consultation_to_delete.started_at.strftime("%Y-%m-%d %H:%M")
             consultation_to_delete.delete()
-            messages.success(request, f"Consultation from {consultation_date} and all related data deleted successfully!")
+            messages.success(request, f"Consultation du {consultation_date} supprimée, avec toutes ses données.")
 
             if current_consultation_id:
                  if Consultation.objects.filter(id=current_consultation_id).exists():
                      return redirect('medical_records:consultation_history', consultation_id=current_consultation_id)
                  else:
-                     messages.warning(request, "Original consultation context not found, redirecting to patient list.")
+                     messages.warning(request, "Consultation d'origine introuvable.")
                      return redirect('medical_records:patient_list')
             else:
                  return redirect('medical_records:patient_list')
 
         except Exception as e:
-            messages.error(request, f"An error occurred while deleting the consultation: {e}")
+            messages.error(request, f"La consultation n'a pas pu être supprimée : {e}")
             if current_consultation_id and Consultation.objects.filter(id=current_consultation_id).exists():
                 return redirect('medical_records:consultation_history', consultation_id=current_consultation_id)
             else:
                 return redirect('medical_records:patient_list')
 
-    messages.warning(request, "Invalid request method for deletion.")
+    messages.warning(request, "Action refusée.")
     if current_consultation_id and Consultation.objects.filter(id=current_consultation_id).exists():
         return redirect('medical_records:consultation_history', consultation_id=current_consultation_id)
     else:
@@ -854,7 +864,7 @@ def consultation_delete(request, pk):
 @login_required
 def save_medical_history(request, pk):
     if not is_care_staff(request.user):
-        return JsonResponse({'success': False, 'message': 'You do not have permission to perform this action.'},
+        return JsonResponse({'success': False, 'message': 'Votre rôle ne permet pas cette action.'},
                             status=403)
 
     patient = get_object_or_404(Patient, pk=pk)
@@ -869,12 +879,12 @@ def save_medical_history(request, pk):
                 new_medical_history = form.save(commit=False)
                 new_medical_history.patient = patient
                 new_medical_history.save()
-            return JsonResponse({'success': True, 'message': 'Medical history updated successfully!'})
+            return JsonResponse({'success': True, 'message': 'Antécédents enregistrés.'})
         else:
-            return JsonResponse({'success': False, 'message': 'Invalid form data.', 'errors': form.errors},
+            return JsonResponse({'success': False, 'message': 'Données invalides.', 'errors': form.errors},
                                 status=400)
     else:
-        return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
+        return JsonResponse({'success': False, 'message': 'Action refusée.'}, status=405)
 
 
 @login_required

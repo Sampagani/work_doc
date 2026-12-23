@@ -2,8 +2,10 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views import generic
 from django.urls import reverse_lazy
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from .forms import MedicineForm, MedicalTestForm, MedicalActForm  # Import MedicalActForm
+from .forms import ClinicSettingsForm, MedicineForm, MedicalTestForm, MedicalActForm
+from .models import ClinicSettings
 from medical_records.models import Medicine, MedicalAct  # Import MedicalAct
 from analyses.models import MedicalTest
 from django.contrib import messages
@@ -45,7 +47,7 @@ class MedicineCreateView(LoginRequiredMixin, generic.CreateView):
     success_url = reverse_lazy('dashboard:medicine_list')
 
     def form_valid(self, form):
-        messages.success(self.request, 'Medicine created successfully!')
+        messages.success(self.request, 'Médicament ajouté.')
         return super().form_valid(form)
 
 
@@ -56,7 +58,7 @@ class MedicineUpdateView(LoginRequiredMixin, generic.UpdateView):
     success_url = reverse_lazy('dashboard:medicine_list')
 
     def form_valid(self, form):
-        messages.success(self.request, 'Medicine updated successfully!')
+        messages.success(self.request, 'Médicament modifié.')
         return super().form_valid(form)
 
 
@@ -65,7 +67,7 @@ class MedicineDeleteView(LoginRequiredMixin, ProtectedDeleteMixin, generic.Delet
     template_name = 'dashboard/medicine_confirm_delete.html'
     success_url = reverse_lazy('dashboard:medicine_list')
 
-    deleted_message = 'Medicine deleted successfully!'
+    deleted_message = 'Médicament supprimé.'
 
 
 # --- NEW MedicalTest Views ---
@@ -93,16 +95,32 @@ class MedicalTestCreateView(LoginRequiredMixin, generic.CreateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['form_title'] = 'Add New Medical Test'  # Title for the template
+        context['form_title'] = 'Ajouter une analyse'  # Title for the template
         return context
 
     def form_valid(self, form):
-        messages.success(self.request, 'Medical Test created successfully!')
+        messages.success(self.request, 'Analyse ajoutée.')
         return super().form_valid(form)
 
     def form_invalid(self, form):
-        messages.error(self.request, 'Please correct the errors below.')
+        messages.error(self.request, 'Corrigez les erreurs ci-dessous.')
         return super().form_invalid(form)
+
+
+class MedicalTestUpdateView(LoginRequiredMixin, generic.UpdateView):
+    model = MedicalTest
+    form_class = MedicalTestForm
+    template_name = 'dashboard/medicaltest_form.html'
+    success_url = reverse_lazy('dashboard:medicaltest_list')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['form_title'] = 'Modifier une analyse'
+        return context
+
+    def form_valid(self, form):
+        messages.success(self.request, 'Analyse modifiée.')
+        return super().form_valid(form)
 
 
 class MedicalTestDeleteView(LoginRequiredMixin, ProtectedDeleteMixin, generic.DeleteView):
@@ -110,7 +128,7 @@ class MedicalTestDeleteView(LoginRequiredMixin, ProtectedDeleteMixin, generic.De
     template_name = 'dashboard/medicaltest_confirm_delete.html'
     success_url = reverse_lazy('dashboard:medicaltest_list')
 
-    deleted_message = 'Medical Test deleted successfully!'
+    deleted_message = 'Analyse supprimée.'
 
 
 # --- MedicalAct Views ---
@@ -128,7 +146,7 @@ class MedicalActCreateView(LoginRequiredMixin, generic.CreateView):
     success_url = reverse_lazy('dashboard:medicalact_list')
 
     def form_valid(self, form):
-        messages.success(self.request, 'Medical Act created successfully!')
+        messages.success(self.request, 'Acte médical ajouté.')
         return super().form_valid(form)
 
 class MedicalActUpdateView(LoginRequiredMixin, generic.UpdateView):
@@ -138,7 +156,7 @@ class MedicalActUpdateView(LoginRequiredMixin, generic.UpdateView):
     success_url = reverse_lazy('dashboard:medicalact_list')
 
     def form_valid(self, form):
-        messages.success(self.request, 'Medical Act updated successfully!')
+        messages.success(self.request, 'Acte médical modifié.')
         return super().form_valid(form)
 
 class MedicalActDeleteView(LoginRequiredMixin, ProtectedDeleteMixin, generic.DeleteView):
@@ -146,4 +164,15 @@ class MedicalActDeleteView(LoginRequiredMixin, ProtectedDeleteMixin, generic.Del
     template_name = 'dashboard/medicalact_confirm_delete.html'
     success_url = reverse_lazy('dashboard:medicalact_list')
 
-    deleted_message = 'Medical Act deleted successfully!'
+    deleted_message = 'Acte médical supprimé.'
+
+
+@login_required
+def clinic_settings(request):
+    """Réglages du cabinet, réservés à l'administrateur (voir accounts/permissions.py)."""
+    form = ClinicSettingsForm(request.POST or None, request.FILES or None, instance=ClinicSettings.load())
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Réglages enregistrés.')
+        return redirect('dashboard:clinic_settings')
+    return render(request, 'dashboard/clinic_settings.html', {'form': form})

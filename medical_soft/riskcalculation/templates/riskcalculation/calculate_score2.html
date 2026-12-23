@@ -1,26 +1,25 @@
 {% extends 'base.html' %}
 {% load django_bootstrap5 %}
 
-{% block title %}SCORE2 Risk - {{ consultation.patient.first_name }} {{ consultation.patient.last_name }}{% endblock %}
+{% block title %}SCORE2 - {{ consultation.patient.first_name }} {{ consultation.patient.last_name }}{% endblock %}
 
 {% block content %}
 <div class="container-fluid pt-3"> {# Main content wrapper for this page #}
-    <h2 class="mb-3">SCORE2 Risk Calculation for {{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }}</h2>
+    <h2 class="mb-3">Risque SCORE2 de {{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }}</h2>
 
     {% if age_patient is not None %} {# Check if age_patient is defined #}
         {% if age_patient < 40 or age_patient > 69 %}
             <div class="alert alert-warning" role="alert">
                 <i class="fas fa-exclamation-triangle me-2"></i>
-                Patient age ({{ age_patient }}) is outside the standard SCORE2 range (40-69 years). 
-                Consider using SCORE2-OP if the patient is 70-89 years old. This calculation might not be appropriate.
+                L'âge du patient ({{ age_patient }}) sort des limites de SCORE2 (40 à 69 ans). Ce calcul n'est pas adapté. SCORE2-OP concerne les patients de 70 à 89 ans.
             </div>
             <a href="{% url 'medical_records:consultation_page' consultation.id %}" class="btn btn-secondary mt-2">
-                <i class="fas fa-arrow-left me-1"></i> Back to Consultation
+                <i class="fas fa-arrow-left me-1"></i> Retour à la consultation
             </a>
         {% else %}
             <div class="card shadow-sm">
                 <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0"><i class="fas fa-calculator me-2"></i>Enter Calculation Data</h5>
+                    <h5 class="mb-0"><i class="fas fa-calculator me-2"></i>Données du calcul</h5>
                 </div>
                 <div class="card-body">
                     <form method="post" novalidate>
@@ -28,10 +27,10 @@
                         {% bootstrap_form form layout='vertical' %}
                          <div class="mt-3">
                             <button type="submit" class="btn btn-primary">
-                                <i class="fas fa-calculator me-1"></i> Calculate SCORE2 Risk
+                                <i class="fas fa-calculator me-1"></i> Calculer SCORE2
                             </button>
                             <a href="{% url 'medical_records:consultation_page' consultation.id %}" class="btn btn-secondary ms-2">
-                                <i class="fas fa-arrow-left me-1"></i> Back to Consultation
+                                <i class="fas fa-arrow-left me-1"></i> Retour à la consultation
                             </a>
                         </div>
                     </form>
@@ -42,7 +41,7 @@
                             {% for message in messages %}
                                 <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
                                     {{ message }}
-                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
                                 </div>
                             {% endfor %}
                         </div>
@@ -51,14 +50,14 @@
                     {# Result Display Section for SCORE2 #}
                     {% if score2_risk is not none %}
                     <div class="card mt-4 shadow-sm">
-                        <div class="card-header {{ score2_color_class|default:'bg-light text-dark' }} {% if score2_level == 'Very High' or score2_level == 'High' %}text-white{% endif %}">
-                            <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>SCORE2 Result</h5>
+                        <div class="card-header {{ score2_color_class|default:'bg-light text-dark' }} {% if score2_level == 'Très élevé' or score2_level == 'Élevé' %}text-white{% endif %}">
+                            <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Résultat SCORE2</h5>
                         </div>
                         <div class="card-body">
-                            <p class="fs-4"><strong>10-Year CVD Risk:</strong> <span class="{{ score2_color_class|default:'bg-light text-dark' }} p-1 rounded">{{ score2_risk }}%</span></p>
-                            <p class="fs-4"><strong>Risk Level:</strong> <span class="{{ score2_color_class|default:'bg-light text-dark' }} p-1 rounded">{{ score2_level|default:"N/A" }}</span></p>
+                            <p class="fs-4"><strong>Risque cardiovasculaire à 10 ans :</strong> <span class="{{ score2_color_class|default:'bg-light text-dark' }} p-1 rounded">{{ score2_risk }}%</span></p>
+                            <p class="fs-4"><strong>Niveau de risque :</strong> <span class="{{ score2_color_class|default:'bg-light text-dark' }} p-1 rounded">{{ score2_level|default:"-" }}</span></p>
                             {% if score2_considerations %}
-                                <h5 class="mt-3">Considerations:</h5>
+                                <h5 class="mt-3">À considérer :</h5>
                                 <ul class="list-group list-group-flush">
                                     {% for consideration in score2_considerations %}
                                         <li class="list-group-item">{{ consideration }}</li>
@@ -73,13 +72,13 @@
         {% endif %}
     {% else %} {# age_patient is None #}
         <div class="alert alert-danger" role="alert">
-            <i class="fas fa-exclamation-triangle me-2"></i> Patient age is undefined. Please ensure the patient's date of birth is recorded in their profile.
+            <i class="fas fa-exclamation-triangle me-2"></i> Âge inconnu. Enregistrez la date de naissance du patient.
         </div>
         <a href="{% url 'medical_records:patient_detail' pk=consultation.patient.pk %}" class="btn btn-warning mt-2 me-2">
-            <i class="fas fa-user-edit me-1"></i> Edit Patient Profile
+            <i class="fas fa-user-edit me-1"></i> Modifier le patient
         </a>
         <a href="{% url 'medical_records:consultation_page' consultation.id %}" class="btn btn-secondary mt-2">
-            <i class="fas fa-arrow-left me-1"></i> Back to Consultation
+            <i class="fas fa-arrow-left me-1"></i> Retour à la consultation
         </a>
     {% endif %}
 </div>

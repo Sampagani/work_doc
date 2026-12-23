@@ -1,0 +1,42 @@
+<form class="global-search d-flex my-2 my-lg-0" role="search" action="{% url 'medical_records:patient_list' %}" id="global-search">
+    <input type="search" name="q" class="form-control form-control-sm" placeholder="Chercher un patient…" aria-label="Chercher un patient" autocomplete="off">
+    <div class="global-search-results list-group shadow" id="global-search-results"></div>
+</form>
+<script>
+(function () {
+    const form = document.getElementById('global-search');
+    const input = form.elements.q, results = document.getElementById('global-search-results');
+    let timer = null, latest = 0;
+    function row(tag, text, detail) {
+        const item = document.createElement(tag);
+        item.className = 'list-group-item list-group-item-action py-2';
+        item.textContent = text;
+        if (detail) {
+            const small = document.createElement('small');
+            small.className = 'd-block text-muted';
+            small.textContent = detail;
+            item.appendChild(small);
+        }
+        results.appendChild(item);
+        return item;
+    }
+    input.addEventListener('input', function () {
+        clearTimeout(timer);
+        const query = input.value.trim(), request = ++latest;
+        if (query.length < 2) { results.replaceChildren(); return; }
+        timer = setTimeout(function () {
+            fetch("{% url 'appointments:search_patients' %}?q=" + encodeURIComponent(query))
+                .then(response => response.json())
+                .then(function (patients) {
+                    if (request !== latest) return; // une réponse en retard ne remplace pas la bonne
+                    results.replaceChildren();
+                    patients.slice(0, 8).forEach(patient => { row('a', patient.name, patient.detail).href = patient.url; });
+                    if (!patients.length) row('div', 'Aucun patient trouvé.');
+                })
+                .catch(() => results.replaceChildren());
+        }, 250);
+    });
+    document.addEventListener('click', event => { if (!form.contains(event.target)) results.replaceChildren(); });
+    form.addEventListener('keydown', event => { if (event.key === 'Escape') results.replaceChildren(); });
+})();
+</script>

@@ -1,17 +1,17 @@
 {% extends 'base.html' %}
 {% block content %}
 <div class="container mt-4">
-    <h2>Invoices of {{ patient.last_name|upper }} {{ patient.first_name }}</h2>
+    <h2>Factures de {{ patient.last_name|upper }} {{ patient.first_name }}</h2>
     <table class="table table-bordered table-striped table-hover align-middle">
         <thead class="text-white" style="background-color: #0cc78f;">
             <tr>
-                <th>Invoice ID</th>
+                <th>Facture n°</th>
                 <th>Date</th>
                 <th>Total</th>
-                <th>Paid</th>
-                <th>Discount</th>
-                <th>Unpaid</th>
-                <th>Status</th>
+                <th>Payé</th>
+                <th>Remise</th>
+                <th>Reste dû</th>
+                <th>Statut</th>
                 <th>Actions</th>
             </tr>
         </thead>
@@ -25,26 +25,26 @@
                 <td>{{ invoice.discount_amount }}</td>
                 <td>{% if invoice.status == 'cancelled' %}-{% else %}{{ invoice.unpaid_amount }}{% endif %}</td>
                 <td>{{ invoice.get_status_display }}</td>
-                <td><a href="{% url 'billing:invoice_detail' pk=invoice.id %}" class="btn btn-sm btn-primary">View Details</a></td>
+                <td><a href="{% url 'billing:invoice_detail' pk=invoice.id %}" class="btn btn-sm btn-primary">Voir</a></td>
             </tr>
         {% empty %}
-            <tr><td colspan="8">No invoices for this patient.</td></tr>
+            <tr><td colspan="8">Aucune facture pour ce patient.</td></tr>
         {% endfor %}
         </tbody>
     </table>
     {% if page_obj.has_other_pages %}
-        <nav aria-label="Page navigation">
+        <nav aria-label="Pages">
             <ul class="pagination">
                 {% if page_obj.has_previous %}
-                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Précédent</a></li>
                 {% endif %}
                 <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
                 {% if page_obj.has_next %}
-                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Suivant</a></li>
                 {% endif %}
             </ul>
         </nav>
     {% endif %}
-    {% if is_care_staff or is_clinic_admin %}<a href="{% url 'medical_records:patient_detail' patient.pk %}" class="btn btn-secondary">Back to Patient</a>{% endif %}
+    {% if is_care_staff or is_clinic_admin %}<a href="{% url 'medical_records:patient_detail' patient.pk %}" class="btn btn-secondary">Retour au patient</a>{% endif %}
 </div>
 {% endblock %}

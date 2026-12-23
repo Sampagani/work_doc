@@ -4,19 +4,19 @@
 
 {% block content %}
 <div class="container mt-4">
-    <h2>{% if form_type == 'Add' %}Schedule New Appointment{% else %}Edit Appointment{% endif %}</h2>
+    <h2>{% if form_type == 'Add' %}Nouveau rendez-vous{% else %}Modifier le rendez-vous{% endif %}</h2>
 
     {% if selected_patient and form_type == 'Add' %}
         {# Patient is pre-selected via URL parameter for a new appointment #}
         <div class="alert alert-info" role="alert">
-            Scheduling appointment for: <strong>{{ selected_patient.last_name|upper  }} {{ selected_patient.first_name }}</strong>
+            Rendez-vous pour : <strong>{{ selected_patient.last_name|upper  }} {{ selected_patient.first_name }}</strong>
         </div>
         {# The patient field in the form should now be a HiddenInput due to form.__init__ logic #}
         {# So, the patient search section is not needed. #}
     {% elif not selected_patient %}
         {# Patient needs to be selected - Show search (only if not editing an existing appt with a patient) #}
         <div class="mb-3" id="patient-search-section">
-            <label for="patient-search" class="form-label">Search Patient:</label>
+            <label for="patient-search" class="form-label">Chercher un patient :</label>
             <input type="text" id="patient-search" name="patient_search" class="form-control" value="{{ patient_search_query|default:'' }}">
             <div id="patient-search-results" class="position-relative"> {# Added position-relative for dropdown #}
                 {# Search results will be populated by JS #}
@@ -30,8 +30,8 @@
         {# The form's __init__ handles whether 'patient' field is hidden or a select #}
         {% bootstrap_form form %}
 
-        <button type="submit" class="btn btn-primary mt-3">{% if form_type == 'Add' %}Schedule Appointment{% else %}Save Changes{% endif %}</button>
-        <a href="{% url 'appointments:appointment_list' %}" class="btn btn-secondary ms-2 mt-3">Cancel</a>
+        <button type="submit" class="btn btn-primary mt-3">{% if form_type == 'Add' %}Enregistrer le rendez-vous{% else %}Enregistrer{% endif %}</button>
+        <a href="{% url 'appointments:appointment_list' %}" class="btn btn-secondary ms-2 mt-3">Annuler</a>
     </form>
 </div>
 
@@ -54,8 +54,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     tempDate.setSeconds(0);
                     tempDate.setMilliseconds(0);
                     
-                    // Add 20 minutes
-                    tempDate.setMinutes(tempDate.getMinutes() + 20);
+                    tempDate.setMinutes(tempDate.getMinutes() + {{ clinic.appointment_minutes }});
                     
                     const endHours = String(tempDate.getHours()).padStart(2, '0');
                     const endMinutes = String(tempDate.getMinutes()).padStart(2, '0');
@@ -71,7 +70,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 
         // Optional: Trigger calculation if start_time already has a value on page load (e.g. form validation error)
-        if(startTimeField.value) {
+        if(startTimeField.value && !endTimeField.value) {
             startTimeField.dispatchEvent(new Event('input'));
         }
     }
@@ -108,7 +107,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             item.style.cursor = 'pointer'; // Explicitly set cursor
                             item.dataset.patientId = patient.id;
                             item.dataset.patientName = patient.name;
-                            item.textContent = patient.name;
+                            item.textContent = `${patient.name}, ${patient.detail}`;
                             li.appendChild(item);
                             ul.appendChild(li);
                         });

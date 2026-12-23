@@ -8,6 +8,7 @@ Le détail technique (champs, relations, règles) est dans [REFERENCE_MEDICAL_SO
 
 - **Base solide :** le parcours complet existe déjà, de l'accueil du patient à la facture.
 - **Fait, la sécurité du patient (lot 1) :** allergies en rouge sur chaque page du patient, ordonnance bloquée en cas d'allergie, prescription réservée au médecin, journal d'accès.
+- **Fait, le quotidien (lot 2) :** accueil du jour selon le rôle, interface en français, recherche partout, réglages du cabinet, écrans pour téléphone.
 - **Premier écart restant, les données en texte libre :** une analyse saisie « 1,2 » ne peut ni déclencher une alerte ni tracer une courbe.
 - **Second écart restant, la gestion :** pas d'agenda par médecin, pas de paiements séparés, pas de reçu.
 
@@ -16,7 +17,7 @@ Le détail technique (champs, relations, règles) est dans [REFERENCE_MEDICAL_SO
 | Lot | Contenu | Évolutions | Pourquoi dans cet ordre |
 |:-:|---|:-:|---|
 | **1** ✅ | Sécurité du patient et droits d'accès (**programmé**) | 23 | Évite un accident ou une fuite |
-| **2** | Accueil utile, français partout, défauts visibles | 19 | Gain immédiat chaque jour |
+| **2** ✅ | Accueil utile, français partout, défauts visibles (**programmé**) | 19 | Gain immédiat chaque jour |
 | **3** | Dossier et consultation structurés | 20 | Consultation plus rapide et plus complète |
 | **4** | Analyses, alertes et scores | 21 | S'appuie sur les données du lot 3 |
 | **5** | Agenda, caisse et gestion du cabinet | 31 | Organisation et revenus fiables |
@@ -33,15 +34,16 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 
 **Aujourd'hui**
 
-- Page de présentation avec des boutons vers les patients et les rendez-vous.
-- Aucune information sur la journée.
+- Rendez-vous du jour, salle d'attente, consultations en cours, résultats d'analyses des 7 derniers jours, impayés.
+- Blocs affichés selon le rôle ; le comptable ne voit que les impayés.
+- Un résultat n'a pas encore de statut « lu » : c'est prévu au lot 4.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 2 | Vrai tableau de bord : rendez-vous du jour, salle d'attente, consultation en cours, impayés, résultats à lire |
-| 2 | Contenu adapté au rôle : médecin, secrétaire, administrateur |
+| 2 ✅ | Vrai tableau de bord : rendez-vous du jour, salle d'attente, consultation en cours, impayés, résultats à lire |
+| 2 ✅ | Contenu adapté au rôle : médecin, secrétaire, administrateur |
 | 5 | Recette du jour et du mois, nombre de consultations, comparaison avec le mois précédent |
 
 ### Page 2. Connexion
@@ -121,9 +123,8 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 
 **Aujourd'hui**
 
-- Recherche par nom ou téléphone, 15 patients par page.
-- Indicateurs : total, attente, vus, en retard.
-- Filtres, mais seulement sur la page affichée.
+- Recherche par nom, téléphone, date de naissance ou numéro de dossier (`n°12`), 15 patients par page.
+- Filtres et compteurs sur tous les patients : vus depuis 30 jours, non vus depuis 90 jours, en attente, nouveaux.
 - Démarrer une consultation, mettre en attente, prendre rendez-vous.
 - Liste d'attente.
 
@@ -131,9 +132,9 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 
 | Lot | Fonction |
 |:-:|---|
-| 2 | Filtres et compteurs calculés sur **tous** les patients |
-| 2 | Recherche par date de naissance et numéro de dossier |
-| 2 | Alerte si le patient existe déjà (même nom et même date de naissance) |
+| 2 ✅ | Filtres et compteurs calculés sur **tous** les patients |
+| 2 ✅ | Recherche par date de naissance et numéro de dossier |
+| 2 ✅ | Alerte si le patient existe déjà (même nom et même date de naissance) |
 | 5 | File d'attente avec heure d'arrivée, temps d'attente, priorité et urgence |
 | 5 | Export Excel, limité aux personnes autorisées |
 
@@ -147,13 +148,15 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 - Photo par fichier ou webcam.
 - Allergies saisies dès la création du dossier.
 - Onglet des antécédents en modification.
+- Alerte avant d'enregistrer un patient qui existe déjà.
+- Enregistrer, puis consulter ou mettre en attente.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
 | 1 ✅ | Allergies en liste structurée : substance, réaction, gravité |
-| 2 | Boutons « Enregistrer et consulter » et « Enregistrer et mettre en attente » (le serveur sait déjà le faire) |
+| 2 ✅ | Boutons « Enregistrer et consulter » et « Enregistrer et mettre en attente » |
 | 3 | Groupe sanguin, profession, tabac, contact d'urgence, médecin traitant |
 | 5 | Assurance : organisme, numéro, taux de prise en charge |
 | 6 | Consentement du patient, daté et conservé |
@@ -165,9 +168,8 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 **Aujourd'hui**
 
 - Bandeau des allergies et des maladies graves ; liste des allergies à compléter sur place.
-- Quatre onglets : profil, antécédents, notes, analyses.
+- Quatre onglets : profil, antécédents, consultations, analyses.
 - Archiver et restaurer le dossier.
-- L'onglet « Consultation Notes » reste vide.
 - Saisie rapide des derniers résultats d'analyses.
 
 **Évolution proposée**
@@ -175,7 +177,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 | Lot | Fonction |
 |:-:|---|
 | 1 ✅ | Bandeau rouge permanent : allergies et maladies graves |
-| 2 | Remplir l'onglet des consultations avec les vraies visites |
+| 2 ✅ | Remplir l'onglet des consultations avec les vraies visites |
 | 3 | Dossier complet sur une ligne de temps : visites, ordonnances, analyses, documents, rendez-vous |
 | 3 | Liste des problèmes actifs et des traitements en cours |
 | 5 | Solde du patient et lien vers ses factures |
@@ -281,7 +283,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 
 **Aujourd'hui**
 
-- Calendrier par semaine, sans le vendredi.
+- Calendrier par semaine, heures sur 24 h. Les jours fermés sont masqués, sauf s'ils contiennent un rendez-vous.
 - Liste des rendez-vous à venir, recherche par patient.
 - Changement de statut en un clic.
 
@@ -289,7 +291,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 
 | Lot | Fonction |
 |:-:|---|
-| 2 | Heures au format 24 h et jours affichés réglables |
+| 2 ✅ | Heures au format 24 h et jours affichés réglables |
 | 1 ✅ | Changement de statut protégé (POST), pour éviter un clic accidentel |
 | 5 | Agenda jour, semaine, mois, **par médecin et par salle** |
 | 5 | Déplacer un rendez-vous à la souris |
@@ -461,13 +463,13 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 
 **Aujourd'hui**
 
-- A5, liste numérotée avec le nom anglais.
+- A5, liste numérotée avec le nom français.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 2 | Corriger « None » quand le nom anglais manque, et imprimer en français |
+| 2 ✅ | Corriger « None » quand le nom anglais manque, et imprimer en français |
 | 6 | En-tête et renseignements cliniques pour le laboratoire |
 
 
@@ -480,13 +482,13 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 **Aujourd'hui**
 
 - Préremplie avec les antécédents, les allergies et le motif.
-- S'imprime sans date.
+- S'imprime avec sa date.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 2 | Ajouter la date sur l'impression |
+| 2 ✅ | Ajouter la date sur l'impression |
 | 6 | Carnet de confrères : nom, spécialité, téléphone |
 | 6 | Choix des éléments à joindre : traitement, analyses, ECG |
 | 6 | Suivi de la réponse du confrère |
@@ -498,14 +500,13 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 **Aujourd'hui**
 
 - Six types, dont l'arrêt de travail avec calcul des jours.
-- Le certificat de maladie chronique n'affiche ni n'imprime les traitements.
-- Quelques fautes dans les textes imprimés.
+- Le certificat de maladie chronique imprime la maladie et les traitements.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 2 | Corriger les fautes et le certificat de maladie chronique |
+| 2 ✅ | Corriger les fautes et le certificat de maladie chronique |
 | 1 ✅ | Création réservée au médecin |
 | 6 | Numéro unique et duplicata identifié |
 | 6 | Éditeur de modèles, sans toucher au code |
@@ -591,7 +592,7 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 
 | Lot | Fonction |
 |:-:|---|
-| 2 | Écran entièrement en français |
+| 2 ✅ | Écran entièrement en français |
 | 5 | Filtres par période, statut et médecin |
 | 5 | Export Excel pour le comptable |
 
@@ -696,24 +697,24 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 
 | Lot | Fonction |
 |:-:|---|
-| 2 | Corriger la page de suppression, qui affiche « Delete Medical Test » |
+| 2 ✅ | Corriger la page de suppression, qui affichait « Delete Medical Test » |
 | 4 | Import et mise à jour depuis la nomenclature officielle de votre pays |
 | 4 | Statut « retiré du marché » au lieu d'une suppression |
 
 ### Page 38. Analyses
 
-`/dashboard/medicaltests/ · create/ · delete/`
+`/dashboard/medicaltests/ · create/ · update/ · delete/`
 
 **Aujourd'hui**
 
-- Ajout et suppression, **pas de modification**.
+- Ajout, modification et suppression.
 - Valeurs normales en texte.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 2 | Ajouter la modification |
+| 2 ✅ | Ajouter la modification |
 | 4 | Unité, bornes par sexe et âge, catégorie |
 
 ### Page 39. Actes médicaux
@@ -743,13 +744,14 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 - Toutes les données brutes, pour l'administrateur.
 - Journal d'accès et seuils des constantes.
 - Outil technique, à éviter au quotidien.
+- Page « Réglages du cabinet » (`/dashboard/settings/`), réservée à l'administrateur.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
 | 1 ✅ | **Journal d'accès** : qui a ouvert, modifié ou imprimé quel dossier, et quand |
-| 2 | Page « Réglages du cabinet » : nom, adresse, logo, horaires, jours fermés, durée des rendez-vous |
+| 2 ✅ | Page « Réglages du cabinet » : nom, adresse, logo, horaires, jours fermés, durée des rendez-vous |
 | 7 | Page « Sauvegardes » : dernière sauvegarde, bouton de sauvegarde, test de restauration |
 
 ## 13. Fonctions communes à toutes les pages
@@ -757,10 +759,10 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 | Lot | Fonction |
 |:-:|---|
 | 1 ✅ | Actions sensibles en POST, et plus aucune donnée clinique écrite dans la console |
-| 2 | Interface entièrement en français |
-| 2 | Icônes et bibliothèques hébergées dans l'application, pour fonctionner sans Internet |
-| 2 | Recherche de patient depuis n'importe quelle page |
-| 2 | Présentation adaptée au téléphone et à la tablette |
+| 2 ✅ | Interface entièrement en français |
+| 2 ✅ | Icônes et bibliothèques hébergées dans l'application, pour fonctionner sans Internet |
+| 2 ✅ | Recherche de patient depuis n'importe quelle page |
+| 2 ✅ | Présentation adaptée au téléphone et à la tablette |
 | 7 | Sauvegarde automatique chaque jour, chiffrée, avec une copie hors du cabinet |
 | 7 | PostgreSQL à la place de SQLite quand plusieurs postes écrivent en même temps |
 | 7 | HTTPS, serveur de production et application installable (PWA) |
