@@ -19,6 +19,8 @@
                     <thead style="background-color:#007bff; color:white;">
                         <tr>
                             <th>Nom</th>
+                            <th>Catégorie</th>
+                            <th>Durée</th>
                             <th>Description</th>
                             <th>Prix</th>
                             <th class="text-end">Actions</th>
@@ -28,8 +30,10 @@
                         {% for act in medicalacts %}
                             <tr>
                                 <td>{{ act.name }}</td>
+                                <td>{{ act.get_category_display|default:"-" }}</td>
+                                <td>{% if act.duration_minutes %}{{ act.duration_minutes }} min{% else %}-{% endif %}</td>
                                 <td>{{ act.description|default:"-" }}</td>
-                                <td>{{ act.price|default:"-" }}</td>
+                                <td>{{ act.price|default_if_none:"-" }}{% for special in act.insurer_prices.all %}<small class="d-block text-muted">{{ special.insurer }} : {{ special.price }}</small>{% endfor %}</td>
                                 <td class="text-end">
                                     <div class="d-inline-flex">
                                         <a href="{% url 'dashboard:medicalact_update' pk=act.pk %}" class="btn btn-sm btn-dark me-1" title="Modifier">
@@ -47,7 +51,7 @@
                             </tr>
                         {% empty %}
                             <tr>
-                                <td colspan="4" class="text-center">Aucun acte médical.</td>
+                                <td colspan="6" class="text-center">Aucun acte médical.</td>
                             </tr>
                         {% endfor %}
                     </tbody>

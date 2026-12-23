@@ -1,0 +1,13 @@
+{% extends 'billing/print_base.html' %}
+{% block title %}Relevé de compte de {{ patient }}{% endblock %}
+{% block back %}{% url 'billing:patient_invoice_list' patient.pk %}{% endblock %}
+{% block body %}
+    <h1>Relevé de compte au {% now "d/m/Y" %}</h1>
+    <p>Patient : <strong>{{ patient.last_name|upper }} {{ patient.first_name }}</strong>, dossier n° {{ patient.pk }}</p>
+    <table><thead><tr><th>Date</th><th>Opération</th><th class="right">Facturé</th><th class="right">Payé</th><th class="right">Solde</th></tr></thead><tbody>
+        {% for row in rows %}<tr><td>{{ row.date|date:"d/m/Y" }}</td><td>{{ row.label }}</td><td class="right">{% if row.debit is not None %}{{ row.debit|floatformat:2 }}{% endif %}</td><td class="right">{% if row.credit is not None %}{{ row.credit|floatformat:2 }}{% endif %}</td><td class="right">{{ row.balance|floatformat:2 }}</td></tr>
+        {% empty %}<tr><td colspan="5">Aucune opération.</td></tr>{% endfor %}
+        <tr class="total"><td colspan="4">Reste à payer (DA)</td><td class="right">{{ balance|floatformat:2 }}</td></tr>
+    </tbody></table>
+    <p><small>Montants facturés après remise. Les factures annulées ne figurent pas.</small></p>
+{% endblock %}

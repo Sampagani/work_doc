@@ -16,6 +16,7 @@ from PIL import Image
 from accounts.models import UserProfile
 from analyses.models import AnalysesTest, MedicalTest
 from appointments.models import Appointment
+from billing.services import add_payment
 from appointments.services import first_free_slot
 from billing.models import Invoice
 from medical_records.models import ECG, Consultation, MedicalHistory, Medicine, Patient
@@ -73,11 +74,13 @@ class ImportantBugsTests(TestCase):
         self.assertIn('17/01/2026 à 09:00', self.messages_of(response))
 
     def test_free_slot_skips_closed_day_taken_slot_and_full_day(self):
-        friday, saturday = datetime.date(2026, 1, 16), datetime.date(2026, 1, 17)
+        today = timezone.localdate()
+        friday = today + datetime.timedelta(days=(4 - today.weekday()) % 7 + 7)
+        saturday = friday + datetime.timedelta(days=1)
         self.appointment(saturday, datetime.time(9, 0), datetime.time(9, 20))
         self.assertEqual(first_free_slot(friday)[:2], (saturday, datetime.time(9, 20)))
         self.appointment(saturday, datetime.time(9, 0), datetime.time(17, 0))
-        self.assertEqual(first_free_slot(friday)[:2], (datetime.date(2026, 1, 18), datetime.time(9, 0)))
+        self.assertEqual(first_free_slot(friday)[:2], (friday + datetime.timedelta(days=2), datetime.time(9, 0)))
 
     # I2
     def test_overlap_is_saved_with_a_warning(self):
@@ -144,32 +147,39 @@ class ImportantBugsTests(TestCase):
 
     # I9
     def test_invalid_payments_change_nothing(self):
-        invoice = self.invoice(amount_paid=500, status='partially_paid')
+        invoice = self.invoice()
+        add_payment(invoice, 500, 'cash', self.doctor)
         url = reverse('billing:invoice_detail', args=[invoice.pk])
-        for amount, discount in (('abc', ''), ('NaN', ''), ('-1', ''), ('1.234', ''), ('1e30', ''), ('2001', ''), ('1500', '501')):
-            response = self.client.post(url, {'amount_paid': amount, 'discount_amount': discount, 'notes': 'x'})
-            self.assertEqual(response.status_code, 302)
-            invoice.refresh_from_db()
-            self.assertEqual((invoice.amount_paid, invoice.discount_amount, invoice.notes), (500, 0, None), amount)
+        for amount in ('', 'abc', 'NaN', '0', '-1', '1.234', '1e30', '1501'):
+            for data in ({'action': 'pay', 'amount': amount, 'method': 'cash'},
+                         {'action': 'discount', 'discount_amount': amount, 'reason': 'x'}):
+                if data['action'] == 'discount' and amount == '0':
+                    continue  # retirer la remise est permis
+                self.assertEqual(self.client.post(url, data).status_code, 302)
+                invoice.refresh_from_db()
+                self.assertEqual((invoice.amount_paid, invoice.discount_amount), (500, 0), data)
+        self.assertEqual(invoice.payments.count(), 1)
 
     def test_valid_payments_update_the_status(self):
         invoice = self.invoice()
         url = reverse('billing:invoice_detail', args=[invoice.pk])
-        for amount, discount, status in (('500,50', '', 'partially_paid'), ('1500', '500', 'paid'), ('0', '0', 'pending')):
-            self.client.post(url, {'amount_paid': amount, 'discount_amount': discount})
+        for data, status in (({'action': 'pay', 'amount': '500,50', 'method': 'cash'}, 'partially_paid'),
+                             ({'action': 'discount', 'discount_amount': '500', 'reason': 'Famille'}, 'partially_paid'),
+                             ({'action': 'pay', 'amount': '999.50', 'method': 'card'}, 'paid')):
+            self.client.post(url, data)
             invoice.refresh_from_db()
             self.assertEqual(invoice.status, status)
 
     def test_a_note_does_not_reopen_a_cancelled_invoice(self):
-        invoice = self.invoice(amount_paid=500, status='cancelled')
-        self.client.post(reverse('billing:invoice_detail', args=[invoice.pk]), {'amount_paid': '', 'notes': 'Erreur'})
+        invoice = self.invoice(status='cancelled')
+        self.client.post(reverse('billing:invoice_detail', args=[invoice.pk]), {'action': 'notes', 'notes': 'Erreur'})
         invoice.refresh_from_db()
         self.assertEqual((invoice.status, invoice.notes), ('cancelled', 'Erreur'))
 
     # I10
     def test_unknown_statuses_are_refused(self):
         invoice = self.invoice()
-        self.client.post(reverse('billing:invoice_detail', args=[invoice.pk]), {'status': 'nimporte'})
+        self.client.post(reverse('billing:invoice_detail', args=[invoice.pk]), {'action': 'nimporte', 'status': 'paid'})
         invoice.refresh_from_db()
         self.assertEqual(invoice.status, 'pending')
         appointment = self.appointment(timezone.localdate())

@@ -15,6 +15,18 @@
                      <form method="post">
                          {% csrf_token %}
                          {% bootstrap_form form %}
+                        <h5>Tarif par assurance</h5>
+                        <p class="small text-muted">Sans tarif particulier, le prix ci-dessus s'applique. Les organismes s'ajoutent dans les réglages du cabinet.</p>
+                        {{ prices.management_form }}
+                        {% for error in prices.non_form_errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        {% for row in prices %}
+                        <div class="row g-2 mb-2">{{ row.id }}
+                            <div class="col-6">{{ row.insurer }}{{ row.insurer.errors }}</div>
+                            <div class="col-4">{{ row.price }}{{ row.price.errors }}</div>
+                            <div class="col-2 pt-2">{% if row.instance.pk %}<label class="small">{{ row.DELETE }} Retirer</label>{% endif %}</div>
+                            {% for error in row.non_field_errors %}<div class="col-12 text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                        {% endfor %}
                          <button type="submit" class="btn btn-primary">
                              <i class="fas fa-save me-1"></i> Enregistrer
                          </button>
@@ -24,6 +36,12 @@
                      </form>
                  </div>
              </div>
+            {% if changes %}
+            <div class="card mt-3" id="price-history"><div class="card-header">Historique des prix</div>
+                <table class="table table-sm mb-0"><thead><tr><th>Date</th><th>Tarif</th><th class="text-end">Ancien</th><th class="text-end">Nouveau</th><th>Par</th></tr></thead><tbody>
+                {% for change in changes %}<tr><td>{{ change.at|date:"d/m/Y H:i" }}</td><td>{{ change.label }}{% if change.reason %}<small class="d-block text-muted">{{ change.reason }}</small>{% endif %}</td><td class="text-end">{{ change.old|default_if_none:"-" }}</td><td class="text-end fw-bold">{{ change.new|default_if_none:"retiré" }}</td><td>{{ change.user.display_name|default:"-" }}</td></tr>{% endfor %}
+                </tbody></table></div>
+            {% endif %}
          </div>
      </div>
  </div>

@@ -21,9 +21,9 @@
         </p>
     </td>
     <td data-label="Date">{{ appointment.date }}</td>
-    <td data-label="Heure">{{ appointment.start_time|time:"H:i" }} - {{ appointment.end_time|time:"H:i" }}</td>
+    <td data-label="Heure"><span>{{ appointment.start_time|time:"H:i" }} - {{ appointment.end_time|time:"H:i" }}{% if appointment.kind or appointment.doctor or appointment.room %}<small class="text-muted d-block">{{ appointment.kind.name }}{% if appointment.doctor %} Dr. {{ appointment.doctor.last_name|default:appointment.doctor.username }}{% endif %}{% if appointment.room %}, {{ appointment.room.name }}{% endif %}</small>{% endif %}</span></td>
     <td data-label="Statut">
-        <span class="badge {% if appointment.status == 'scheduled' %}bg-info{% elif appointment.status == 'completed' %}bg-success{% elif appointment.status == 'missed' %}bg-warning{% elif appointment.status == 'cancelled' %}bg-danger{% endif %}">
+        <span class="badge {{ appointment.color }}">
             {{ appointment.get_status_display }}
         </span>
     </td>
@@ -44,10 +44,7 @@
                     <i class="fas fa-sync-alt"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="statusDropdown{{ appointment.pk }}">
-                    <li><form method="post" action="{% url 'appointments:appointment_status_update' pk=appointment.pk status='scheduled' %}" class="d-inline">{% csrf_token %}<button type="submit" class="dropdown-item">Prévu</button></form></li>
-                    <li><form method="post" action="{% url 'appointments:appointment_status_update' pk=appointment.pk status='completed' %}" class="d-inline">{% csrf_token %}<button type="submit" class="dropdown-item">Terminé</button></form></li>
-                    <li><form method="post" action="{% url 'appointments:appointment_status_update' pk=appointment.pk status='missed' %}" class="d-inline">{% csrf_token %}<button type="submit" class="dropdown-item">Manqué</button></form></li>
-                    <li><form method="post" action="{% url 'appointments:appointment_status_update' pk=appointment.pk status='cancelled' %}" class="d-inline">{% csrf_token %}<button type="submit" class="dropdown-item">Annulé</button></form></li>
+                    {% for value, label in appointment.STATUS_CHOICES %}{% if value != appointment.status %}<li><form method="post" action="{% url 'appointments:appointment_status_update' pk=appointment.pk status=value %}" class="d-inline">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" class="dropdown-item">{{ label }}</button></form></li>{% endif %}{% endfor %}
                 </ul>
             </div>
         </div>
@@ -73,26 +70,7 @@
                         <i class="fas fa-trash-alt me-2"></i> Supprimer
                     </a>
                 </li>
-                <li>
-                    <form method="post" action="{% url 'appointments:appointment_status_update' pk=appointment.pk status='scheduled' %}" class="d-inline">{% csrf_token %}<button type="submit" class="dropdown-item status-action">
-                        <i class="fas fa-sync-alt me-2"></i> Marquer « Prévu »
-                    </button></form>
-                </li>
-                <li>
-                    <form method="post" action="{% url 'appointments:appointment_status_update' pk=appointment.pk status='completed' %}" class="d-inline">{% csrf_token %}<button type="submit" class="dropdown-item status-action">
-                        <i class="fas fa-check-circle me-2"></i> Marquer « Terminé »
-                    </button></form>
-                </li>
-                <li>
-                    <form method="post" action="{% url 'appointments:appointment_status_update' pk=appointment.pk status='missed' %}" class="d-inline">{% csrf_token %}<button type="submit" class="dropdown-item status-action">
-                        <i class="fas fa-times-circle me-2"></i> Marquer « Manqué »
-                    </button></form>
-                </li>
-                <li>
-                    <form method="post" action="{% url 'appointments:appointment_status_update' pk=appointment.pk status='cancelled' %}" class="d-inline">{% csrf_token %}<button type="submit" class="dropdown-item status-action">
-                        <i class="fas fa-ban me-2"></i> Marquer « Annulé »
-                    </button></form>
-                </li>
+                {% for value, label in appointment.STATUS_CHOICES %}{% if value != appointment.status %}<li><form method="post" action="{% url 'appointments:appointment_status_update' pk=appointment.pk status=value %}" class="d-inline">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" class="dropdown-item">Marquer « {{ label }} »</button></form></li>{% endif %}{% endfor %}
             </ul>
         </div>
     </td>

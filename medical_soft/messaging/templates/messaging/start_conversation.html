@@ -30,6 +30,7 @@
                         </div>
 
                         <div class="mb-3">
+                            {{ form.patient }}{% include 'messaging/_patient_picker.html' %}
                             {% bootstrap_field form.initial_message layout='vertical' field_class="form-control-lg" %}
                         </div>
                         
@@ -47,8 +48,8 @@
                             <p class="text-muted small">Résultats pour « {{ recipient_username_query }} » :</p>
                             <div class="list-group" style="max-height: 150px; overflow-y: auto;">
                                 {% for user_res in user_results %}
-                                <a href="#" class="list-group-item list-group-item-action select-user-from-list" data-user-id="{{ user_res.pk }}" data-user-username="{{ user_res.username }}" data-user-fullname="{{ user_res.get_full_name|default:user_res.username }}">
-                                    {{ user_res.get_full_name|default:user_res.username }} ({{ user_res.username }})
+                                <a href="#" class="list-group-item list-group-item-action select-user-from-list" data-user-id="{{ user_res.pk }}" data-user-username="{{ user_res.username }}" data-user-fullname="{{ user_res.display_name }}">
+                                    {{ user_res.display_name }} ({{ user_res.username }})
                                 </a>
                                 {% endfor %}
                             </div>
@@ -93,13 +94,8 @@ document.addEventListener('DOMContentLoaded', function() {
                                 item.href = '#';
                                 item.classList.add('list-group-item', 'list-group-item-action', 'p-2');
                                 
-                                let userDisplay = `<span class="fw-medium">${user.full_name || user.username}</span> <small class="text-muted">(@${user.username})</small>`;
-                                if (user.profile_image_url) {
-                                    userDisplay = `<img src="${user.profile_image_url}" alt="${user.username}" class="rounded-circle me-2" style="width:25px; height:25px; object-fit:cover;"> ${userDisplay}`;
-                                } else {
-                                     userDisplay = `<span class="me-2 bg-secondary text-white rounded-circle d-inline-flex align-items-center justify-content-center" style="width:25px; height:25px; font-size:0.8rem;">${user.username.charAt(0).toUpperCase()}</span> ${userDisplay}`;
-                                }
-                                item.innerHTML = userDisplay;
+                                // textContent : un nom ne peut jamais contenir de code exécuté.
+                                item.textContent = `${user.full_name || user.username} (@${user.username})`;
 
                                 item.addEventListener('click', function(e) {
                                     e.preventDefault();
@@ -141,4 +137,5 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 </script>
+<script src="{% static 'js/patient_picker.js' %}"></script>
 {% endblock %}

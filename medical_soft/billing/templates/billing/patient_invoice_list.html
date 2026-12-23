@@ -1,50 +1,29 @@
 {% extends 'base.html' %}
+{% block title %}Factures de {{ patient }}{% endblock %}
 {% block content %}
 <div class="container mt-4">
-    <h2>Factures de {{ patient.last_name|upper }} {{ patient.first_name }}</h2>
-    <table class="table table-bordered table-striped table-hover align-middle">
-        <thead class="text-white" style="background-color: #0cc78f;">
-            <tr>
-                <th>Facture n°</th>
-                <th>Date</th>
-                <th>Total</th>
-                <th>Payé</th>
-                <th>Remise</th>
-                <th>Reste dû</th>
-                <th>Statut</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <h2 class="mb-0 me-auto">Factures de {{ patient.last_name|upper }} {{ patient.first_name }}</h2>
+        <a href="{% url 'billing:patient_statement_print' patient.pk %}" target="_blank" class="btn btn-outline-primary"><i class="fas fa-print me-1"></i>Relevé de compte</a>
+        {% if is_care_staff or is_clinic_admin %}<a href="{% url 'medical_records:patient_detail' patient.pk %}" class="btn btn-secondary">Retour au patient</a>{% endif %}
+    </div>
+    <div class="alert {% if balance %}alert-danger{% else %}alert-success{% endif %}" id="patient-balance">
+        <strong>{% if balance %}Reste à payer : {{ balance|floatformat:2 }} DA{% else %}Compte à jour{% endif %}</strong><br>
+        <small>Facturé {{ totals.amount|floatformat:2 }} DA, remises {{ totals.discount|floatformat:2 }} DA, payé {{ totals.paid|floatformat:2 }} DA.</small>
+    </div>
+    <table class="table table-striped table-hover align-middle">
+        <thead><tr><th>Facture n°</th><th>Date</th><th class="text-end">Total</th><th class="text-end">Remise</th><th class="text-end">Payé</th><th class="text-end">Reste dû</th><th>Statut</th><th></th></tr></thead>
         <tbody>
         {% for invoice in page_obj %}
-            <tr>
-                <td>{{ invoice.id }}</td>
-                <td>{{ invoice.invoice_date }}</td>
-                <td>{{ invoice.total_amount }}</td>
-                <td>{{ invoice.amount_paid }}</td>
-                <td>{{ invoice.discount_amount }}</td>
-                <td>{% if invoice.status == 'cancelled' %}-{% else %}{{ invoice.unpaid_amount }}{% endif %}</td>
-                <td>{{ invoice.get_status_display }}</td>
-                <td><a href="{% url 'billing:invoice_detail' pk=invoice.id %}" class="btn btn-sm btn-primary">Voir</a></td>
-            </tr>
-        {% empty %}
-            <tr><td colspan="8">Aucune facture pour ce patient.</td></tr>
+            <tr><td>{{ invoice.number }}</td><td>{{ invoice.invoice_date|date:"d/m/Y" }}</td><td class="text-end">{{ invoice.total_amount|floatformat:2 }}</td><td class="text-end">{{ invoice.discount_amount|floatformat:2 }}</td><td class="text-end">{{ invoice.amount_paid|floatformat:2 }}</td>
+                <td class="text-end">{% if invoice.status == 'cancelled' %}-{% else %}{{ invoice.unpaid_amount|floatformat:2 }}{% endif %}</td>
+                <td><span class="badge {% include 'billing/_status_color.html' %}">{{ invoice.get_status_display }}</span></td>
+                <td class="text-end"><a href="{% url 'billing:invoice_detail' pk=invoice.pk %}" class="btn btn-sm btn-outline-primary">Ouvrir</a></td></tr>
+        {% empty %}<tr><td colspan="8">Aucune facture pour ce patient.</td></tr>
         {% endfor %}
         </tbody>
     </table>
-    {% if page_obj.has_other_pages %}
-        <nav aria-label="Pages">
-            <ul class="pagination">
-                {% if page_obj.has_previous %}
-                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Précédent</a></li>
-                {% endif %}
-                <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
-                {% if page_obj.has_next %}
-                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Suivant</a></li>
-                {% endif %}
-            </ul>
-        </nav>
-    {% endif %}
-    {% if is_care_staff or is_clinic_admin %}<a href="{% url 'medical_records:patient_detail' patient.pk %}" class="btn btn-secondary">Retour au patient</a>{% endif %}
+    {% include 'includes/pages.html' %}
+    <div class="card mt-3" style="max-width: 640px;"><div class="card-header">Relances</div><div class="card-body">{% include 'billing/_reminders.html' with back='patient' %}</div></div>
 </div>
 {% endblock %}

@@ -1,166 +1,47 @@
 {% extends 'base.html' %}
-{% load django_bootstrap5 %}
-{# load crispy_forms_tags %} remove if not using crispy directly with bootstrap_form #}
+{% load django_bootstrap5 static %}
+{% block title %}{% if form_type == 'Add' %}Nouveau rendez-vous{% else %}Modifier le rendez-vous{% endif %}{% endblock %}
 
 {% block content %}
 <div class="container mt-4">
     <h2>{% if form_type == 'Add' %}Nouveau rendez-vous{% else %}Modifier le rendez-vous{% endif %}</h2>
-
-    {% if selected_patient and form_type == 'Add' %}
-        {# Patient is pre-selected via URL parameter for a new appointment #}
-        <div class="alert alert-info" role="alert">
-            Rendez-vous pour : <strong>{{ selected_patient.last_name|upper  }} {{ selected_patient.first_name }}</strong>
-        </div>
-        {# The patient field in the form should now be a HiddenInput due to form.__init__ logic #}
-        {# So, the patient search section is not needed. #}
-    {% elif not selected_patient %}
-        {# Patient needs to be selected - Show search (only if not editing an existing appt with a patient) #}
-        <div class="mb-3" id="patient-search-section">
-            <label for="patient-search" class="form-label">Chercher un patient :</label>
-            <input type="text" id="patient-search" name="patient_search" class="form-control" value="{{ patient_search_query|default:'' }}">
-            <div id="patient-search-results" class="position-relative"> {# Added position-relative for dropdown #}
-                {# Search results will be populated by JS #}
-            </div>
-        </div>
+    {% if selected_patient %}
+    <div class="alert alert-info">Rendez-vous pour : <strong>{{ selected_patient.last_name|upper }} {{ selected_patient.first_name }}</strong>{% if origin %}, en remplacement de celui du {{ origin.date|date:"d/m/Y" }} à {{ origin.start_time|time:"H:i" }}{% endif %}</div>
+    {% elif form_type == 'Add' %}
+    <div class="mb-3 position-relative" data-patient-picker="{% url 'appointments:search_patients' %}" data-target="id_patient">
+        <label for="patient-search" class="form-label">Chercher un patient</label>
+        <input type="search" id="patient-search" class="form-control" autocomplete="off">
+        <div class="picker-results list-group shadow-sm p-0"></div>
+    </div>
     {% endif %}
-
-    <form method="post" id="appointment-form">
+    <form method="post" id="appointment-form" data-slots="{% url 'appointments:free_slots' %}" data-exclude="{{ appointment.pk|default:'' }}">
         {% csrf_token %}
-
-        {# The form's __init__ handles whether 'patient' field is hidden or a select #}
-        {% bootstrap_form form %}
-
-        <button type="submit" class="btn btn-primary mt-3">{% if form_type == 'Add' %}Enregistrer le rendez-vous{% else %}Enregistrer{% endif %}</button>
-        <a href="{% url 'appointments:appointment_list' %}" class="btn btn-secondary ms-2 mt-3">Annuler</a>
+        {% bootstrap_form_errors form type='non_fields' %}
+        {% bootstrap_field form.patient %}
+        <div class="row">
+            {% if form.kind %}<div class="col-md-4">{% bootstrap_field form.kind %}</div>{% endif %}
+            <div class="col-md-4">{% bootstrap_field form.doctor %}</div>
+            {% if form.room %}<div class="col-md-4">{% bootstrap_field form.room %}</div>{% endif %}
+        </div>
+        <div class="row">
+            <div class="col-md-4">{% bootstrap_field form.date %}</div>
+            <div class="col-6 col-md-4">{% bootstrap_field form.start_time %}</div>
+            <div class="col-6 col-md-4">{% bootstrap_field form.end_time %}</div>
+        </div>
+        <div class="card card-body bg-light mb-3">
+            <strong class="mb-2">Prochains créneaux libres</strong>
+            <div id="free-slots" class="d-flex flex-wrap gap-2" aria-live="polite"></div>
+        </div>
+        {% if form.repeat %}
+        <div class="row">
+            <div class="col-md-6">{% bootstrap_field form.repeat %}</div>
+            <div class="col-md-6">{% bootstrap_field form.count %}</div>
+        </div>
+        {% endif %}
+        {% bootstrap_field form.notes %}
+        <button type="submit" class="btn btn-primary">{% if form_type == 'Add' %}Enregistrer le rendez-vous{% else %}Enregistrer{% endif %}</button>
+        <a href="{% url 'appointments:appointment_list' %}" class="btn btn-secondary ms-2">Annuler</a>
     </form>
 </div>
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    const startTimeField = document.getElementById('id_start_time');
-    const endTimeField = document.getElementById('id_end_time');
-
-    if (startTimeField && endTimeField) {
-        startTimeField.addEventListener('input', function() { // 'input' event for better responsiveness
-            const startTimeValue = this.value; // "HH:MM"
-            if (startTimeValue) {
-                try {
-                    const [hours, minutes] = startTimeValue.split(':').map(Number);
-                    
-                    // Create a date object, set hours and minutes. Date part doesn't matter for time calculation.
-                    let tempDate = new Date();
-                    tempDate.setHours(hours);
-                    tempDate.setMinutes(minutes);
-                    tempDate.setSeconds(0);
-                    tempDate.setMilliseconds(0);
-                    
-                    tempDate.setMinutes(tempDate.getMinutes() + {{ clinic.appointment_minutes }});
-                    
-                    const endHours = String(tempDate.getHours()).padStart(2, '0');
-                    const endMinutes = String(tempDate.getMinutes()).padStart(2, '0');
-                    
-                    endTimeField.value = `${endHours}:${endMinutes}`;
-                } catch (e) {
-                    console.error("Error parsing start time or calculating end time:", e);
-                    endTimeField.value = ''; // Clear if error
-                }
-            } else {
-                endTimeField.value = ''; // Clear end time if start time is empty
-            }
-        });
-
-        // Optional: Trigger calculation if start_time already has a value on page load (e.g. form validation error)
-        if(startTimeField.value && !endTimeField.value) {
-            startTimeField.dispatchEvent(new Event('input'));
-        }
-    }
-
-    // Patient Search JavaScript (only if patient-search-section is present and visible)
-    const searchSection = document.getElementById('patient-search-section');
-    if (searchSection && window.getComputedStyle(searchSection).display !== 'none') {
-        const searchInput = document.getElementById('patient-search');
-        const resultsContainer = document.getElementById('patient-search-results');
-        const patientSelectField = document.getElementById('id_patient'); // The actual select field
-
-        searchInput.addEventListener('input', function() {
-            const query = this.value.trim();
-            if (query.length < 1) { // Reduced to 1 for quicker search
-                resultsContainer.innerHTML = '';
-                return;
-            }
-
-            fetch(`{% url 'appointments:search_patients' %}?q=${encodeURIComponent(query)}`)
-                .then(response => response.json())
-                .then(data => {
-                    resultsContainer.innerHTML = '';
-                    if (data.length > 0) {
-                        const ul = document.createElement('ul');
-                        ul.classList.add('list-group', 'position-absolute', 'bg-white', 'w-100', 'shadow-sm');
-                        ul.style.zIndex = "1050"; // Ensure it's above other elements
-
-                        data.forEach(patient => {
-                            const li = document.createElement('li');
-                            li.classList.add('list-group-item', 'list-group-item-action', 'p-2'); // Adjusted padding
-                            // Use a button or div instead of <a> if not navigating
-                            const item = document.createElement('div'); // Changed to div
-                            item.classList.add('patient-select', 'text-decoration-none', 'text-dark', 'cursor-pointer');
-                            item.style.cursor = 'pointer'; // Explicitly set cursor
-                            item.dataset.patientId = patient.id;
-                            item.dataset.patientName = patient.name;
-                            item.textContent = `${patient.name}, ${patient.detail}`;
-                            li.appendChild(item);
-                            ul.appendChild(li);
-                        });
-                        resultsContainer.appendChild(ul);
-                    } else {
-                        resultsContainer.innerHTML = '<p class="text-muted p-2 small">No patients found.</p>';
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    resultsContainer.innerHTML = '<p class="text-danger p-2 small">Error fetching results.</p>';
-                });
-        });
-
-        resultsContainer.addEventListener('click', function(event) {
-            let targetElement = event.target;
-            // Check if the clicked element or its parent is a patient-select item
-            if (!targetElement.classList.contains('patient-select')) {
-                targetElement = targetElement.closest('.patient-select');
-            }
-
-            if (targetElement && targetElement.classList.contains('patient-select')) {
-                event.preventDefault();
-                const patientId = targetElement.dataset.patientId;
-                const patientName = targetElement.dataset.patientName;
-
-                if (patientSelectField) {
-                    // Check if option exists, if not, create and append
-                    let optionExists = false;
-                    for(let i = 0; i < patientSelectField.options.length; i++) {
-                        if(patientSelectField.options[i].value == patientId) {
-                            optionExists = true;
-                            break;
-                        }
-                    }
-                    if (!optionExists) {
-                        const newOption = new Option(patientName, patientId, true, true);
-                        patientSelectField.add(newOption);
-                    }
-                    patientSelectField.value = patientId; // Set the value
-                }
-                searchInput.value = patientName; // Display selected name in search bar
-                resultsContainer.innerHTML = ''; // Clear results
-            }
-        });
-
-        document.addEventListener('click', function(event) {
-            if (searchSection && !searchSection.contains(event.target)) {
-                resultsContainer.innerHTML = '';
-            }
-        });
-    }
-});
-</script>
-
 {% endblock %}
+{% block scripts %}<script src="{% static 'js/patient_picker.js' %}"></script><script src="{% static 'js/appointment_form.js' %}"></script>{% endblock %}

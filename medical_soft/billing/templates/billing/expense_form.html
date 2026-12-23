@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+{% block title %}Nouvelle dépense{% endblock %}
+{% block content %}
+<div class="container mt-4" style="max-width: 640px;">
+    <h2>Nouvelle dépense</h2>
+    <form method="post">{% csrf_token %}{% bootstrap_form form %}<button class="btn btn-primary">Enregistrer</button>
+        <a href="{% if can_see_revenue %}{% url 'billing:expense_list' %}{% else %}{% url 'billing:cash_day' %}{% endif %}" class="btn btn-secondary">Retour</a></form>
+</div>
+{% endblock %}

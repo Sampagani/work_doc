@@ -1,6 +1,7 @@
 # medical_records/forms.py
 from django import forms
-from .models import Allergy, ECG, Patient, MedicalHistory, Consultation, ConsultationTemplate, DiagnosisCode, MedicalAct, MedicalTest, Medicine, Problem, TestOrder, ConsultationAct, Vaccination
+from django.db.models import Q
+from .models import Allergy, ECG, Insurer, Patient, MedicalHistory, Consultation, ConsultationTemplate, DiagnosisCode, MedicalAct, MedicalTest, Medicine, Problem, TestOrder, ConsultationAct, Vaccination
 from django.utils import timezone
 from django.core.exceptions import ValidationError
 from django.conf import settings
@@ -27,13 +28,17 @@ class PatientForm(forms.ModelForm):
         model = Patient
         fields = ['first_name', 'last_name', 'date_of_birth', 'gender', 'height', 'phone_number', 'address',
                   'blood_group', 'occupation', 'smoking', 'pack_years', 'emergency_contact_name',
-                  'emergency_contact_phone', 'treating_doctor', 'profile_image']
+                  'emergency_contact_phone', 'treating_doctor', 'insurer', 'insurance_number', 'coverage_rate',
+                  'profile_image']
         widgets = {
             'date_of_birth': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # Un organisme retiré des réglages reste valable pour les patients qui l'ont déjà.
+        self.fields['insurer'].queryset = Insurer.objects.filter(
+            Q(active=True) | Q(pk=self.instance.insurer_id))
         # Check if an instance is being edited
         if self.instance and self.instance.pk:
             # If date_of_birth exists, format it for the DateInput widget

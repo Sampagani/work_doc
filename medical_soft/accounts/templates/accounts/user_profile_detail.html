@@ -60,6 +60,7 @@
                         <a href="{% url 'accounts:profile_edit' pk=profile.pk %}" class="btn btn-warning me-2">
                             <i class="fas fa-edit me-1"></i> Modifier le profil
                         </a>
+                        {% if profile.user_type == 'doctor' or profile.user_type == 'replacement' %}<a href="{% url 'appointments:doctor_schedule' profile.pk %}" class="btn btn-outline-success me-2"><i class="fas fa-clock me-1"></i> Horaires et congés</a>{% endif %}
                         {% if profile.pk == request.user.pk %}
                         <a href="{% url 'accounts:password_change' %}" class="btn btn-outline-primary me-2">
                             <i class="fas fa-key me-1"></i> Changer mon mot de passe

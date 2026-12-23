@@ -1,7 +1,0 @@
-<!-- appointments/_appointment_row_and_calendar.html -->
-<div id="appointment-row-{{ appointment.pk }}">
-    {% include 'appointments/_appointment_row.html' with appointment=appointment %}
-</div>
-<div id="calendar-container">
-    {% include 'appointments/_calendar.html' with appointments_by_day=appointments_by_day days_of_week=days_of_week current_week_start=current_week_start week_offset=week_offset %}
-</div>

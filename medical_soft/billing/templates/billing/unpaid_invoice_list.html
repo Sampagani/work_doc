@@ -1,57 +1,30 @@
 {% extends 'base.html' %}
-{% load django_bootstrap5 %}
+{% block title %}Impayés{% endblock %}
 {% block content %}
-    <div class="container mt-4">
-        <h2>Impayés</h2>
-        <table class="table table-bordered table-striped table-hover align-middle">
-            <thead class="text-white" style="background-color: #0cc78f;box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.2);">
-                <tr>
-                    <th>Patient</th>
-                    <th>Facture n°</th>
-                    <th>Date</th>
-                    <th>Reste dû</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-            {% for patient in page_obj %}
-                {% for invoice in patient.unpaid_invoices %}
-                        <tr>
-                            <td class="d-flex align-items-center">
-                                    {% if invoice.patient.profile_image %}
-                                        <img src="{{ invoice.patient.profile_image.url }}" class="rounded-circle me-3" style="width: 45px; height: 45px; object-fit: cover;box-shadow: 3px 2px 5px rgba(0, 0, 0, 0.5);">
-                                    {% else %}
-                                        <span class="rounded-circle me-3 avatar-neutral" style="width: 45px; height: 45px; object-fit: cover;"><i class="fas fa-user"></i></span>
-                                    {% endif %}
-                                    <p class="h6"> {{ invoice.patient.last_name|upper }} {{ invoice.patient.first_name }} </p>
-                            </td>
-                            <td>{{ invoice.id }}</td>
-                            <td>{{ invoice.invoice_date }}</td>
-                            <td>{{ invoice.unpaid_amount }}</td>
-                            <td>
-                                <a href="{% url 'billing:invoice_detail' pk=invoice.id %}" class="btn btn-sm btn-danger">Voir</a>
-                            </td>
-                        </tr>
-                {% endfor %}
-             {% empty %}
-                        <tr>
-                            <td colspan="5">Aucun impayé.</td>
-                        </tr>
-             {% endfor %}
-            </tbody>
-        </table>
-         {% if page_obj.has_previous or page_obj.has_next %}
-            <nav aria-label="Pages">
-                <ul class="pagination">
-                    {% if page_obj.has_previous %}
-                        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Précédent</a></li>
-                    {% endif %}
-                    <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
-                    {% if page_obj.has_next %}
-                        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Suivant</a></li>
-                    {% endif %}
-                </ul>
-            </nav>
-        {% endif %}
+<div class="container-fluid mt-4">
+    <h2>Impayés</h2>
+    <div class="row row-cols-2 row-cols-lg-5 g-2 mb-3" id="debt-age">
+        <div class="col"><div class="card h-100 border-danger"><div class="card-body p-2"><small class="text-muted">Total général ({{ patient_count }} patient{{ patient_count|pluralize }})</small><div class="fs-5 fw-bold text-danger">{{ grand_total|floatformat:2 }} DA</div></div></div></div>
+        {% for label, count, amount in bands %}
+        <div class="col"><div class="card h-100"><div class="card-body p-2"><small class="text-muted">{{ label }}</small><div class="fs-6 fw-bold">{{ amount|floatformat:2 }} DA</div><small>{{ count }} facture{{ count|pluralize }}</small></div></div></div>
+        {% endfor %}
     </div>
+    {% for patient in page_obj %}
+    <div class="card mb-3">
+        <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+            <span><a href="{% url 'billing:patient_invoice_list' patient.pk %}" class="fw-bold text-decoration-none">{{ patient.last_name|upper }} {{ patient.first_name }}</a>
+                {% if patient.phone_number %}<span class="ms-2"><i class="fas fa-phone me-1"></i>{{ patient.phone_number }}</span>{% endif %}</span>
+            <span><span class="badge {% if patient.debt_days >= 90 %}bg-danger{% elif patient.debt_days >= 30 %}bg-warning text-dark{% else %}bg-secondary{% endif %}">depuis {{ patient.debt_days }} jour{{ patient.debt_days|pluralize }}</span> <strong class="text-danger ms-2">{{ patient.total_unpaid|floatformat:2 }} DA</strong></span>
+        </div>
+        <div class="row g-0">
+            <div class="col-lg-7"><table class="table mb-0"><tbody>
+                {% for invoice in patient.unpaid_invoices %}<tr><td>Facture n° {{ invoice.number }}</td><td>{{ invoice.invoice_date|date:"d/m/Y" }} <small class="text-muted">({{ invoice.age_days }} j)</small></td><td class="text-end">{{ invoice.unpaid_amount|floatformat:2 }} DA</td><td class="text-end"><a href="{% url 'billing:invoice_detail' pk=invoice.pk %}" class="btn btn-sm btn-outline-danger">Encaisser</a></td></tr>{% endfor %}
+            </tbody></table></div>
+            <div class="col-lg-5 p-2 border-start">{% include 'billing/_reminders.html' with reminders=patient.debt_reminders.all back='unpaid' %}</div>
+        </div>
+    </div>
+    {% empty %}<p>Aucun impayé.</p>
+    {% endfor %}
+    {% include 'includes/pages.html' %}
+</div>
 {% endblock %}

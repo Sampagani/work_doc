@@ -13,7 +13,9 @@ SHARED_APPS = {'accounts', 'billing', 'messaging'}
 
 # Pages réservées à certains rôles, y compris pour un administrateur qui n'a pas ce rôle.
 VIEW_ROLES = {
-    'billing:revenue_report': REVENUE_READERS,
+    'billing:cash_day': PRESCRIBERS | {SECRETARY, ACCOUNTANT},
+    'billing:expense_add': REVENUE_READERS | {SECRETARY},
+    'medical_records:patient_export': {DOCTOR},
     'medical_records:start_consultation': PRESCRIBERS,
     'medical_records:consultation_delete': PRESCRIBERS,
     'medical_records:patient_archive': PRESCRIBERS | {SECRETARY},
@@ -53,8 +55,11 @@ VIEW_ROLES = {
     'orientations:medical_certificate_delete': PRESCRIBERS,
 }
 
+# Pages ouvertes à ceux qui voient les revenus (voir can_see_revenue).
+REVENUE_VIEWS = {'billing:revenue_report', 'billing:invoice_export', 'billing:expense_list', 'billing:expense_cancel'}
+
 # Pages réservées à l'administrateur.
-ADMIN_VIEWS = {'dashboard:clinic_settings', 'dashboard:medicine_import', 'dashboard:safety_rules'}
+ADMIN_VIEWS = {'appointments:setup', 'dashboard:clinic_settings', 'dashboard:medicine_import', 'dashboard:safety_rules'}
 
 # Actions de la page de consultation interdites à l'infirmier.
 NURSE_FORBIDDEN_ACTIONS = {'save_examination', 'end_consultation'}
@@ -85,7 +90,7 @@ def can_open(user, view_name, app_name):
     """Le rôle de cet utilisateur lui permet-il d'ouvrir cette page ?"""
     if not is_clinic_staff(user):
         return False
-    if view_name == 'billing:revenue_report':
+    if view_name in REVENUE_VIEWS:
         return can_see_revenue(user)
     if view_name in ADMIN_VIEWS:
         return is_admin(user)
@@ -104,6 +109,9 @@ def role_flags(request):
     return {
         'can_prescribe': can_prescribe(user),
         'can_see_revenue': can_see_revenue(user),
+        'can_hold_cash': user.is_authenticated and user.user_type in VIEW_ROLES['billing:cash_day'],
+        'can_add_expense': user.is_authenticated and user.user_type in VIEW_ROLES['billing:expense_add'],
+        'can_export_patients': user.is_authenticated and user.user_type in VIEW_ROLES['medical_records:patient_export'],
         'is_care_staff': is_care_staff(user),
         'is_clinic_admin': is_admin(user),
         'can_archive_patient': (

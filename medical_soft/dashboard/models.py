@@ -33,6 +33,12 @@ class ClinicSettings(models.Model):
         "imprimer l'en-tête du cabinet", default=False,
         help_text="Logo, nom, adresse et téléphone en haut des ordonnances, analyses, lettres et certificats. "
                   "À laisser décoché si votre papier porte déjà un en-tête.")
+    legal_ids = models.CharField(
+        'identifiants à imprimer sur les factures', max_length=255, blank=True,
+        help_text="Par exemple : n° d'ordre, NIF, NIS, article d'imposition. Voyez avec votre comptable.")
+    auto_missed = models.BooleanField(
+        "marquer « manqué » en fin de journée", default=True,
+        help_text="Un rendez-vous sans consultation ce jour-là devient « Manqué » après la fermeture.")
     opening_time = models.TimeField('ouverture', default=default_opening_time)
     closing_time = models.TimeField('fermeture', default=default_closing_time)
     closed_weekdays = models.JSONField('jours fermés', default=default_closed_weekdays, blank=True)

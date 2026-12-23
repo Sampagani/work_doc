@@ -2,6 +2,7 @@
 from django.db import transaction
 
 from analyses.models import AnalysesTest, LabDocument, MedicalTestResult
+from billing.models import Payment
 
 from .models import Allergy, ConsultationDiagnosis, ConsultationFile, DiagnosisCode, ECG, MedicalHistory, Patient, Problem, Vaccination
 
@@ -50,6 +51,8 @@ def patient_contents(patient):
         ('maladies suivies', patient.problems.count()),
         ('vaccinations', patient.vaccination_list.count()),
         ('factures', patient.invoices.count()),
+        ('paiements', Payment.objects.filter(invoice__patient=patient).count()),
+        ('tâches', patient.tasks.count()),
         ('rendez-vous', patient.appointments.count()),
         ('calculs de risque', patient.risk_assessments.count()),
         ('fichiers et ECG', LabDocument.objects.filter(analyses_test__patient=patient).count()

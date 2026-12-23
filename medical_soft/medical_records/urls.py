@@ -16,6 +16,8 @@ urlpatterns = [
     path('patients/<int:patient_pk>/allergies/none/', views.declare_no_allergies, name='declare_no_allergies'),
     path('allergies/<int:pk>/delete/', views.allergy_delete, name='allergy_delete'),
     path('patients/<int:pk>/add_to_waiting/', views.add_to_waiting_list, name='add_to_waiting_list'),
+    path('patients/export/', views.patient_export, name='patient_export'),
+    path('patients/<int:pk>/priority/', views.waiting_priority, name='waiting_priority'),
     path('patients/<int:pk>/remove_from_waiting/', views.remove_from_waiting_list, name='remove_from_waiting_list'),
     path('patients/<int:pk>/start_consultation/', views.start_consultation, name='start_consultation'),
 

@@ -6,20 +6,27 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from accounts.models import AccessLog, LoginFailure
-from accounts.permissions import ACCOUNTANT, NURSE, SECRETARY, can_prescribe, is_admin, is_care_staff
+from accounts.permissions import ACCOUNTANT, NURSE, SECRETARY, can_prescribe, can_see_revenue, is_admin, is_care_staff
 from analyses.services import unread_orders
 from appointments.models import Appointment
+from appointments.services import mark_missed
+from billing.reports import home_figures
 from billing.services import unpaid_patients
 from medical_records.dossier import due_vaccinations
 from medical_records.models import Consultation, WaitingList
+from messaging.models import Task
 from prescriptions.services import ending_treatments
 
 def home_context(user):
-    context = {}
+    context = {'my_tasks': Task.objects.filter(
+        assigned_to=user, done_at=None, due_on__lte=timezone.localdate()).select_related('patient')}
+    if can_see_revenue(user):
+        context['revenue'] = home_figures()
     if is_care_staff(user):
+        mark_missed()
         context['today_appointments'] = Appointment.objects.filter(
             date=timezone.localdate()).exclude(status='cancelled').select_related('patient').order_by('start_time')
-        context['waiting_entries'] = WaitingList.objects.select_related('patient').order_by('added_at')
+        context['waiting_entries'] = WaitingList.objects.select_related('patient')
         context['open_consultations'] = Consultation.objects.filter(
             status='in_progress').select_related('patient', 'doctor').order_by('-started_at')
         treatments, vaccines = ending_treatments(), due_vaccinations()

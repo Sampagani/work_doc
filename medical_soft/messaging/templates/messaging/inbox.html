@@ -30,7 +30,7 @@
                             {% endif %}
                             <div>
                                 <h5 class="mb-1 fw-medium">
-                                    {{ other_participant.get_full_name|default:other_participant.username }}
+                                    {{ other_participant.display_name }}
                                     {% if conversation.unread_count > 0 %}
                                         <span class="badge bg-danger rounded-pill ms-2">{{ conversation.unread_count }}</span>
                                     {% endif %}

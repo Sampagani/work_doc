@@ -43,6 +43,10 @@ class UserProfile(AbstractUser):
     def __str__(self):
         return self.username
 
+    @property
+    def display_name(self):
+        return self.get_full_name() or self.username
+
 class Doctor(models.Model):
     user_profile = models.OneToOneField(UserProfile, on_delete=models.CASCADE, primary_key=True, related_name='doctor_profile')
     speciality = models.CharField(max_length=100, verbose_name="spécialité")
@@ -83,6 +87,7 @@ class AccessLog(models.Model):
         ('print', 'Impression'),
         ('file', 'Ouverture de fichier'),
         ('delete', 'Suppression'),
+        ('export', 'Export'),
         ('denied', 'Accès refusé'),
     ]
     at = models.DateTimeField('date', auto_now_add=True, db_index=True)

@@ -1,0 +1,21 @@
+{% extends 'billing/print_base.html' %}
+{% block title %}Facture n° {{ invoice.number }}{% endblock %}
+{% block back %}{% url 'billing:invoice_detail' invoice.pk %}{% endblock %}
+{% block body %}
+    {% if invoice.status == 'cancelled' %}<div class="stamp">FACTURE ANNULÉE</div>{% endif %}
+    <h1>Facture n° {{ invoice.number }}</h1>
+    <p>Date : {{ invoice.invoice_date|date:"d/m/Y" }}<br>Médecin : Dr. {{ invoice.consultation.doctor.display_name }}<br>
+       Patient : <strong>{{ invoice.patient.last_name|upper }} {{ invoice.patient.first_name }}</strong>{% if invoice.patient.address %}, {{ invoice.patient.address }}{% endif %}
+       {% if invoice.insurer_name %}<br>Assurance : {{ invoice.insurer_name }}{% if invoice.insurance_number %}, n° {{ invoice.insurance_number }}{% endif %}{% endif %}</p>
+    <table><thead><tr><th>Acte</th><th class="right">Prix (DA)</th></tr></thead><tbody>
+        {% for item in invoice.items.all %}<tr><td>{{ item.medical_act.name }}</td><td class="right">{{ item.price|floatformat:2 }}</td></tr>{% endfor %}
+        {% if invoice.discount_amount %}<tr><td>Total</td><td class="right">{{ invoice.total_amount|floatformat:2 }}</td></tr><tr><td>Remise</td><td class="right">− {{ invoice.discount_amount|floatformat:2 }}</td></tr>{% endif %}
+        <tr class="total"><td>Total à payer</td><td class="right">{{ invoice.net_amount|floatformat:2 }}</td></tr>
+        {% if invoice.coverage_rate %}<tr><td>dont part de l'assurance ({{ invoice.coverage_rate }} %, indicatif)</td><td class="right">{{ invoice.insurance_share|floatformat:2 }}</td></tr>{% endif %}
+    </tbody></table>
+    <p>Arrêtée la présente facture à la somme de : <strong>{{ amount_words }}</strong>.</p>
+    {% if payments %}<table><thead><tr><th>Paiement</th><th>Mode</th><th class="right">Montant (DA)</th></tr></thead><tbody>
+        {% for payment in payments %}<tr><td>{{ payment.paid_on|date:"d/m/Y" }}, reçu n° {{ payment.number }}</td><td>{{ payment.get_method_display }}</td><td class="right">{{ payment.amount|floatformat:2 }}</td></tr>{% endfor %}
+        {% if invoice.status != 'cancelled' %}<tr class="total"><td colspan="2">Reste à payer</td><td class="right">{{ invoice.unpaid_amount|floatformat:2 }}</td></tr>{% endif %}</tbody></table>{% endif %}
+    <p class="signature">Cachet et signature</p>
+{% endblock %}

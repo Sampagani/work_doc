@@ -1,56 +1,35 @@
 {% extends 'base.html' %}
-{% load django_bootstrap5 %}
-
+{% block title %}Rendez-vous manqués{% endblock %}
 {% block content %}
-<div class="container mt-4">
-    <h2>Rendez-vous manqués</h2>
-    
-    {% if missed_appointments %}
-        <table class="table table-bordered table-striped table-hover align-middle">
-            <thead class="text-white" style="background-color: #0c5c44;box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.2);">
-                <tr>
-                    <th>Patient</th>
-                    <th>Date du rendez-vous</th>
-                    <th>Heure</th>
-                    <th>Jours écoulés</th>
-                    <th>Dernière visite</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for appointment in missed_appointments %}
-                    <tr>
-                        <td class="d-flex align-items-center">
-                            {% if appointment.patient.profile_image %}
-                                <img src="{{ appointment.patient.profile_image.url }}" class="rounded-circle me-3" style="width: 45px; height: 45px; object-fit: cover;box-shadow: 3px 2px 5px rgba(2, 1, 80, 0.5);">
-                            {% endif %}
-                            <p class="h6">
-                                <span>{{ appointment.patient.last_name|upper }} {{ appointment.patient.first_name }}</span><br>
-                                <span class="text-muted" style="font-size: 0.9em;">
-                                    {% if appointment.patient.age %}{{ appointment.patient.age }} ans{% endif %}
-                                </span>
-                             </p>
-                        </td>
-                        <td>{{ appointment.date }}</td>
-                        <td>{{ appointment.start_time|time:"H:i" }}</td>
-                        <td>{{ appointment.time_since_missed }}</td>
-                        <td>
-                            {% if appointment.days_since_last_visit_value is not None %}
-                                <span class="badge bg-secondary">il y a {{ appointment.days_since_last_visit_value }} jour(s)</span>
-                            {% else %}
-                                <span class="badge bg-secondary">Aucune visite</span>
-                            {% endif %}
-                        </td>
-                        <td>
-                            <a href="{% url 'medical_records:patient_detail' pk=appointment.patient.pk %}" class="btn btn-sm btn-info">Voir le patient</a>
-                            <a href="{% url 'appointments:appointment_edit' pk=appointment.pk %}" class="btn btn-sm btn-warning">Modifier le rendez-vous</a>
-                        </td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    {% else %}
-        <p>Aucun rendez-vous manqué.</p>
-    {% endif %}
+<div class="container-fluid mt-4">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <h2 class="mb-0 me-auto">Rendez-vous manqués</h2>
+        <div class="btn-group"><a href="?" class="btn btn-sm {% if show_all %}btn-outline-secondary{% else %}btn-secondary{% endif %}">À relancer</a><a href="?all=1" class="btn btn-sm {% if show_all %}btn-secondary{% else %}btn-outline-secondary{% endif %}">Tous</a></div>
+    </div>
+    <div class="row g-3">
+        <div class="col-xl-9">
+        {% for appointment in page_obj %}
+            <div class="card mb-2"><div class="card-body p-3"><div class="row g-2">
+                <div class="col-md-6">
+                    <a href="{% url 'medical_records:patient_detail' pk=appointment.patient.pk %}" class="fw-bold text-decoration-none">{{ appointment.patient.last_name|upper }} {{ appointment.patient.first_name }}</a>{% if appointment.patient.phone_number %} <span class="ms-2"><i class="fas fa-phone me-1"></i>{{ appointment.patient.phone_number }}</span>{% endif %}
+                    <div>Manqué le <a href="{% url 'appointments:appointment_detail' appointment.pk %}">{{ appointment.date|date:"d/m/Y" }} à {{ appointment.start_time|time:"H:i" }}</a> (il y a {{ appointment.time_since_missed }} j){% if appointment.doctor %}, Dr. {{ appointment.doctor.last_name|default:appointment.doctor.username }}{% endif %}</div>
+                    <small class="text-muted">{% if appointment.days_since_last_visit is None %}Aucune visite{% else %}Dernière visite il y a {{ appointment.days_since_last_visit }} j{% endif %}</small>
+                    {% for other in appointment.rescheduled_to.all %}<div><span class="badge bg-success">Reprogrammé le {{ other.date|date:"d/m/Y" }}</span></div>{% empty %}{% if appointment.next_date %}<div><span class="badge bg-info text-dark">Autre rendez-vous le {{ appointment.next_date|date:"d/m/Y" }}</span></div>{% endif %}{% endfor %}
+                    {% if not appointment.patient.archived_at %}<a href="{% url 'appointments:appointment_add' %}?patient={{ appointment.patient.pk }}&amp;from={{ appointment.pk }}" class="btn btn-sm btn-success mt-2"><i class="fas fa-calendar-plus me-1"></i>Reprogrammer</a>{% endif %}
+                </div>
+                <div class="col-md-6">
+                    {% for reminder in appointment.reminders.all %}<div class="small">{{ reminder.at|date:"d/m/Y" }}, {{ reminder.get_channel_display|lower }}{% if reminder.author %}, par {{ reminder.author.display_name }}{% endif %}{% if reminder.note %} : {{ reminder.note }}{% endif %}</div>{% empty %}<div class="small text-muted">Aucune relance.</div>{% endfor %}
+                    <form method="post" action="{% url 'appointments:missed_reminder_add' appointment.pk %}" class="mt-2">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><div class="input-group input-group-sm"><select name="channel" class="form-select" style="max-width: 8rem;" aria-label="Moyen">{% for value, label in reminder_form.fields.channel.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select><input name="note" class="form-control" maxlength="255" placeholder="Résultat" aria-label="Résultat"><button class="btn btn-outline-primary">Noter</button></div></form>
+                </div>
+            </div></div></div>
+        {% empty %}<p>{% if show_all %}Aucun rendez-vous manqué.{% else %}Personne à relancer.{% endif %}</p>
+        {% endfor %}
+        {% include 'includes/pages.html' %}
+        </div>
+        <div class="col-xl-3"><div class="card" id="missed-rates"><div class="card-header">Taux d'absence par mois</div>
+            <table class="table table-sm mb-0"><thead><tr><th>Mois</th><th class="text-end">Manqués</th><th class="text-end">Taux</th></tr></thead><tbody>
+            {% for month, missed, expected, rate in rates %}<tr><td>{{ month|date:"F Y" }}</td><td class="text-end">{{ missed }} / {{ expected }}</td><td class="text-end fw-bold">{{ rate }} %</td></tr>{% empty %}<tr><td colspan="3" class="text-muted">Pas encore de rendez-vous passé.</td></tr>{% endfor %}</tbody></table>
+            <div class="card-footer small text-muted">Rendez-vous annulés non comptés.</div></div></div>
+    </div>
 </div>
 {% endblock %}

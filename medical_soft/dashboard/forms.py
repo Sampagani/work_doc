@@ -1,6 +1,6 @@
 # dashboard/forms.py
 from django import forms
-from medical_records.models import Medicine, MedicalAct  # Import MedicalAct
+from medical_records.models import InsurerPrice, MedicalAct, Medicine
 from medical_records.medicine_import import MODES
 from analyses.models import MedicalTest, ReferenceRange
 
@@ -14,8 +14,9 @@ class ClinicSettingsForm(forms.ModelForm):
 
     class Meta:
         model = ClinicSettings
-        fields = ['name', 'address', 'phone', 'logo', 'print_header', 'opening_time', 'closing_time',
-                  'closed_weekdays', 'first_weekday', 'appointment_minutes', 'show_obstetrics']
+        fields = ['name', 'address', 'phone', 'logo', 'print_header', 'legal_ids', 'opening_time', 'closing_time',
+                  'closed_weekdays', 'first_weekday', 'appointment_minutes', 'auto_missed',
+                  'show_obstetrics']
         widgets = {
             'opening_time': forms.TimeInput(format='%H:%M', attrs={'type': 'time'}),
             'closing_time': forms.TimeInput(format='%H:%M', attrs={'type': 'time'}),
@@ -79,19 +80,24 @@ class SafetyImportForm(forms.Form):
         help_text="Nom, version et date. Affichée sur la page d'ordonnance.")
 
 
-# New MedicalActForm
 class MedicalActForm(forms.ModelForm):
     # Obligatoire : un acte sans prix empêche de facturer la consultation.
     price = forms.DecimalField(
-        min_value=0, max_digits=10, decimal_places=2,
+        label="Prix (DA)", min_value=0, max_digits=10, decimal_places=2,
         help_text="Indiquez 0 si l'acte est gratuit.",
         widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
     )
 
     class Meta:
         model = MedicalAct
-        fields = ['name', 'description', 'price']
+        fields = ['name', 'category', 'duration_minutes', 'description', 'price']
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control'}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
         }
+
+
+InsurerPriceFormSet = forms.inlineformset_factory(
+    MedicalAct, InsurerPrice, fields=['insurer', 'price'], extra=2,
+    widgets={'insurer': forms.Select(attrs={'class': 'form-select'}),
+             'price': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'})})

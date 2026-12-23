@@ -68,11 +68,11 @@ class Lot2Tests(TestCase):
     # Accueil
     def test_home_shows_the_blocks_of_each_role(self):
         expected = {
-            'doctor': {'appointments', 'waiting', 'open', 'treatments', 'vaccines', 'results', 'unpaid'},
+            'doctor': {'revenue', 'appointments', 'waiting', 'open', 'treatments', 'vaccines', 'results', 'unpaid'},
             'replacement': {'appointments', 'waiting', 'open', 'treatments', 'vaccines', 'results', 'unpaid'},
             'nurse': {'appointments', 'waiting', 'open', 'treatments', 'vaccines', 'results'},
             'secretary': {'appointments', 'waiting', 'open', 'treatments', 'vaccines', 'unpaid'},
-            'accountant': {'unpaid'},
+            'accountant': {'revenue', 'unpaid'},
             'admin': {'admin'},
         }
         for role, blocks in expected.items():
@@ -218,7 +218,9 @@ class Lot2Tests(TestCase):
         self.client.force_login(self.users['admin'])
         self.assertEqual(self.client.post(reverse('dashboard:clinic_settings'), self.settings_data()).status_code, 302)
         self.assertEqual(end_time_for(time(9)), time(9, 30))
-        self.assertEqual(first_free_slot(date(2026, 1, 17)), (date(2026, 1, 19), time(8, 30), time(9)))
+        today = timezone.localdate()
+        saturday = today + timedelta(days=(5 - today.weekday()) % 7 + 7)
+        self.assertEqual(first_free_slot(saturday), (saturday + timedelta(days=2), time(8, 30), time(9)))
         self.client.force_login(self.doctor)
         page = self.client.get(reverse('appointments:appointment_list'))
         self.assertEqual([day.weekday() for day in page.context['days_of_week']], [0, 1, 2, 3, 4])

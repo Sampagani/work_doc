@@ -17,6 +17,7 @@
                 {% bootstrap_field form.phone %}
                 {% bootstrap_field form.logo %}
                 {% bootstrap_field form.print_header %}
+                {% bootstrap_field form.legal_ids %}
             </div>
         </div>
         <div class="card mb-3">
@@ -29,6 +30,7 @@
                 </div>
                 {% bootstrap_field form.closed_weekdays %}
                 {% bootstrap_field form.first_weekday %}
+                {% bootstrap_field form.auto_missed %}
                 <p class="text-muted small mb-0">Un jour fermé n'apparaît pas dans l'agenda, sauf s'il contient déjà un rendez-vous.
                     La nouvelle durée s'applique aux prochains rendez-vous, pas à ceux déjà enregistrés.</p>
             </div>
@@ -38,6 +40,7 @@
             <div class="card-body">{% bootstrap_field form.show_obstetrics %}</div>
         </div>
         <button type="submit" class="btn btn-primary">Enregistrer</button>
+        <a href="{% url 'appointments:setup' %}" class="btn btn-outline-secondary">Motifs de rendez-vous, salles et assurances</a>
     </form>
 </div>
 {% endblock %}

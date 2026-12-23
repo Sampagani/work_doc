@@ -2,7 +2,7 @@
 {% load static %}
 {% load django_bootstrap5 %}
 
-{% block title %}Conversation avec {{ other_participant.get_full_name|default:other_participant.username }}{% endblock %}
+{% block title %}Conversation avec {{ other_participant.display_name }}{% endblock %}
 
 {% block content %}
 <div class="container-fluid pt-3">
@@ -15,49 +15,21 @@
             {% if other_participant.profile_image %}
                 <img src="{{ other_participant.profile_image.url }}" alt="{{ other_participant.username }}" class="rounded-circle mx-1" style="width: 30px; height: 30px; object-fit: cover;">
             {% endif %}
-            {{ other_participant.get_full_name|default:other_participant.username }}
+            {{ other_participant.display_name }}
         </h2>
     </div>
 
     <div class="card shadow-sm">
-        <div class="card-body message-container p-3" id="message-container" style="max-height: 65vh; overflow-y: auto;">
-            {% for message in messages_list %}
-                <div class="d-flex mb-3 {% if message.sender == request.user %}justify-content-end{% else %}justify-content-start{% endif %}">
-                    {% if message.sender != request.user and other_participant.profile_image %}
-                        <img src="{{ other_participant.profile_image.url }}" alt="{{ other_participant.username }}" class="rounded-circle me-2 align-self-end" style="width: 35px; height: 35px; object-fit: cover;">
-                    {% elif message.sender != request.user %}
-                         <span class="me-2 bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center align-self-end" style="width: 35px; height: 35px; font-size: 1rem;">
-                            {{ other_participant.username|slice:":1"|upper }}
-                        </span>
-                    {% endif %}
-
-                    <div class="message-bubble p-2 rounded-3 shadow-sm {% if message.sender == request.user %}bg-primary text-white ms-auto{% else %}bg-light text-dark me-auto{% endif %}" style="max-width: 70%;">
-                        <p class="mb-1 small">{{ message.content|linebreaksbr }}</p>
-                        <small class="d-block text-end {% if message.sender == request.user %}text-white-50{% else %}text-muted{% endif %}" style="font-size: 0.75rem;">
-                            {{ message.timestamp|date:"d/m H:i" }}
-                            {% if message.sender == request.user and message.is_read %}
-                                <i class="fas fa-check-double ms-1 text-info" title="Lu"></i>
-                            {% elif message.sender == request.user %}
-                                <i class="fas fa-check ms-1" title="Envoyé"></i>
-                            {% endif %}
-                        </small>
-                    </div>
-
-                     {% if message.sender == request.user and request.user.profile_image %}
-                        <img src="{{ request.user.profile_image.url }}" alt="Mon profil" class="rounded-circle ms-2 align-self-end" style="width: 35px; height: 35px; object-fit: cover;">
-                    {% elif message.sender == request.user %}
-                         <span class="ms-2 bg-primary text-white rounded-circle d-flex align-items-center justify-content-center align-self-end" style="width: 35px; height: 35px; font-size: 1rem;">
-                            {{ request.user.username|slice:":1"|upper }}
-                        </span>
-                    {% endif %}
-                </div>
+        <div class="card-body message-container p-3" id="message-container" data-new="{% url 'messaging:new_messages' conversation.pk %}" data-last="{{ last_id }}" aria-live="polite" style="max-height: 65vh; overflow-y: auto;">
+            {% for message in messages_list %}{% include 'messaging/_message.html' %}
             {% empty %}
-                <p class="text-center text-muted fst-italic">Aucun message. Écrivez le premier ci-dessous.</p>
+                <p class="text-center text-muted fst-italic" id="no-message">Aucun message. Écrivez le premier ci-dessous.</p>
             {% endfor %}
         </div>
         <div class="card-footer bg-white py-2 border-top">
             <form method="post">
                 {% csrf_token %}
+                {{ form.patient }}<div class="mb-1">{% include 'messaging/_patient_picker.html' %}</div>
                 <div class="input-group input-group-sm align-items-center">
                     {# MODIFIED: Manual rendering of the textarea #}
                     <textarea name="{{ form.content.name }}"
@@ -149,4 +121,5 @@
         }
     });
 </script>
+<script src="{% static 'js/patient_picker.js' %}"></script><script src="{% static 'js/conversation.js' %}"></script>
 {% endblock %}

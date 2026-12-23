@@ -5,10 +5,10 @@ from django.urls import reverse_lazy
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from .forms import (
-    ClinicSettingsForm, MedicalActForm, MedicalTestForm, MedicineForm, MedicineImportForm, ReferenceRangeFormSet,
+    ClinicSettingsForm, InsurerPriceFormSet, MedicalActForm, MedicalTestForm, MedicineForm, MedicineImportForm, ReferenceRangeFormSet,
     SafetyImportForm)
 from .models import ClinicSettings
-from medical_records.models import Medicine, MedicalAct  # Import MedicalAct
+from medical_records.models import Insurer, InsurerPrice, MedicalAct, Medicine
 from medical_records.medicine_import import import_medicines
 from medical_records.tables import TableError
 from analyses.common import install_common_tests
@@ -208,28 +208,65 @@ class MedicalActListView(LoginRequiredMixin, generic.ListView):
     model = MedicalAct
     template_name = 'dashboard/medicalact_list.html'
     context_object_name = 'medicalacts'
+    queryset = MedicalAct.objects.prefetch_related('insurer_prices__insurer')
     ordering = ['name']
     paginate_by = 10
 
-class MedicalActCreateView(LoginRequiredMixin, generic.CreateView):
+def price_history(act):
+    """Changements de prix, du plus récent au plus ancien : date, auteur, tarif, ancien et nouveau prix."""
+    insurers = dict(Insurer.objects.values_list('pk', 'name'))
+    records = [(record, 'Prix du catalogue') for record in act.history.select_related('history_user')]
+    records += [(record, insurers.get(record.insurer_id, 'Assurance'))
+                for record in InsurerPrice.history.filter(medical_act_id=act.pk).select_related('history_user')]
+    current, changes = {}, []
+    for record, label in sorted(records, key=lambda item: (item[0].history_date, item[0].history_id)):
+        price = None if record.history_type == '-' else record.price
+        if label in current and current[label] == price or label not in current and price is None:
+            continue
+        changes.append({'at': record.history_date, 'user': record.history_user, 'label': label,
+                        'old': current.get(label), 'new': price, 'reason': record.history_change_reason})
+        current[label] = price
+    return changes[::-1]
+
+
+class MedicalActEditMixin(LoginRequiredMixin):
+    """Un acte et ses tarifs par assurance, enregistrés ensemble."""
     model = MedicalAct
     form_class = MedicalActForm
     template_name = 'dashboard/medicalact_form.html'
     success_url = reverse_lazy('dashboard:medicalact_list')
+    saved_message = ''
+
+    def prices(self):
+        # Une page sans tableau de tarifs garde les tarifs existants.
+        data = self.request.POST if 'prices-TOTAL_FORMS' in self.request.POST else None
+        return InsurerPriceFormSet(data, instance=self.object, prefix='prices')
+
+    def get_context_data(self, **kwargs):
+        kwargs.setdefault('prices', self.prices())
+        return super().get_context_data(
+            changes=price_history(self.object) if self.object else [], **kwargs)
 
     def form_valid(self, form):
-        messages.success(self.request, 'Acte médical ajouté.')
-        return super().form_valid(form)
+        prices = self.prices()
+        if prices.is_bound and not prices.is_valid():
+            return self.render_to_response(self.get_context_data(form=form, prices=prices))
+        with transaction.atomic():
+            response = super().form_valid(form)
+            if prices.is_bound:
+                prices.instance = self.object
+                prices.save()
+        messages.success(self.request, self.saved_message)
+        return response
 
-class MedicalActUpdateView(LoginRequiredMixin, generic.UpdateView):
-    model = MedicalAct
-    form_class = MedicalActForm
-    template_name = 'dashboard/medicalact_form.html'
-    success_url = reverse_lazy('dashboard:medicalact_list')
 
-    def form_valid(self, form):
-        messages.success(self.request, 'Acte médical modifié.')
-        return super().form_valid(form)
+class MedicalActCreateView(MedicalActEditMixin, generic.CreateView):
+    saved_message = 'Acte médical ajouté.'
+
+
+class MedicalActUpdateView(MedicalActEditMixin, generic.UpdateView):
+    saved_message = 'Acte médical modifié.'
+
 
 class MedicalActDeleteView(LoginRequiredMixin, ProtectedDeleteMixin, generic.DeleteView):
     model = MedicalAct

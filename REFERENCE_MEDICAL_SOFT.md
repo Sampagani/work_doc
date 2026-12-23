@@ -37,6 +37,20 @@
 - **ECG :** rythme, fréquence, axe, PR, QRS, QT ; QTc selon Fridericia.
 - **Fichiers :** `analyses/services.py`, `analyses/common.py`, `riskcalculation/services.py`, `medical_records/charts.py`, `medicine_import.py`, `tables.py`, `static/js/charts.js`.
 
+**Mise à jour du lot 5 :**
+
+- **Paiements (`billing`) :** chaque `Payment` garde sa date, son montant, son mode et la personne qui encaisse. `amount_paid` est la somme des paiements valides. Un revenu est compté le jour du paiement, et non plus le jour de la facture.
+- **Anciennes factures :** elles gardent leur numéro. Le montant déjà payé devient un paiement « Non précisé », daté du jour de la facture. Les totaux ne changent pas.
+- **Numéros :** factures, reçus et dépenses ont chacun leur suite, sans trou. Rien n'est effacé : une annulation garde l'auteur, la date et le motif. Seule la suppression définitive d'un patient retire ses factures.
+- **Caisse (`CashClosing`) :** après la clôture, la journée est verrouillée. Annuler ensuite un paiement crée un remboursement daté du jour. Seul un médecin peut rouvrir une caisse. La secrétaire et le remplaçant voient les 7 derniers jours non clôturés.
+- **Assurance :** la part de l'assurance est indicative. L'application n'envoie rien à la CNAS ni à la CASNOS. La facture garde l'assurance du jour où elle est créée.
+- **Agenda (`appointments`) :** `Room`, `AppointmentType`, `DoctorSchedule`, `DoctorLeave`. Durée retenue : le motif, sinon le médecin, sinon le cabinet. Un horaire ou un chevauchement gênant avertit sans bloquer.
+- **Rendez-vous manqués :** marqués à l'ouverture de l'accueil ou de l'agenda, à partir du lendemain, sur les 31 derniers jours. Réglable dans « Réglages du cabinet ».
+- **Exports :** vrais fichiers `.xlsx`, sans bibliothèque ajoutée ; un texte n'est jamais lu comme une formule. Chaque export est noté dans le journal d'accès.
+- **Messages :** la page demande les nouveaux messages toutes les 5 secondes, et la cloche toutes les 30 secondes, seulement si l'onglet est visible.
+- **Réglages :** `/appointments/setup/` (motifs, salles, assurances, administrateur), `/appointments/doctor/<numéro>/` (horaires et congés, le médecin ou l'administrateur).
+- **Fichiers :** `billing/services.py`, `billing/reports.py`, `billing/words.py`, `appointments/services.py`, `appointments/agenda.py`, `medical_records/spreadsheet.py`, `static/js/agenda.js`, `static/js/conversation.js`. Tests : `billing/test_lot5.py`.
+
 **Comment lire les constats :**
 
 | Marque | Sens |
@@ -862,11 +876,11 @@ Statuts prévus : `scheduled`, `in_progress`, `completed`, `cancelled`. L'interf
 
 ### 7.3 Rendez-vous (`appointments`)
 
-- Calendrier par semaine, navigation avant et arrière.
+- Calendrier par jour, semaine ou mois, par médecin ou par salle ; déplacement à la souris.
 - Liste des rendez-vous à venir, recherche par patient.
-- Heure de fin calculée automatiquement (20 minutes).
-- Statuts : prévu, terminé, manqué, annulé.
-- Liste des rendez-vous manqués avec délai écoulé et dernière visite.
+- Heure de fin calculée selon le motif, le médecin ou le cabinet. Créneaux libres et rendez-vous répétés.
+- Statuts : prévu, confirmé, arrivé, en consultation, terminé, manqué, annulé.
+- Liste des rendez-vous manqués avec relances et taux d'absence par mois.
 - Suivi planifié depuis la consultation, au premier créneau libre.
 - Avertissement si deux rendez-vous se chevauchent.
 
@@ -895,10 +909,11 @@ Statuts prévus : `scheduled`, `in_progress`, `completed`, `cancelled`. L'interf
 ### 7.7 Facturation (`billing`)
 
 - Liste groupée par date avec sous-totaux de la page.
-- Paiement, remise, note, statut.
+- Paiements séparés avec reçu, remise et annulation avec motif, note, statut ; facture et relevé à imprimer.
+- Caisse du jour avec clôture, dépenses, exports Excel.
 - Statuts : en attente, partiellement payée, payée, annulée.
-- Liste des impayés.
-- Revenus par jour, semaine et mois, en tableau et en graphique.
+- Impayés par patient, avec ancienneté et relances.
+- Revenus par jour, semaine et mois, par médecin, acte et mode de paiement ; bénéfice.
 
 ### 7.8 Risque cardiovasculaire (`riskcalculation`)
 
@@ -915,7 +930,7 @@ Depuis le lot 4, chaque résultat est enregistré dans le dossier. CHA₂DS₂-V
 - Conversations à deux entre utilisateurs.
 - Recherche d'un destinataire, compteur de messages non lus dans la barre du haut.
 - Indicateur « envoyé » ou « lu ».
-- Pas de mise à jour en direct : il faut recharger la page.
+- Nouveaux messages affichés sans recharger la page ; patient lié à un message ; tâches.
 
 ### 7.10 Catalogues (`dashboard`)
 
@@ -1161,13 +1176,13 @@ Défauts constatés :
 | Total | Somme des prix des actes de la consultation |
 | Reste à payer | total − payé − remise |
 | Payée | montant payé = total − remise (un montant supérieur est refusé) |
-| Revenu du rapport | Somme des montants payés |
+| Revenu du rapport | Somme des paiements valides, au jour du paiement |
 
-> **Le montant saisi remplace le précédent ✅.** Pour un patient qui paie 500 puis 700, il faut saisir **1200**, pas 700. L'intitulé « Record Payment » laisse croire l'inverse.
+> **Depuis le lot 5, les paiements s'additionnent ✅.** Pour un patient qui paie 500 puis 700, saisir **700** au second paiement.
 
-- Choisir le statut « Paid » remplit automatiquement le montant payé (total − remise) 📖.
+- Le statut se calcule seul à partir des paiements et de la remise ✅.
 - Une consultation sans acte crée une facture de 0 DA « en attente » ✅.
-- Un acte ajouté après la fin n'est pas ajouté à la facture ✅.
+- Un acte oublié s'ajoute depuis la facture, avec un motif ✅.
 - Le prix est copié : changer le tarif d'un acte ne modifie pas les anciennes factures.
 
 ### 12.2 Consultation et santé
@@ -1713,7 +1728,7 @@ La colonne « Bug » décrit l'ancien comportement. Tests : `medical_records/tes
 
 **12 écrans jamais appelés**
 
-`widgets/medicine_widget` · `medical_records/_waiting_list` · `medical_records/prescription_detail` · `medical_records/prescription_form` · `medical_records/consultation_note_detail` · `medical_records/consultation_note_form` · `includes/sidebar_menu` · `orientations/orientation_letter_print1` · `analyses/analyses_test_confirm_delete` · `analyses/analyses_test_pdf` · `analyses/analyses_test_results_form1` · `appointments/_appointment_row_and_calendar`
+`widgets/medicine_widget` · `medical_records/_waiting_list` · `medical_records/prescription_detail` · `medical_records/prescription_form` · `medical_records/consultation_note_detail` · `medical_records/consultation_note_form` · `includes/sidebar_menu` · `orientations/orientation_letter_print1` · `analyses/analyses_test_confirm_delete` · `analyses/analyses_test_pdf` · `analyses/analyses_test_results_form1`
 
 **Fonctions prêtes mais sans bouton**
 

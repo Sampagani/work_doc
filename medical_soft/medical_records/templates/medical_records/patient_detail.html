@@ -16,6 +16,13 @@
         <div class="col-lg-6">{% problem_editor patient %}</div>
         <div class="col-lg-6">{% current_treatment_card patient %}</div>
     </div>
+    <div class="card mb-3" id="patient-account"><div class="card-body py-2 d-flex flex-wrap align-items-center gap-2">
+        <span class="me-auto"><a href="{% url 'billing:patient_invoice_list' patient.pk %}" class="fw-bold {% if balance %}text-danger{% else %}text-success{% endif %}">{% if balance %}Reste à payer : {{ balance|floatformat:2 }} DA{% else %}Compte à jour{% endif %}</a>
+            <small class="d-block text-muted">{% if patient.insurer %}{{ patient.insurer }}{% if patient.insurance_number %}, n° {{ patient.insurance_number }}{% endif %}{% if patient.coverage_rate is not None %}, {{ patient.coverage_rate }} %{% endif %}{% else %}Aucune assurance enregistrée{% endif %}</small></span>
+        {% if not patient.archived_at %}<a href="{% url 'appointments:appointment_add' %}?patient={{ patient.pk }}" class="btn btn-sm btn-outline-success"><i class="fas fa-calendar-plus me-1"></i>Rendez-vous</a>{% endif %}
+        <a href="{% url 'messaging:task_list' %}?patient={{ patient.pk }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-list-check me-1"></i>Ajouter une tâche</a>
+        <a href="{% url 'messaging:start_conversation' %}?patient={{ patient.pk }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-envelope me-1"></i>En parler à un collègue</a>
+    </div>{% if tasks %}<ul class="list-group list-group-flush">{% for task in tasks %}<li class="list-group-item py-1 small{% if task.is_late %} text-danger{% endif %}">À faire le {{ task.due_on|date:"d/m/Y" }} par {{ task.assigned_to.display_name }} : {{ task.title }}</li>{% endfor %}</ul>{% endif %}</div>
     {% allergy_editor patient %}
     <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
         <li class="nav-item" role="presentation">

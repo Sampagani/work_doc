@@ -1,116 +1,137 @@
-# # appointments/forms.py
-# from django import forms
-# from .models import Appointment
-# from django.utils import timezone
-# from django.core.exceptions import ValidationError
-
-# class AppointmentForm(forms.ModelForm):
-#     class Meta:
-#         model = Appointment
-#         fields = ['patient', 'date', 'start_time', 'end_time', 'notes']
-#         widgets = {
-#             'date': forms.DateInput(attrs={'type': 'date'}),
-#             'start_time': forms.TimeInput(attrs={'type': 'time'}),
-#             'end_time': forms.TimeInput(attrs={'type': 'time'}),
-#         }
-#     def clean_date(self):
-#         date = self.cleaned_data.get('date')
-#         if date and date < timezone.now().date():
-#             raise ValidationError("Choisissez une date à venir.")
-#         return date
-    
-#     def clean(self):
-#         cleaned_data = super().clean()
-#         start_time = cleaned_data.get("start_time")
-#         end_time = cleaned_data.get("end_time")
-
-#         if start_time and end_time and start_time >= end_time:
-#             raise ValidationError("L'heure de début doit être avant l'heure de fin.")
-#         return cleaned_data
-
 # appointments/forms.py
 from django import forms
-from .models import Appointment
-from medical_records.models import Patient # Ensure Patient is imported
-from django.utils import timezone
-from django.db.models import Q
 from django.core.exceptions import ValidationError
-from .services import end_time_for
+from django.db.models import Q
+from django.utils import timezone
+
+from accounts.models import UserProfile
+from dashboard.models import WEEKDAYS
+from medical_records.models import Insurer, Patient
+
+from .models import Appointment, AppointmentType, DoctorLeave, DoctorSchedule, MissedReminder, Room
+from .services import INTERVALS, doctors, end_time_for
+
 
 class AppointmentForm(forms.ModelForm):
+    repeat = forms.ChoiceField(label="Répéter", choices=INTERVALS, required=False)
+    count = forms.IntegerField(
+        label="Nombre total de rendez-vous", min_value=2, max_value=24, required=False,
+        help_text="Avec le premier. Un jour fermé ou pris est remplacé par le créneau libre suivant.")
+
     class Meta:
         model = Appointment
-        fields = ['patient', 'date', 'start_time', 'end_time', 'notes']
+        fields = ['patient', 'kind', 'doctor', 'room', 'date', 'start_time', 'end_time', 'notes']
         widgets = {
-            'date': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date', 'class': 'form-control'}),
-            'start_time': forms.TimeInput(attrs={'type': 'time', 'class': 'form-control'}),
-            # Make end_time readonly in the widget, it will be set by JS and validated/set in backend
-            'end_time': forms.TimeInput(attrs={'type': 'time', 'class': 'form-control', 'readonly': 'readonly'}),
-            'notes': forms.Textarea(attrs={'rows': 3, 'class': 'form-control'}),
+            'date': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+            'start_time': forms.TimeInput(format='%H:%M', attrs={'type': 'time'}),
+            # Calculée par le serveur d'après la durée.
+            'end_time': forms.TimeInput(format='%H:%M', attrs={'type': 'time', 'readonly': 'readonly'}),
+            'notes': forms.Textarea(attrs={'rows': 3}),
         }
 
     def __init__(self, *args, **kwargs):
-        # Pop 'selected_patient_instance' before calling super if you pass it this way
-        # Or, rely on initial data as originally designed
-        initial_data = kwargs.get('initial', {})
-        selected_patient_pk = initial_data.get('patient')
-
         super().__init__(*args, **kwargs)
-
-        if selected_patient_pk and not self.instance.pk: # If patient is pre-selected for a new appointment
-            try:
-                # Ensure the patient exists, not strictly necessary here as view does get_object_or_404
-                # but good for robustness if form used elsewhere.
-                patient = Patient.objects.get(pk=selected_patient_pk)
-                self.fields['patient'].initial = patient.pk
-                self.fields['patient'].widget = forms.HiddenInput()
-            except Patient.DoesNotExist:
-                # If patient somehow doesn't exist, let the form render normally
-                # (though the view's get_object_or_404 should prevent this)
-                pass
-        else:
-            # Ensure patient field uses a standard select widget if not pre-selected or if editing
-            self.fields['patient'].widget.attrs.update({'class': 'form-select'})
-
+        if self.initial.get('patient') and not self.instance.pk:
+            self.fields['patient'].widget = forms.HiddenInput()
         # Pas de nouveau rendez-vous pour un patient archivé ; un rendez-vous existant reste modifiable.
         self.fields['patient'].queryset = Patient.objects.filter(
             Q(archived_at__isnull=True) | Q(pk=self.instance.patient_id))
-
-
-        # End_time is no longer strictly required from user input as it will be calculated
+        # Un choix retiré des réglages reste valable pour les rendez-vous qui l'utilisent.
+        for name, model in (('kind', AppointmentType), ('room', Room)):
+            choices = model.objects.filter(Q(active=True) | Q(pk=getattr(self.instance, f'{name}_id')))
+            if choices.exists():
+                self.fields[name].queryset = choices
+            else:
+                del self.fields[name]
+        self.fields['doctor'].queryset = UserProfile.objects.filter(
+            Q(pk__in=doctors()) | Q(pk=self.instance.doctor_id)).order_by('last_name', 'username')
+        self.fields['doctor'].label_from_instance = lambda user: f"Dr. {user.get_full_name() or user.username}"
         self.fields['end_time'].required = False
-
+        if self.instance.pk:
+            del self.fields['repeat'], self.fields['count']
 
     def clean_date(self):
         date = self.cleaned_data.get('date')
-        # Allow same-day appointments if editing an existing one
         if date and date < timezone.localdate() and not self.instance.pk:
             raise ValidationError("Choisissez aujourd'hui ou une date à venir.")
         return date
 
     def clean(self):
-        cleaned_data = super().clean()
-        start_time = cleaned_data.get("start_time")
-        # end_time is initially from the form (might be empty or from JS)
-        end_time = cleaned_data.get("end_time")
-        date = cleaned_data.get("date")
+        data = super().clean()
+        start_time = data.get('start_time')
+        if start_time and data.get('date'):
+            # La fin suit la durée du motif, du médecin ou du cabinet. Sans changement, elle reste la même.
+            unchanged = self.instance.pk and not {'start_time', 'kind'} & set(self.changed_data)
+            data['end_time'] = self.instance.end_time if unchanged else end_time_for(
+                start_time, data.get('doctor'), data.get('kind') if 'kind' in self.fields else self.instance.kind)
+            if start_time >= data['end_time']:
+                raise ValidationError("L'heure de début doit être avant l'heure de fin.")
+        if data.get('repeat') and not data.get('count') and 'count' not in self.errors:
+            self.add_error('count', "Indiquez le nombre de rendez-vous.")
+        return data
 
-        # La fin suit la durée réglée. Un rendez-vous dont l'heure ne change pas garde la sienne.
-        if start_time and date:
-            unchanged = self.instance.pk and start_time == self.instance.start_time
-            end_time = self.instance.end_time if unchanged else end_time_for(start_time)
-            cleaned_data['end_time'] = end_time
 
-        # Validate start_time is before end_time (using the potentially auto-calculated end_time)
-        if start_time and end_time and start_time >= end_time:
-            # This error implies an issue if end_time was auto-calculated,
-            # or if user somehow overrode a readonly field with invalid data.
-            raise ValidationError("L'heure de début doit être avant l'heure de fin.")
-        
-        # Ensure patient is provided, especially if it was a hidden field
-        # The form's 'patient' field will handle 'required' validation if it's not HiddenInput
-        # If it IS HiddenInput, we need to ensure it got a value.
-        # The 'initial' and widget handling in __init__ should cover this.
-        # Django's default field validation for ForeignKey will also check if 'patient' is empty.
+class ScheduleForm(forms.ModelForm):
+    """Deux plages par jour, matin et après-midi. Tout vide : horaires du cabinet."""
 
-        return cleaned_data
+    class Meta:
+        model = DoctorSchedule
+        fields = ['minutes']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for day, _ in WEEKDAYS:
+            ranges = self.instance.hours.get(str(day), [])
+            for index, name in enumerate(self.names(day)):
+                pair = ranges[index // 2] if index // 2 < len(ranges) else ['', '']
+                self.fields[name] = forms.TimeField(
+                    required=False, initial=pair[index % 2],
+                    widget=forms.TimeInput(format='%H:%M', attrs={'type': 'time', 'class': 'form-control form-control-sm'}))
+
+    @staticmethod
+    def names(day):
+        return [f'{part}_{day}' for part in ('start1', 'end1', 'start2', 'end2')]
+
+    def days(self):
+        return [(label, [self[name] for name in self.names(day)],
+                 [error for name in self.names(day) for error in self.errors.get(name, [])]) for day, label in WEEKDAYS]
+
+    def clean(self):
+        data, self.hours = super().clean(), {}
+        for day, _ in WEEKDAYS:
+            start1, end1, start2, end2 = (data.get(name) for name in self.names(day))
+            ranges = []
+            for start, end, name in ((start1, end1, 'end1'), (start2, end2, 'end2')):
+                if bool(start) != bool(end):
+                    self.add_error(f'{name}_{day}', "Indiquez le début et la fin.")
+                elif start and end:
+                    if end <= start:
+                        self.add_error(f'{name}_{day}', "La fin doit suivre le début.")
+                    ranges.append([f'{start:%H:%M}', f'{end:%H:%M}'])
+            if len(ranges) == 2 and start2 < end1:
+                self.add_error(f'end2_{day}', "La deuxième plage doit suivre la première.")
+            if ranges:
+                self.hours[str(day)] = ranges
+        return data
+
+    def save(self, commit=True):
+        self.instance.hours = self.hours
+        return super().save(commit)
+
+
+class LeaveForm(forms.ModelForm):
+    class Meta:
+        model = DoctorLeave
+        fields = ['first_day', 'last_day', 'reason']
+        widgets = {name: forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}) for name in ('first_day', 'last_day')}
+
+
+class MissedReminderForm(forms.ModelForm):
+    class Meta:
+        model = MissedReminder
+        fields = ['channel', 'note']
+
+
+KindFormSet = forms.modelformset_factory(AppointmentType, fields=['name', 'minutes', 'active'], extra=2)
+RoomFormSet = forms.modelformset_factory(Room, fields=['name', 'active'], extra=2)
+InsurerFormSet = forms.modelformset_factory(Insurer, fields=['name', 'active'], extra=2)

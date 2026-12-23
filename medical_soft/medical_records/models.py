@@ -1,4 +1,4 @@
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 from django.core.exceptions import ValidationError
@@ -9,6 +9,34 @@ from datetime import date, timedelta
 
 from .allergies import normalize
 from .validators import validate_medical_file
+
+class Insurer(models.Model):
+    """Organisme d'assurance : CNAS, CASNOS, mutuelle…"""
+    name = models.CharField("nom", max_length=100, unique=True)
+    active = models.BooleanField("utilisé", default=True)
+
+    class Meta:
+        ordering = ['name']
+        verbose_name = "organisme d'assurance"
+        verbose_name_plural = "organismes d'assurance"
+
+    def __str__(self):
+        return self.name
+
+
+class ContactLog(models.Model):
+    """Relance d'un patient : qui l'a contacté, quand et comment."""
+    CHANNEL_CHOICES = [('phone', 'Téléphone'), ('sms', 'SMS'), ('letter', 'Courrier'), ('other', 'Autre')]
+    at = models.DateTimeField("date", auto_now_add=True)
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+', verbose_name="par")
+    channel = models.CharField("moyen", max_length=10, choices=CHANNEL_CHOICES, default='phone')
+    note = models.CharField("résultat", max_length=255, blank=True)
+
+    class Meta:
+        abstract = True
+        ordering = ['-at', '-pk']
+
 
 class Patient(models.Model):
     GENDER_CHOICES = [
@@ -54,6 +82,11 @@ class Patient(models.Model):
     emergency_contact_name = models.CharField("contact d'urgence", max_length=150, blank=True)
     emergency_contact_phone = models.CharField("téléphone du contact", max_length=20, blank=True)
     treating_doctor = models.CharField("médecin traitant", max_length=150, blank=True)
+    insurer = models.ForeignKey(
+        Insurer, on_delete=models.PROTECT, blank=True, null=True, related_name='patients', verbose_name="assurance")
+    insurance_number = models.CharField("numéro d'assuré", max_length=50, blank=True)
+    coverage_rate = models.PositiveSmallIntegerField(
+        "taux de prise en charge (%)", blank=True, null=True, validators=[MaxValueValidator(100)])
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     history = HistoricalRecords()
@@ -99,14 +132,26 @@ class Allergy(models.Model):
 
 
 class WaitingList(models.Model):
+    PRIORITY_CHOICES = [(0, 'Normal'), (1, 'Prioritaire'), (2, 'Urgent')]
     patient = models.OneToOneField(Patient, on_delete=models.CASCADE, related_name='waiting_list_entry')
-    added_at = models.DateTimeField(auto_now_add=True)
+    added_at = models.DateTimeField("arrivé à", auto_now_add=True)
+    priority = models.PositiveSmallIntegerField("priorité", choices=PRIORITY_CHOICES, default=0)
 
     def __str__(self):
         return f"{self.patient.first_name} {self.patient.last_name}"
     
     class Meta:
-        ordering = ['added_at']
+        # Les urgences d'abord, puis l'ordre d'arrivée.
+        ordering = ['-priority', 'added_at']
+
+    @property
+    def minutes_waiting(self):
+        return max(0, int((timezone.now() - self.added_at).total_seconds() // 60))
+
+    @property
+    def wait_label(self):
+        hours, minutes = divmod(self.minutes_waiting, 60)
+        return f"{hours} h {minutes:02d}" if hours else f"{minutes} min"
 
 class MedicalHistory(models.Model):
     patient = models.OneToOneField(Patient, on_delete=models.CASCADE, related_name='medical_history')
@@ -359,12 +404,51 @@ class VitalThreshold(models.Model):
 
 
 class MedicalAct(models.Model):
+    CATEGORY_CHOICES = [
+        ('consultation', 'Consultation'),
+        ('exploration', 'Exploration (ECG, échographie…)'),
+        ('care', 'Soins'),
+        ('technical', 'Acte technique'),
+        ('document', 'Certificat et document'),
+        ('other', 'Autre'),
+    ]
     name = models.CharField(max_length=200, verbose_name="nom")
+    category = models.CharField("catégorie", max_length=15, choices=CATEGORY_CHOICES, blank=True)
+    duration_minutes = models.PositiveSmallIntegerField(
+        "durée (minutes)", blank=True, null=True, validators=[MinValueValidator(1), MaxValueValidator(480)])
     description = models.TextField(blank=True, null=True, verbose_name="description")
     price = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True, verbose_name="prix")  # Adding price field
+    history = HistoricalRecords()
 
     def __str__(self):
         return self.name
+
+    def price_for(self, patient):
+        """Tarif de l'assurance du patient, sinon prix du catalogue."""
+        if patient.insurer_id:
+            special = self.insurer_prices.filter(insurer=patient.insurer_id).first()
+            if special:
+                return special.price
+        return self.price
+
+
+class InsurerPrice(models.Model):
+    """Tarif d'un acte pour les patients d'un organisme."""
+    medical_act = models.ForeignKey(MedicalAct, on_delete=models.CASCADE, related_name='insurer_prices')
+    insurer = models.ForeignKey(Insurer, on_delete=models.PROTECT, related_name='prices', verbose_name="assurance")
+    price = models.DecimalField("prix", max_digits=10, decimal_places=2, validators=[MinValueValidator(0)])
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ['insurer__name']
+        constraints = [models.UniqueConstraint(
+            fields=['medical_act', 'insurer'], name='one_price_per_insurer',
+            violation_error_message="Ce tarif existe déjà pour cette assurance.")]
+        verbose_name = "tarif par assurance"
+        verbose_name_plural = "tarifs par assurance"
+
+    def __str__(self):
+        return f"{self.insurer} : {self.price}"
 
 class ConsultationAct(models.Model):
     consultation = models.ForeignKey(Consultation, on_delete=models.CASCADE)

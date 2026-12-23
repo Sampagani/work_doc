@@ -1,0 +1,19 @@
+{# Jour et semaine : une colonne par jour, par médecin ou par salle. Les cases se déplacent à la souris. #}
+<div class="agenda-scroll"><div class="agenda" id="agenda" data-scale="{{ grid.scale }}" data-first="{{ grid.first_minute }}" data-add="{% url 'appointments:appointment_add' %}" style="--columns: {{ grid.columns|length }}; --body: {{ grid.height }}px;">
+    <div class="agenda-corner"></div>
+    {% for column in grid.columns %}
+    <div class="agenda-title{% if column.date == today %} agenda-today{% endif %}">{% if view == 'week' %}<a href="{% querystring view='day' date=column.date|date:'Y-m-d' week=None page=None %}">{{ column.date|date:"D d/m" }}</a>{% else %}{{ column.title }}{% endif %}{% if column.leave %}<small class="d-block">Congé</small>{% elif not column.open %}<small class="d-block">Fermé</small>{% endif %}</div>
+    {% endfor %}
+    <div class="agenda-hours">{% for hour in grid.hours %}<span style="top: {{ hour.top }}px">{{ hour.label }}</span>{% endfor %}</div>
+    {% for column in grid.columns %}
+    <div class="agenda-column" data-date="{{ column.date|date:'Y-m-d' }}"{% if column.doctor %} data-doctor="{{ column.doctor.pk }}"{% endif %}{% if column.room %} data-room="{{ column.room.pk }}"{% endif %} title="Cliquez sur une heure libre pour ajouter un rendez-vous">
+        {% for range in column.open %}<div class="agenda-open" style="top: {{ range.top }}px; height: {{ range.height }}px"></div>{% endfor %}
+        {% for hour in grid.hours %}<div class="agenda-line" style="top: {{ hour.top }}px"></div>{% endfor %}
+        {% for item in column.items %}{% with a=item.appointment %}
+        <a href="{% url 'appointments:appointment_detail' pk=a.pk %}" class="agenda-item {{ a.color }}" style="top: {{ item.top }}px; height: {{ item.height }}px; left: {{ item.left|stringformat:'.2f' }}%; width: {{ item.width|stringformat:'.2f' }}%"
+           {% if a.can_move %}draggable="true" data-move="{% url 'appointments:appointment_move' pk=a.pk %}"{% else %}draggable="false"{% endif %}
+           title="{{ a.start_time|time:'H:i' }} - {{ a.end_time|time:'H:i' }} {{ a.patient.last_name|upper }} {{ a.patient.first_name }}, {{ a.get_status_display }}{% if a.kind %}, {{ a.kind.name }}{% endif %}{% if a.doctor %}, Dr. {{ a.doctor.last_name|default:a.doctor.username }}{% endif %}{% if a.room %}, {{ a.room.name }}{% endif %}"><strong>{{ a.start_time|time:"H:i" }}</strong> {{ a.patient.last_name|upper }} {{ a.patient.first_name }}{% if a.kind %} · {{ a.kind.name }}{% endif %}</a>
+        {% endwith %}{% endfor %}
+    </div>
+    {% endfor %}
+</div></div>

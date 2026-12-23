@@ -13,6 +13,7 @@ from django.http import HttpResponseBadRequest, JsonResponse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 from django.views.decorators.http import require_POST
+from accounts.audit import note_export
 from accounts.models import UserProfile
 from accounts.permissions import NURSE, NURSE_FORBIDDEN_ACTIONS, can_prescribe, is_admin, is_care_staff
 from .allergies import known_allergies, normalize
@@ -20,6 +21,7 @@ from .dossier import visit_matches
 from .search import parse_day, patient_search, same_person
 from .services import (
     EXAMINATION_FIELDS, delete_patient_permanently, patient_contents, set_diagnoses, unsaved_drafts)
+from .spreadsheet import excel_response
 from .validators import validate_medical_file
 from .vitals import abnormal_vitals
 from django.utils import timezone
@@ -29,25 +31,20 @@ import json
 from datetime import timedelta
 from itertools import zip_longest
 from appointments.models import Appointment
-from appointments.services import first_free_slot
+from appointments.services import first_free_slot, follow_patient
 from analyses.models import AnalysesTest, LabDocument, MedicalTestResult
 from analyses.services import kidney_function, result_series, save_results
-from billing.services import UnpricedActError, close_consultation
+from billing.services import UnpricedActError, close_consultation, patient_balance
 from prescriptions.models import Prescription, PrescriptionItem
 from django.utils.safestring import mark_safe
 import random
 
 
-@login_required
-def patient_list(request):
-    if not is_care_staff(request.user):
-        messages.error(request, "Votre rôle ne permet pas d'ouvrir cette page.")
-        return redirect('home')
-
+def _patient_filters(request):
+    """Patients choisis par la recherche et les filtres de la liste, pour la page et pour l'export."""
     query = request.GET.get('q', '').strip()
     show_archived = request.GET.get('archived') == '1'
     now = timezone.now()
-    today = timezone.localdate()
 
     latest_consultation_date = Consultation.objects.filter(
         patient=OuterRef('pk')
@@ -73,6 +70,17 @@ def patient_list(request):
         patients = patients.order_by('-id')
     if active_filter != 'all':
         patients = patients.filter(filters[active_filter][1])
+    return patients, filters, counts, active_filter, query, show_archived
+
+
+@login_required
+def patient_list(request):
+    if not is_care_staff(request.user):
+        messages.error(request, "Votre rôle ne permet pas d'ouvrir cette page.")
+        return redirect('home')
+
+    patients, filters, counts, active_filter, query, show_archived = _patient_filters(request)
+    today = timezone.localdate()
 
     def add_days_since_last_visit(patient, last_visit):
         patient.days_since_last_visit = (
@@ -115,6 +123,20 @@ def patient_list(request):
 
 
 @login_required
+def patient_export(request):
+    """Liste des patients vers Excel, avec les filtres de la page. Réservé au médecin et noté dans le journal."""
+    patients = list(_patient_filters(request)[0].select_related('insurer'))
+    note_export(request, f"{len(patients)} patients")
+    return excel_response('patients', 'Patients', [
+        'Dossier', 'Nom', 'Prénom', 'Naissance', 'Sexe', 'Téléphone', 'Adresse', 'Assurance', "N° d'assuré",
+        'Prise en charge (%)', 'Dernière visite'],
+        [[patient.pk, patient.last_name, patient.first_name, patient.date_of_birth, patient.get_gender_display(),
+          patient.phone_number, patient.address, patient.insurer.name if patient.insurer else '',
+          patient.insurance_number, patient.coverage_rate,
+          timezone.localtime(patient.last_visit).date() if patient.last_visit else None] for patient in patients])
+
+
+@login_required
 def patient_add(request):
     if not is_care_staff(request.user):
         messages.error(request, "Votre rôle ne permet pas d'ouvrir cette page.")
@@ -142,6 +164,7 @@ def patient_add(request):
                 return _open_consultation(request, patient)
             elif next_action == 'waiting':
                 WaitingList.objects.create(patient=patient)
+                follow_patient(patient, 'arrived')
                 messages.info(request, f"{patient.first_name} {patient.last_name} est en salle d'attente.")
                 return redirect('medical_records:patient_list')
             else:
@@ -212,6 +235,8 @@ def patient_detail(request, pk):
         'form': form,
         'results': pending_results,
         'kidney': kidney_function(patient),
+        'balance': patient_balance(patient),
+        'tasks': patient.tasks.filter(done_at=None).select_related('assigned_to'),
     })
 
 
@@ -313,7 +338,7 @@ def patient_archive(request, pk):
     patient.save()
     WaitingList.objects.filter(patient=patient).delete()
     messages.success(request, f"{patient} est archivé. Son dossier est conservé et peut être restauré.")
-    upcoming = patient.appointments.filter(status='scheduled', date__gte=timezone.localdate()).count()
+    upcoming = patient.appointments.filter(status__in=Appointment.EXPECTED, date__gte=timezone.localdate()).count()
     if upcoming:
         messages.warning(request, f"Attention, ce patient a encore {upcoming} rendez-vous à venir.")
     return redirect('medical_records:patient_list')
@@ -366,7 +391,22 @@ def add_to_waiting_list(request, pk):
         messages.warning(request, f"{patient.first_name} {patient.last_name} est déjà en salle d'attente.")
         return redirect('medical_records:patient_list')
     WaitingList.objects.create(patient=patient)
+    follow_patient(patient, 'arrived')
     messages.success(request, f"{patient.first_name} {patient.last_name} est en salle d'attente.", extra_tags='waiting_list_updated')
+    return redirect('medical_records:patient_list')
+
+
+@login_required
+@require_POST
+def waiting_priority(request, pk):
+    entry = get_object_or_404(WaitingList.objects.select_related('patient'), patient_id=pk)
+    choices = {str(value): (value, label) for value, label in WaitingList.PRIORITY_CHOICES}
+    if request.POST.get('priority') not in choices:
+        messages.error(request, "Priorité inconnue.")
+    else:
+        entry.priority, label = choices[request.POST['priority']]
+        entry.save(update_fields=['priority'])
+        messages.success(request, f"{entry.patient} : priorité « {label} ».")
     return redirect('medical_records:patient_list')
 
 
@@ -420,11 +460,12 @@ def _open_consultation(request, patient):
             messages.warning(
                 request,
                 f"La consultation précédente était encore ouverte : elle a été terminée et "
-                f"la facture n° {invoice.id} de {invoice.total_amount} DA a été créée."
+                f"la facture n° {invoice.number} de {invoice.total_amount} DA a été créée."
             )
 
     consultation = Consultation.objects.create(patient=patient, doctor=request.user, status='in_progress')
 
+    follow_patient(patient, 'in_consultation')
     messages.success(request, f"Consultation commencée pour {patient.first_name} {patient.last_name}.", extra_tags='consultation_started')
 
     try:
@@ -670,7 +711,7 @@ class ConsultationView(LoginRequiredMixin, View):
             if form.is_valid():
                 consultation_act = form.save(commit=False)
                 consultation_act.consultation = consultation
-                consultation_act.price = consultation_act.medical_act.price
+                consultation_act.price = consultation_act.medical_act.price_for(consultation.patient)
                 consultation_act.save()
                 messages.success(request, f'Acte « {consultation_act.medical_act.name} » ajouté.', extra_tags='act_added')
                 return redirect('medical_records:consultation_page', consultation_id=consultation_id)
@@ -728,9 +769,9 @@ class ConsultationView(LoginRequiredMixin, View):
                 messages.error(request, str(error))
                 return redirect('medical_records:consultation_page', consultation_id=consultation_id)
             if created:
-                messages.success(request, f"Consultation terminée. Facture n° {invoice.id} créée : {invoice.total_amount} DA.", extra_tags='consultation_ended')
+                messages.success(request, f"Consultation terminée. Facture n° {invoice.number} créée : {invoice.total_amount} DA.", extra_tags='consultation_ended')
             else:
-                messages.info(request, f"Cette consultation était déjà terminée (facture n° {invoice.id}).")
+                messages.info(request, f"Cette consultation était déjà terminée (facture n° {invoice.number}).")
             return redirect('medical_records:patient_list')
 
         elif action == 'schedule_appointment':
@@ -753,10 +794,15 @@ class ConsultationView(LoginRequiredMixin, View):
                         appointment_date = None
 
                     if appointment_date:
-                        # Premier créneau libre pendant les heures d'ouverture (voir settings).
-                        appointment_date, start_time, end_time = first_free_slot(appointment_date)
+                        # Premier créneau libre du médecin de la consultation.
+                        slot = first_free_slot(appointment_date, consultation.doctor)
+                        if slot is None:
+                            messages.error(request, "Aucun créneau libre à partir de cette date : vérifiez les horaires et les congés du médecin.")
+                            return redirect('medical_records:consultation_page', consultation_id=consultation_id)
+                        appointment_date, start_time, end_time = slot
                         appointment = Appointment.objects.create(
                             patient=consultation.patient,
+                            doctor=consultation.doctor,
                             date=appointment_date,
                             start_time=start_time,
                             end_time=end_time,

@@ -27,6 +27,31 @@
     </div>
 
     <div class="row g-3">
+        {% if revenue %}
+        <div class="col-md-6 col-xl-4" id="home-revenue">
+            <div class="card home-card shadow-sm">
+                <div class="card-header"><i class="fas fa-coins me-2"></i>Recette et consultations</div>
+                <table class="table table-sm mb-0"><thead><tr><th></th><th class="text-end">Encaissé</th><th class="text-end">Consultations</th></tr></thead><tbody>
+                    <tr><td>Aujourd'hui</td><td class="text-end fw-bold text-nowrap">{{ revenue.today_income|floatformat:2 }} DA</td><td class="text-end">{{ revenue.today_visits }}</td></tr>
+                    <tr><td>Ce mois</td><td class="text-end fw-bold text-nowrap">{{ revenue.month_income|floatformat:2 }} DA</td><td class="text-end">{{ revenue.month_visits }}</td></tr>
+                    <tr class="text-muted"><td>Mois précédent, au {{ revenue.same_day|date:"d/m" }}</td><td class="text-end text-nowrap">{{ revenue.previous_income|floatformat:2 }} DA</td><td class="text-end">{{ revenue.previous_visits }}</td></tr>
+                </tbody></table>
+                <div class="card-footer mt-auto d-flex justify-content-between"><a href="{% url 'billing:revenue_report' %}">Voir les revenus</a>{% if revenue.change is not None %}<span class="fw-bold {% if revenue.change < 0 %}text-danger{% else %}text-success{% endif %}">{% if revenue.change > 0 %}+{% endif %}{{ revenue.change }} %</span>{% endif %}</div>
+            </div>
+        </div>
+        {% endif %}
+        {% if my_tasks %}
+        <div class="col-md-6 col-xl-4" id="home-tasks">
+            <div class="card home-card shadow-sm">
+                <div class="card-header d-flex justify-content-between"><span><i class="fas fa-list-check me-2"></i>Mes tâches</span><span class="badge bg-danger">{{ my_tasks|length }}</span></div>
+                <ul class="list-group list-group-flush">
+                    {% for task in my_tasks %}<li class="list-group-item d-flex justify-content-between align-items-center"><span>{{ task.title }}<small class="d-block {% if task.is_late %}text-danger{% else %}text-muted{% endif %}">{% if task.patient %}{{ task.patient.last_name|upper }} {{ task.patient.first_name }}, {% endif %}pour le {{ task.due_on|date:"d/m/Y" }}</small></span>
+                        <form method="post" action="{% url 'messaging:task_toggle' task.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'home' %}"><button class="btn btn-sm btn-outline-success">Fait</button></form></li>{% endfor %}
+                </ul>
+                <div class="card-footer mt-auto"><a href="{% url 'messaging:task_list' %}">Toutes les tâches</a></div>
+            </div>
+        </div>
+        {% endif %}
         {% if is_care_staff %}
         <div class="col-md-6 col-xl-4" id="home-appointments">
             <div class="card home-card shadow-sm">
@@ -39,7 +64,7 @@
                     <li class="list-group-item d-flex justify-content-between align-items-center">
                         <a href="{% url 'appointments:appointment_detail' pk=appointment.pk %}" class="text-decoration-none">
                             <strong>{{ appointment.start_time|time:"H:i" }}</strong> {{ appointment.patient.last_name|upper }} {{ appointment.patient.first_name }}</a>
-                        <span class="badge {% if appointment.status == 'completed' %}bg-success{% elif appointment.status == 'missed' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %}">{{ appointment.get_status_display }}</span>
+                        <span class="badge {{ appointment.color }}">{{ appointment.get_status_display }}</span>
                     </li>
                     {% empty %}
                     <li class="list-group-item text-muted">Aucun rendez-vous aujourd'hui.</li>
@@ -60,7 +85,7 @@
                     <li class="list-group-item d-flex justify-content-between align-items-center">
                         <span>
                             <a href="{% url 'medical_records:patient_detail' pk=entry.patient.pk %}" class="text-decoration-none">{{ entry.patient.last_name|upper }} {{ entry.patient.first_name }}</a>
-                            <small class="text-muted d-block">depuis {{ entry.added_at|timesince }}</small>
+                            <small class="text-muted d-block">arrivé à {{ entry.added_at|date:"H:i" }}, depuis {{ entry.wait_label }}{% if entry.priority %} <span class="badge {% if entry.priority == 2 %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ entry.get_priority_display }}</span>{% endif %}</small>
                         </span>
                         {% if can_prescribe %}
                         <form method="post" action="{% url 'medical_records:start_consultation' pk=entry.patient.pk %}">{% csrf_token %}

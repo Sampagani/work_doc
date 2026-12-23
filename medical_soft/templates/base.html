@@ -109,7 +109,7 @@
 
     <script src="{% static 'bootstrap/js/bootstrap.bundle.min.js' %}"></script>
 
-    {% if user.is_authenticated %}{% include 'includes/session_timeout.html' %}{% endif %}
+    {% if user.is_authenticated %}{% include 'includes/session_timeout.html' %}<script src="{% static 'js/unread.js' %}" data-url="{% url 'messaging:unread_count' %}"></script>{% endif %}
     {% block scripts %}{% endblock %}
 </body>
 </html>

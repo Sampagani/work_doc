@@ -29,12 +29,22 @@
             <p><strong>Date :</strong> {{ appointment.date }}</p>
             <p><strong>Début :</strong> {{ appointment.start_time }}</p>
             <p><strong>Fin :</strong> {{ appointment.end_time }}</p>
-            <p><strong>Statut :</strong> {{ appointment.get_status_display }}</p>
+            {% if appointment.kind %}<p><strong>Motif :</strong> {{ appointment.kind.name }}</p>{% endif %}
+            <p><strong>Médecin :</strong> {% if appointment.doctor %}Dr. {{ appointment.doctor.display_name }}{% else %}-{% endif %}</p>
+            {% if appointment.room %}<p><strong>Salle :</strong> {{ appointment.room.name }}</p>{% endif %}
+            <p><strong>Statut :</strong> <span class="badge {{ appointment.color }}">{{ appointment.get_status_display }}</span></p>
+            <div class="d-flex flex-wrap gap-1 mb-3" id="status-buttons">{% for value, label in appointment.STATUS_CHOICES %}{% if value != appointment.status %}<form method="post" action="{% url 'appointments:appointment_status_update' pk=appointment.pk status=value %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-sm btn-outline-secondary">{{ label }}</button></form>{% endif %}{% endfor %}</div>
+            {% if appointment.rescheduled_from %}<p><strong>Remplace :</strong> <a href="{% url 'appointments:appointment_detail' appointment.rescheduled_from_id %}">rendez-vous du {{ appointment.rescheduled_from.date|date:"d/m/Y" }}</a></p>{% endif %}
+            {% if series %}<div class="mb-3" id="series"><strong>Rendez-vous répétés :</strong>
+                <ul class="mb-2">{% for item in series %}<li>{% if item == appointment %}<strong>{{ item.date|date:"d/m/Y" }} à {{ item.start_time|time:"H:i" }}</strong>{% else %}<a href="{% url 'appointments:appointment_detail' item.pk %}">{{ item.date|date:"d/m/Y" }} à {{ item.start_time|time:"H:i" }}</a>{% endif %} ({{ item.get_status_display|lower }})</li>{% endfor %}</ul>
+                {% if can_cancel_series %}<form method="post" action="{% url 'appointments:series_cancel' appointment.pk %}" onsubmit="return confirm('Annuler tous les rendez-vous suivants de cette série ?');">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Annuler les suivants</button></form>{% endif %}</div>{% endif %}
+            {% if reminders %}<div class="mb-3"><strong>Relances :</strong>{% for reminder in reminders %}<div class="small">{{ reminder.at|date:"d/m/Y H:i" }}, {{ reminder.get_channel_display|lower }}{% if reminder.author %}, par {{ reminder.author.display_name }}{% endif %}{% if reminder.note %} : {{ reminder.note }}{% endif %}</div>{% endfor %}</div>{% endif %}
             <p><strong>Notes :</strong> {{ appointment.notes|default:"-" }}</p>
             <p><strong>Créé le :</strong> {{ appointment.created_at }}</p>
             <p><strong>Modifié le :</strong> {{ appointment.updated_at }}</p>
             <a href="{% url 'appointments:appointment_edit' pk=appointment.pk %}" class="btn btn-warning">Modifier</a>
-            <a href="{% url 'appointments:appointment_list' %}" class="btn btn-secondary ms-2">Retour à la liste</a>
+            <a href="{% url 'appointments:appointment_list' %}" class="btn btn-secondary ms-2">Retour à l'agenda</a>
+            <a href="{% url 'medical_records:patient_detail' appointment.patient_id %}" class="btn btn-outline-primary ms-2">Fiche patient</a>
         </div>
     </div>
 </div>

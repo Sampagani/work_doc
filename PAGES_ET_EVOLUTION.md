@@ -11,8 +11,9 @@ Le détail technique (champs, relations, règles) est dans [REFERENCE_MEDICAL_SO
 - **Fait, le quotidien (lot 2) :** accueil du jour selon le rôle, interface en français, recherche partout, réglages du cabinet, écrans pour téléphone.
 - **Fait, le dossier structuré (lot 3) :** maladies et diagnostics codés, vaccins, ligne de temps, consultation verrouillée après la fin, ordonnances renouvelées en un clic.
 - **Fait, les analyses et les scores (lot 4) :** résultats chiffrés et signalés, courbes, résultats à lire sur l'accueil, scores enregistrés.
+- **Fait, l'agenda et la caisse (lot 5) :** agenda par médecin et par salle, paiements séparés avec reçu, caisse clôturée chaque jour, dépenses, relances, tâches.
 - **Premier écart restant, des bases à charger :** interactions et nomenclature des médicaments ; SCORE2-OP reste désactivé.
-- **Second écart restant, la gestion :** pas d'agenda par médecin, pas de paiements séparés, pas de reçu.
+- **Second écart restant, les documents :** pas de vrai PDF, ni de cachet et de signature imprimés sur l'ordonnance.
 
 ## Les 7 lots
 
@@ -22,7 +23,7 @@ Le détail technique (champs, relations, règles) est dans [REFERENCE_MEDICAL_SO
 | **2** ✅ | Accueil utile, français partout, défauts visibles (**programmé**) | 19 | Gain immédiat chaque jour |
 | **3** ✅ | Dossier et consultation structurés (**programmé**) | 20 | Consultation plus rapide et plus complète |
 | **4** ✅ | Analyses, alertes et scores (**programmé**, sauf SCORE2-OP ; deux bases restent à charger) | 21 | S'appuie sur les données du lot 3 |
-| **5** | Agenda, caisse et gestion du cabinet | 31 | Organisation et revenus fiables |
+| **5** ✅ | Agenda, caisse et gestion du cabinet (**programmé**) | 31 | Organisation et revenus fiables |
 | **6** | Documents professionnels en PDF | 13 | Image du cabinet, traçabilité |
 | **7** | Mise en ligne, sauvegardes, connexions externes | 7 | À faire quand tout le reste est stable |
 
@@ -37,7 +38,9 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 **Aujourd'hui**
 
 - Rendez-vous du jour, salle d'attente, consultations en cours, résultats à lire, impayés.
-- Blocs affichés selon le rôle ; le comptable ne voit que les impayés.
+- Blocs affichés selon le rôle ; le comptable voit la recette et les impayés.
+- Recette et consultations du jour et du mois, comparées au mois précédent à la même date (médecin et comptable).
+- Tâches à faire aujourd'hui ou en retard.
 - Un résultat reste affiché jusqu'à ce qu'un médecin le marque comme lu ; les valeurs critiques et les demandes urgentes passent en premier.
 
 **Évolution proposée**
@@ -46,7 +49,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 |:-:|---|
 | 2 ✅ | Vrai tableau de bord : rendez-vous du jour, salle d'attente, consultation en cours, impayés, résultats à lire |
 | 2 ✅ | Contenu adapté au rôle : médecin, secrétaire, administrateur |
-| 5 | Recette du jour et du mois, nombre de consultations, comparaison avec le mois précédent |
+| 5 ✅ | Recette du jour et du mois, nombre de consultations, comparaison avec le mois précédent |
 
 ### Page 2. Connexion
 
@@ -108,13 +111,14 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 - Nom, contact, photo, spécialité, dernière connexion.
 - Chacun modifie le sien ; l'administrateur modifie tous les profils.
 - Suppression refusée si le médecin a des consultations ou des documents.
+- Horaires, congés et durée de consultation de chaque médecin.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
 | 1 ✅ | Protéger aussi la suppression depuis `/admin` |
-| 5 | Horaires, jours de congé et durée de consultation propres à chaque médecin |
+| 5 ✅ | Horaires, jours de congé et durée de consultation propres à chaque médecin |
 
 
 ## 2. Patients
@@ -128,7 +132,8 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 - Recherche par nom, téléphone, date de naissance ou numéro de dossier (`n°12`), 15 patients par page.
 - Filtres et compteurs sur tous les patients : vus depuis 30 jours, non vus depuis 90 jours, en attente, nouveaux.
 - Démarrer une consultation, mettre en attente, prendre rendez-vous.
-- Liste d'attente.
+- Liste d'attente : heure d'arrivée, temps d'attente et priorité ; les urgences passent en premier.
+- Export Excel, réservé au médecin et noté dans le journal d'accès.
 
 **Évolution proposée**
 
@@ -137,8 +142,8 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 | 2 ✅ | Filtres et compteurs calculés sur **tous** les patients |
 | 2 ✅ | Recherche par date de naissance et numéro de dossier |
 | 2 ✅ | Alerte si le patient existe déjà (même nom et même date de naissance) |
-| 5 | File d'attente avec heure d'arrivée, temps d'attente, priorité et urgence |
-| 5 | Export Excel, limité aux personnes autorisées |
+| 5 ✅ | File d'attente avec heure d'arrivée, temps d'attente, priorité et urgence |
+| 5 ✅ | Export Excel, limité aux personnes autorisées |
 
 ### Page 7. Ajouter ou modifier un patient
 
@@ -149,6 +154,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 - Identité, sexe, naissance, taille, téléphone, adresse.
 - Photo par fichier ou webcam.
 - Groupe sanguin, profession, tabac, contact d'urgence, médecin traitant.
+- Assurance : organisme, numéro, taux de prise en charge.
 - Allergies saisies dès la création du dossier.
 - Onglet des antécédents en modification.
 - Alerte avant d'enregistrer un patient qui existe déjà.
@@ -161,7 +167,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 | 1 ✅ | Allergies en liste structurée : substance, réaction, gravité |
 | 2 ✅ | Boutons « Enregistrer et consulter » et « Enregistrer et mettre en attente » |
 | 3 ✅ | Groupe sanguin, profession, tabac, contact d'urgence, médecin traitant |
-| 5 | Assurance : organisme, numéro, taux de prise en charge |
+| 5 ✅ | Assurance : organisme, numéro, taux de prise en charge |
 | 6 | Consentement du patient, daté et conservé |
 
 ### Page 8. Fiche patient
@@ -174,6 +180,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 - Cinq onglets : profil, antécédents, vaccins, consultations, analyses.
 - Maladies suivies et traitement en cours, visibles dès l'ouverture.
 - Dossier complet sur une ligne de temps, avec un filtre par type.
+- Solde, assurance et tâches en cours ; accès direct aux factures.
 - Archiver et restaurer le dossier.
 - Saisie rapide des derniers résultats d'analyses.
 
@@ -185,7 +192,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 | 2 ✅ | Remplir l'onglet des consultations avec les vraies visites |
 | 3 ✅ | Dossier complet sur une ligne de temps : visites, ordonnances, analyses, documents, rendez-vous |
 | 3 ✅ | Liste des problèmes actifs et des traitements en cours |
-| 5 | Solde du patient et lien vers ses factures |
+| 5 ✅ | Solde du patient et lien vers ses factures |
 
 ### Page 9. Suppression d'un patient
 
@@ -297,9 +304,10 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 
 **Aujourd'hui**
 
-- Calendrier par semaine, heures sur 24 h. Les jours fermés sont masqués, sauf s'ils contiennent un rendez-vous.
+- Calendrier par jour, semaine ou mois, par médecin ou par salle, heures sur 24 h. Les jours fermés sont masqués, sauf s'ils contiennent un rendez-vous.
 - Liste des rendez-vous à venir, recherche par patient.
-- Changement de statut en un clic.
+- Un rendez-vous se déplace à la souris ; un créneau gênant demande une confirmation.
+- Changement de statut en un clic. « Arrivé » met le patient en salle d'attente.
 
 **Évolution proposée**
 
@@ -307,9 +315,9 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 |:-:|---|
 | 2 ✅ | Heures au format 24 h et jours affichés réglables |
 | 1 ✅ | Changement de statut protégé (POST), pour éviter un clic accidentel |
-| 5 | Agenda jour, semaine, mois, **par médecin et par salle** |
-| 5 | Déplacer un rendez-vous à la souris |
-| 5 | Statuts « confirmé », « arrivé », « en consultation » |
+| 5 ✅ | Agenda jour, semaine, mois, **par médecin et par salle** |
+| 5 ✅ | Déplacer un rendez-vous à la souris |
+| 5 ✅ | Statuts « confirmé », « arrivé », « en consultation » |
 
 ### Page 15. Ajouter, voir, modifier, supprimer un rendez-vous
 
@@ -317,16 +325,17 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 
 **Aujourd'hui**
 
-- Durée fixe de 20 minutes.
+- Durée selon le motif, le médecin ou le cabinet.
+- Créneaux libres proposés, et rendez-vous répétés.
 - Avertissement en cas de chevauchement.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 5 | Médecin, motif et durée variable selon le type |
-| 5 | Proposition des créneaux libres |
-| 5 | Rendez-vous répétés pour le suivi chronique |
+| 5 ✅ | Médecin, motif et durée variable selon le type |
+| 5 ✅ | Proposition des créneaux libres |
+| 5 ✅ | Rendez-vous répétés pour le suivi chronique |
 | 7 | Rappel par SMS ou WhatsApp, avec l'accord du patient |
 
 ### Page 16. Rendez-vous manqués
@@ -335,15 +344,16 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 
 **Aujourd'hui**
 
-- Patients absents, délai écoulé, dernière visite.
+- Patients absents, délai écoulé, dernière visite, relances, taux d'absence par mois.
+- Un rendez-vous oublié est marqué « manqué » à partir du lendemain, à l'ouverture de l'accueil ou de l'agenda (31 derniers jours).
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 5 | Bouton « Reprogrammer » et suivi des relances |
-| 5 | Marquage automatique en « manqué » en fin de journée |
-| 5 | Taux d'absence par mois |
+| 5 ✅ | Bouton « Reprogrammer » et suivi des relances |
+| 5 ✅ | Marquage automatique en « manqué » en fin de journée |
+| 5 ✅ | Taux d'absence par mois |
 
 
 ## 5. Ordonnances
@@ -613,14 +623,15 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 **Aujourd'hui**
 
 - Groupées par date, avec total, remise, payé et reste.
+- Filtres par période, statut, médecin et patient ; export Excel des factures filtrées.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
 | 2 ✅ | Écran entièrement en français |
-| 5 | Filtres par période, statut et médecin |
-| 5 | Export Excel pour le comptable |
+| 5 ✅ | Filtres par période, statut et médecin |
+| 5 ✅ | Export Excel pour le comptable |
 
 ### Page 32. Détail d'une facture
 
@@ -628,18 +639,18 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 
 **Aujourd'hui**
 
-- Statut, paiement, remise et note.
-- Le montant saisi **remplace** le précédent.
-- Pas d'impression.
+- Paiements séparés et additionnés : date, montant, mode, personne qui encaisse.
+- Facture et reçu à imprimer, numérotés sans trou.
+- Acte ajouté après la consultation ; remise et annulation avec auteur et motif.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 5 | **Paiements séparés** : date, montant, mode, encaissé par. Les montants s'additionnent |
-| 5 | Reçu et facture à imprimer, avec numérotation continue |
-| 5 | Actes ajoutés après la fin de la consultation |
-| 5 | Toute annulation ou remise garde son auteur et son motif |
+| 5 ✅ | **Paiements séparés** : date, montant, mode, encaissé par. Les montants s'additionnent |
+| 5 ✅ | Reçu et facture à imprimer, avec numérotation continue |
+| 5 ✅ | Actes ajoutés après la fin de la consultation |
+| 5 ✅ | Toute annulation ou remise garde son auteur et son motif |
 
 ### Page 33. Factures d'un patient
 
@@ -647,13 +658,13 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 
 **Aujourd'hui**
 
-- Toutes les factures du patient, avec le reste à payer.
+- Toutes les factures du patient, solde total, relevé de compte à imprimer.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 5 | Relevé de compte imprimable et solde total |
+| 5 ✅ | Relevé de compte imprimable et solde total |
 
 ### Page 34. Impayés
 
@@ -661,13 +672,14 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 
 **Aujourd'hui**
 
-- Factures en attente ou partiellement payées.
+- Une fiche par patient, la dette la plus ancienne en premier.
+- Total général, montants par ancienneté, relances.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 5 | Ancienneté de la dette, total général et suivi des relances |
+| 5 ✅ | Ancienneté de la dette, total général et suivi des relances |
 
 ### Page 35. Revenus
 
@@ -676,16 +688,18 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 **Aujourd'hui**
 
 - Par jour, semaine et mois, en tableau et en graphique.
-- Visible par la secrétaire.
+- Par médecin, par acte et par mode de paiement ; dépenses et bénéfice sur la période choisie.
+- Caisse du jour avec clôture, tenue aussi par la secrétaire.
+- Revenus visibles par le médecin et le comptable seulement.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
 | 1 ✅ | Accès réservé au médecin et au comptable |
-| 5 | Caisse du jour avec clôture |
-| 5 | Dépenses et bénéfice |
-| 5 | Revenus par médecin, par acte et par mode de paiement |
+| 5 ✅ | Caisse du jour avec clôture |
+| 5 ✅ | Dépenses et bénéfice |
+| 5 ✅ | Revenus par médecin, par acte et par mode de paiement |
 
 
 ## 10. Messagerie
@@ -697,15 +711,17 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 **Aujourd'hui**
 
 - Conversations à deux, messages lus et non lus.
-- Il faut recharger la page pour voir les nouveaux messages.
+- Les nouveaux messages arrivent seuls, en quelques secondes.
+- Un message peut renvoyer vers un patient.
+- Page « Tâches » : quoi, pour qui, pour quand.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 5 | Arrivée des messages en direct |
-| 5 | Lien vers un patient dans un message |
-| 5 | Tâches : « rappeler ce patient », avec date et responsable |
+| 5 ✅ | Arrivée des messages en direct |
+| 5 ✅ | Lien vers un patient dans un message |
+| 5 ✅ | Tâches : « rappeler ce patient », avec date et responsable |
 
 
 ## 11. Catalogues
@@ -751,14 +767,15 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 
 **Aujourd'hui**
 
-- Nom, description et prix obligatoire.
+- Nom, catégorie, durée, description et prix obligatoire.
+- Tarif particulier par assurance, et historique des prix.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 5 | Durée, catégorie et tarif par assurance |
-| 5 | Historique des changements de prix |
+| 5 ✅ | Durée, catégorie et tarif par assurance |
+| 5 ✅ | Historique des changements de prix |
 
 
 ## 12. Administration
@@ -802,6 +819,7 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 | Interactions entre médicaments | Une base officielle ou sous licence. Des règles inventées seraient dangereuses |
 | Scores et seuils d'alerte | La validation écrite d'un médecin |
 | Protection des données de santé | Vérifier la loi de votre pays avant toute mise en ligne |
+| Factures et reçus | Faire vérifier par votre comptable les mentions obligatoires et les règles fiscales |
 | Signature électronique | Vérifier sa valeur légale pour une ordonnance |
 | SMS et WhatsApp | Un fournisseur payant et l'accord du patient |
 

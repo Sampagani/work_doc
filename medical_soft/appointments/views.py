@@ -1,172 +1,89 @@
-
 # appointments/views.py
-from django.shortcuts import render, redirect, get_object_or_404
-from django.views.decorators.http import require_POST
-from accounts.permissions import is_care_staff
-from django.contrib.auth.decorators import login_required
+from datetime import datetime, timedelta
+
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from django.db.models import Q, Subquery, OuterRef, Max, ExpressionWrapper, F, DurationField
+from django.db import transaction
+from django.db.models import OuterRef, Subquery
+from django.http import Http404, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from datetime import datetime, timedelta, date # Import date for type hinting and clarity
-from .forms import AppointmentForm
-from .models import Appointment
-from .services import overlapping_appointments
-from dashboard.models import ClinicSettings
-from medical_records.search import patient_search
-from medical_records.models import Patient, Consultation
-from django.http import JsonResponse, Http404
+from django.utils.formats import date_format
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
+
+from accounts.models import UserProfile
+from accounts.permissions import PRESCRIBERS, is_admin, is_care_staff
+from medical_records.models import Consultation, Insurer, Patient
+from medical_records.search import parse_day, patient_search
+
+from . import services
+from .agenda import agenda
+from .forms import (
+    AppointmentForm, InsurerFormSet, KindFormSet, LeaveForm, MissedReminderForm, RoomFormSet, ScheduleForm)
+from .models import Appointment, AppointmentType, DoctorLeave, DoctorSchedule, Room
 
 
-def get_calendar_data(week_offset=0):
-    """La semaine affichée, depuis le premier jour choisi dans les réglages du cabinet."""
-    today = timezone.localdate()
-    clinic = ClinicSettings.load()
-    week_start = today - timedelta(days=(today.weekday() - clinic.first_weekday) % 7)
-    try:
-        week_offset = int(week_offset)
-        current_week_start = week_start + timedelta(weeks=week_offset)
-        current_week_start + timedelta(days=6)
-    except (ValueError, OverflowError):  # adresse modifiée à la main : semaine en cours
-        week_offset, current_week_start = 0, week_start
-    days_of_week = [current_week_start + timedelta(days=i) for i in range(7)]
-    return {
-        'days_of_week': days_of_week,
-        'current_week_start': current_week_start,
-        'week_offset': week_offset,
-        'closed_weekdays': clinic.closed_weekdays,
-    }
+def _refuse(request):
+    messages.error(request, "Votre rôle ne permet pas d'ouvrir cette page.")
+    return redirect('home')
+
+
+def _back(request, default='appointments:appointment_list', **kwargs):
+    """Retourne à la page d'où vient l'action, si elle est dans l'application."""
+    target = request.POST.get('next', '')
+    if target and url_has_allowed_host_and_scheme(target, {request.get_host()}, request.is_secure()):
+        return redirect(target)
+    return redirect(default, **kwargs)
+
 
 @login_required
 def appointment_list(request):
     if not is_care_staff(request.user):
-        messages.error(request, "Votre rôle ne permet pas d'ouvrir cette page.")
-        return redirect('home')
+        return _refuse(request)
+    services.mark_missed()
+    context = agenda(request.GET)
+    query = request.GET.get('q', '').strip()
+    appointments = Appointment.objects.select_related('patient', 'doctor', 'room', 'kind')
+    if context['chosen_doctor']:
+        appointments = appointments.filter(doctor=context['chosen_doctor'])
+    if context['chosen_room']:
+        appointments = appointments.filter(room=context['chosen_room'])
+    if query:  # une recherche montre aussi les rendez-vous passés
+        appointments = appointments.filter(
+            patient__in=Patient.objects.filter(patient_search(query))).order_by('-date', '-start_time')
+    else:
+        appointments = appointments.filter(date__gte=context['today']).order_by('date', 'start_time')
+    return render(request, 'appointments/appointment_list.html', {
+        **context, 'query': query, 'page_obj': Paginator(appointments, 10).get_page(request.GET.get('page')),
+        'active_tab': 'appointment_list'})
 
-    query = request.GET.get('q', '')
-    today = timezone.localdate()
-
-    # Subquery to get the latest consultation date for each patient
-    latest_consultation_date = Subquery(
-        Consultation.objects.filter(
-            patient=OuterRef('patient'),
-            status='completed' # Only consider completed consultations as "visits"
-        ).order_by('-started_at__date').values('started_at__date')[:1]
-    )
-
-    # Base queryset for appointments
-    appointments_qs = Appointment.objects.select_related('patient').annotate(
-        last_visit_date=latest_consultation_date,
-        days_since_last_visit=ExpressionWrapper(
-            (date.today() - F('last_visit_date')),
-            output_field=DurationField()
-        )
-    ).order_by('date', 'start_time') # Efficiently fetch patient
-
-    if query:
-        appointments_qs = appointments_qs.filter(
-            Q(patient__first_name__icontains=query) |
-            Q(patient__last_name__icontains=query)
-            # Removed date__gte=today from here to allow searching past appointments if needed for the list
-            # but the calendar will naturally show current/future weeks.
-            # If you strictly want the list to also be only future, add it back.
-        )
-
-    # Get calendar data
-    calendar_data = get_calendar_data(request.GET.get('week', 0))
-
-    # Organize appointments for the calendar view
-    # Organize appointments for the calendar view
-    # Filter appointments specifically for the calendar's date range
-    calendar_appointments_qs = Appointment.objects.select_related('patient').annotate(
-        last_visit_date=latest_consultation_date,
-        days_since_last_visit=ExpressionWrapper(
-            (date.today() - F('last_visit_date')),
-            output_field=DurationField()
-        )
-    ).filter(
-        date__range=[calendar_data['days_of_week'][0], calendar_data['days_of_week'][-1]]
-    ).order_by('date', 'start_time')
-
-    # If there's a search query, apply it to calendar appointments as well
-    if query:
-        calendar_appointments_qs = calendar_appointments_qs.filter(
-            Q(patient__first_name__icontains=query) |
-            Q(patient__last_name__icontains=query)
-        )
-
-    appointments_by_day = {day: [] for day in calendar_data['days_of_week']}
-    for appt in calendar_appointments_qs: # Use the calendar-specific, potentially searched, queryset
-        if appt.date in appointments_by_day: # Ensure date is in the current calendar week
-            appointments_by_day[appt.date].append(appt)
-
-    # Un jour fermé n'est affiché que s'il contient un rendez-vous.
-    calendar_data['days_of_week'] = [
-        day for day in calendar_data['days_of_week']
-        if appointments_by_day[day] or day.weekday() not in calendar_data['closed_weekdays']
-    ]
-
-
-    # Handle pagination for the main list (which is already filtered by 'q' if query exists)
-    # Filter the main list for display to be from today onwards if not searching,
-    # or all matching if searching (user might want to find a past appointment)
-    list_display_qs = appointments_qs
-    if not query: # If not searching, only show appointments from today onwards in the list
-        list_display_qs = appointments_qs.filter(date__gte=today)
-    else: # If searching, show all matching appointments (past and future)
-        list_display_qs = appointments_qs # Already filtered by name
-
-    paginator = Paginator(list_display_qs.order_by('-date', '-start_time'), 10) # Order for list display
-    page_number = request.GET.get('page', 1) # Default to 1 if 'page' is not present
-    try:
-        page_obj = paginator.page(page_number)
-    except PageNotAnInteger:
-        page_obj = paginator.page(1)
-    except EmptyPage:
-        page_obj = paginator.page(paginator.num_pages)
-
-
-    context = {
-        'page_obj': page_obj,       # Paginated list, filtered by search query
-        'query': query,
-        'appointments_by_day': appointments_by_day, # Calendar data, also filtered by search query for its week
-        'days_of_week': calendar_data['days_of_week'],
-        'current_week_start': calendar_data['current_week_start'],
-        'week_offset': calendar_data['week_offset']
-    }
-
-    return render(request, 'appointments/appointment_list.html', context)
-
-
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required
-from django.contrib import messages
-from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from django.db.models import Q
-from django.utils import timezone
-from datetime import datetime, timedelta # Ensure datetime is imported here too
-from .forms import AppointmentForm
-from .models import Appointment
-from medical_records.models import Patient, Consultation
-from django.http import JsonResponse, Http404
-
-
-# ... (get_calendar_data and appointment_list remain the same) ...
 
 def warn_if_overlapping(request, appointment):
-    clinic = ClinicSettings.load()
-    if appointment.status == 'scheduled' and (
-            appointment.date.weekday() in clinic.closed_weekdays
-            or appointment.start_time < clinic.opening_time or appointment.start_time >= clinic.closing_time):
-        messages.warning(request, "Attention, ce rendez-vous est en dehors des horaires du cabinet.")
-    others = overlapping_appointments(
-        appointment.date, appointment.start_time, appointment.end_time, exclude_pk=appointment.pk
-    ).select_related('patient')
-    if appointment.status == 'scheduled' and others:
-        names = ', '.join(f"{other.patient} ({other.start_time:%H:%M})" for other in others)
-        messages.warning(request, f"Attention, ce créneau chevauche déjà : {names}.")
+    if appointment.status not in Appointment.ACTIVE:
+        return
+    for problem in services.problems(
+            appointment.date, appointment.start_time, appointment.end_time, appointment.doctor, appointment.room,
+            exclude_pk=appointment.pk):
+        messages.warning(request, f"Attention, {problem}.")
+
+
+def _parse_time(text):
+    try:
+        return datetime.strptime(text or '', '%H:%M').time()
+    except ValueError:
+        return None
+
+
+def _missed_origin(request, patient):
+    """Rendez-vous que l'on reprogramme, s'il est bien à ce patient."""
+    number = request.GET.get('from', '')
+    if not number.isdigit() or patient is None:
+        return None
+    return Appointment.objects.filter(pk=number, patient=patient).first()
 
 
 @login_required
@@ -176,216 +93,279 @@ def appointment_add(request):
         return redirect('home')
 
     selected_patient = None
-    patient_id_get = request.GET.get('patient')
-
-    if patient_id_get:
+    if request.GET.get('patient'):
         try:
-            selected_patient = get_object_or_404(Patient, pk=patient_id_get, archived_at__isnull=True)
+            selected_patient = get_object_or_404(Patient, pk=request.GET['patient'], archived_at__isnull=True)
         except (ValueError, Http404):
             messages.error(request, "Patient introuvable.")
             return redirect('appointments:appointment_list')
+    origin = _missed_origin(request, selected_patient)
 
-    if request.method == 'POST':
-        # If a patient was pre-selected via GET, their ID should be in a hidden field
-        # handled by the form's __init__ if widget was changed to HiddenInput.
-        # Or, if we kept preselected_patient_id hidden input in template:
-        # preselected_patient_id = request.POST.get('preselected_patient_id')
+    initial = {'doctor': services.default_doctor(request.user), 'date': parse_day(request.GET.get('date')),
+               'start_time': _parse_time(request.GET.get('start'))}
+    if origin:
+        initial.update(doctor=origin.doctor, room=origin.room, kind=origin.kind, notes=origin.notes)
+    for name in ('doctor', 'room'):
+        if request.GET.get(name, '').isdigit():
+            initial[name] = request.GET[name]
+    if selected_patient:
+        initial['patient'] = selected_patient.pk
 
-        form = AppointmentForm(request.POST) # Pass request.POST directly
-
-        # The form's 'patient' field (even if hidden) should get its value from POST.
-        # If 'patient' was made a HiddenInput and correctly received initial value,
-        # it will be in request.POST.
-
-        if form.is_valid():
-            appointment = form.save(commit=False)
-            
-            # If patient was set via HiddenInput from initial data, it's already on form.cleaned_data
-            # If there was a scenario where patient was NOT part of the form (e.g. field removed)
-            # then you'd assign it here:
-            # if selected_patient and not appointment.patient_id:
-            #     appointment.patient = selected_patient
-            
-            appointment.save()
-            messages.success(request, 'Rendez-vous enregistré.')
-            warn_if_overlapping(request, appointment)
-            return redirect('appointments:appointment_list')
-        else:
-            # Form is invalid, re-render with errors
-            # The form's __init__ will again handle the patient field display
-            # based on whether 'selected_patient' (from GET) is passed in 'initial'.
-            patient_search_query = request.POST.get('patient_search', '') # For non-preselected case
-            patients_qs = [] # Renamed from patients to avoid conflict if selected_patient is None
-            if not selected_patient and patient_search_query: # Only search if no patient is pre-selected
-                 patients_qs = Patient.objects.filter(archived_at__isnull=True).filter(
-                    Q(first_name__icontains=patient_search_query) |
-                    Q(last_name__icontains=patient_search_query)
-                 )
-            # If form is invalid, re-initialize it with initial data if a patient was pre-selected via GET
-            # This ensures the patient field is correctly hidden on re-render.
-            initial_data_for_error = {}
-            if selected_patient:
-                initial_data_for_error['patient'] = selected_patient.pk
-            
-            # Re-create the form instance with initial data for proper field handling on error
-            # AND pass the POST data to show errors and keep user input
-            # And pass the original instance if we were editing (not applicable here for 'add')
-            form_with_errors = AppointmentForm(request.POST, initial=initial_data_for_error)
-
-
-            return render(request, 'appointments/appointment_form.html', {
-                'form': form_with_errors, # Use the re-initialized form
-                'form_type': 'Add',
-                'selected_patient': selected_patient, # For display purposes in template
-                'patients': patients_qs, # Search results if applicable
-                'patient_search_query': patient_search_query,
-            })
-
-    else:  # GET request
-        initial_data = {}
-        if selected_patient:
-            initial_data['patient'] = selected_patient.pk
-        form = AppointmentForm(initial=initial_data)
-
+    form = AppointmentForm(request.POST if request.method == 'POST' else None, initial=initial)
+    if request.method == 'POST' and form.is_valid():
+        with transaction.atomic():
+            form.instance.rescheduled_from = origin
+            appointment = form.save()
+            result = None
+            if form.cleaned_data.get('repeat'):
+                result = services.repeat_appointment(appointment, form.cleaned_data['repeat'], form.cleaned_data['count'])
+        messages.success(request, 'Rendez-vous enregistré.')
+        warn_if_overlapping(request, appointment)
+        if result:
+            _report_series(request, *result)
+        return redirect(f"{reverse('appointments:appointment_list')}?date={appointment.date:%Y-%m-%d}")
     return render(request, 'appointments/appointment_form.html', {
-        'form': form,
-        'form_type': 'Add',
-        'selected_patient': selected_patient,
-    })
+        'form': form, 'form_type': 'Add', 'selected_patient': selected_patient, 'origin': origin})
 
+
+def _report_series(request, created, moved, without_place):
+    days = ', '.join(f"{item.date:%d/%m/%Y} à {item.start_time:%H:%M}" for item in created)
+    if created:
+        messages.info(request, f"Rendez-vous suivants : {days}.")
+    if moved:
+        changed = ', '.join(f"{item.date:%d/%m/%Y}" for item in moved)
+        messages.warning(request, f"Jour fermé ou créneau pris : un autre créneau libre a été choisi le {changed}.")
+    if without_place:
+        messages.warning(request, "Aucune place trouvée à partir du " + ', '.join(f"{day:%d/%m/%Y}" for day in without_place) + ".")
 
 
 @login_required
 def appointment_detail(request, pk):
-    # (appointment_detail view remains the same)
     if not is_care_staff(request.user):
-        messages.error(request, "Votre rôle ne permet pas d'ouvrir cette page.")
-        return redirect('home')
-    
-    appointment = get_object_or_404(Appointment, pk=pk)
-    return render(request, 'appointments/appointment_detail.html', {'appointment': appointment})
+        return _refuse(request)
+    appointment = get_object_or_404(
+        Appointment.objects.select_related('patient', 'doctor', 'room', 'kind', 'rescheduled_from'), pk=pk)
+    series = Appointment.objects.filter(series=appointment.series).order_by('date') if appointment.series else []
+    return render(request, 'appointments/appointment_detail.html', {
+        'appointment': appointment, 'series': series,
+        'can_cancel_series': any(item.date > appointment.date and item.can_move for item in series),
+        'reminders': appointment.reminders.select_related('author')})
+
 
 @login_required
 def appointment_edit(request, pk):
-    # (appointment_edit view remains the same)
     if not is_care_staff(request.user):
         messages.error(request, "Votre rôle ne permet pas de modifier un rendez-vous.")
         return redirect('home')
-    
     appointment = get_object_or_404(Appointment, pk=pk)
-    if request.method == 'POST':
-        form = AppointmentForm(request.POST, instance=appointment)
-        if form.is_valid():
-            appointment = form.save()
-            messages.success(request, 'Rendez-vous modifié.')
-            warn_if_overlapping(request, appointment)
-            return redirect('appointments:appointment_list')
-    else:
-        form = AppointmentForm(instance=appointment)
-    
+    form = AppointmentForm(request.POST if request.method == 'POST' else None, instance=appointment)
+    if request.method == 'POST' and form.is_valid():
+        appointment = form.save()
+        messages.success(request, 'Rendez-vous modifié.')
+        warn_if_overlapping(request, appointment)
+        return redirect(f"{reverse('appointments:appointment_list')}?date={appointment.date:%Y-%m-%d}")
     return render(request, 'appointments/appointment_form.html', {
-        'form': form,
-        'form_type': 'Edit',
-        'appointment': appointment
-    })
+        'form': form, 'form_type': 'Edit', 'appointment': appointment})
+
+
+@login_required
+@require_POST
+def appointment_move(request, pk):
+    """Déplacement à la souris. Un créneau gênant n'est pris qu'après confirmation (force=1)."""
+    appointment = get_object_or_404(Appointment, pk=pk)
+    day, start = parse_day(request.POST.get('date')), _parse_time(request.POST.get('start'))
+    if not appointment.can_move:
+        return JsonResponse({'error': f"Un rendez-vous « {appointment.get_status_display()} » ne se déplace pas."}, status=409)
+    if day is None:
+        return JsonResponse({'error': "Date ou heure invalide."}, status=400)
+    start = start or appointment.start_time  # vue du mois : on ne change que le jour
+    if timezone.make_aware(datetime.combine(day, start)) < timezone.now():
+        return JsonResponse({'error': "Ce créneau est déjà passé."}, status=409)
+    length = datetime.combine(day, appointment.end_time) - datetime.combine(day, appointment.start_time)
+    end = datetime.combine(day, start) + length
+    if end.date() != day:
+        return JsonResponse({'error': "Le rendez-vous dépasserait minuit."}, status=409)
+    doctor, room = appointment.doctor, appointment.room
+    if request.POST.get('doctor', '').isdigit():
+        doctor = get_object_or_404(services.doctors(), pk=request.POST['doctor'])
+    if request.POST.get('room', '').isdigit():
+        room = get_object_or_404(Room, pk=request.POST['room'])
+    found = services.problems(day, start, end.time(), doctor, room, exclude_pk=appointment.pk)
+    if found and request.POST.get('force') != '1':
+        return JsonResponse({'confirm': "Attention, " + ' ; '.join(found) + "."}, status=409)
+    appointment.date, appointment.start_time, appointment.end_time = day, start, end.time()
+    appointment.doctor, appointment.room = doctor, room
+    appointment.save()
+    return JsonResponse({'ok': True})
+
+
+@login_required
+def free_slots(request):
+    """Créneaux libres pour le médecin, la salle et le motif choisis."""
+    def pick(queryset, name):
+        text = request.GET.get(name, '')
+        return queryset.filter(pk=text).first() if text.isdigit() and len(text) < 19 else None
+
+    exclude = request.GET.get('exclude', '')
+    slots = services.free_slots(
+        max(parse_day(request.GET.get('date')) or timezone.localdate(), timezone.localdate()),
+        doctor=pick(services.doctors(), 'doctor'), kind=pick(AppointmentType.objects, 'kind'),
+        room=pick(Room.objects, 'room'), limit=12, days=60, exclude_pk=int(exclude) if exclude.isdigit() else None)
+    return JsonResponse({'slots': [
+        {'date': day.isoformat(), 'start': f'{start:%H:%M}', 'end': f'{end:%H:%M}',
+         'label': f"{date_format(day, 'D j M')} {start:%H:%M}"} for day, start, end in slots]})
+
 
 @login_required
 def appointment_delete(request, pk):
-    # (appointment_delete view remains the same)
     if not is_care_staff(request.user):
         messages.error(request, "Votre rôle ne permet pas de supprimer un rendez-vous.")
         return redirect('home')
-    
     appointment = get_object_or_404(Appointment, pk=pk)
     if request.method == 'POST':
         appointment.delete()
         messages.success(request, 'Rendez-vous supprimé.')
         return redirect('appointments:appointment_list')
-    
     return render(request, 'appointments/appointment_confirm_delete.html', {'appointment': appointment})
+
 
 @login_required
 @require_POST
 def appointment_status_update(request, pk, status):
-    # (appointment_status_update view remains the same)
     if not is_care_staff(request.user):
         messages.error(request, "Votre rôle ne permet pas cette action.")
         return redirect('home')
-    
     appointment = get_object_or_404(Appointment, pk=pk)
     if status not in dict(Appointment.STATUS_CHOICES):
         messages.error(request, "Statut de rendez-vous inconnu.")
         return redirect('appointments:appointment_list')
-    appointment.status = status
-    appointment.save()
+    services.set_status(appointment, status)
     messages.success(request, f"Rendez-vous marqué « {appointment.get_status_display()} ».")
-    return redirect('appointments:appointment_list')
+    return _back(request)
 
+
+@login_required
+@require_POST
+def series_cancel(request, pk):
+    """Annule les rendez-vous suivants de la série, pas celui-ci ni les précédents."""
+    appointment = get_object_or_404(Appointment, pk=pk, series__isnull=False)
+    count = Appointment.objects.filter(
+        series=appointment.series, date__gt=appointment.date, status__in=Appointment.EXPECTED,
+    ).update(status='cancelled', updated_at=timezone.now())
+    messages.success(request, f"{count} rendez-vous suivants annulés.")
+    return redirect('appointments:appointment_detail', pk=pk)
+
+
+# --- Rendez-vous manqués ---
 
 @login_required
 def missed_appointments_list(request):
     if not is_care_staff(request.user):
-        messages.error(request, "Votre rôle ne permet pas d'ouvrir cette page.")
-        return redirect('home')
-
-    # Subquery to get the latest consultation date for each patient
-    latest_consultation_date = Subquery(
-        Consultation.objects.filter(
-            patient=OuterRef('patient'),
-            status='completed'
-        ).order_by('-started_at__date').values('started_at__date')[:1]
-    )
-
-    missed_appointments = Appointment.objects.filter(status='missed').select_related('patient').annotate(
-        last_visit_date=latest_consultation_date,
-        days_since_last_visit=ExpressionWrapper(
-            (date.today() - F('last_visit_date')),
-            output_field=DurationField()
-        )
-    )
-
-    # Get patient IDs from the missed appointments
-    patient_ids = missed_appointments.values_list('patient_id', flat=True)
-
-    # Find consultations that occurred on the same day as ANY of the missed appointments
-    # for the patients in question.
-    patients_with_same_day_consultation = Consultation.objects.filter(
-        patient_id__in=patient_ids,
-        started_at__date__in=missed_appointments.values_list('date', flat=True)
-    ).values_list('patient_id', flat=True)
-
-    # Exclude patients who have consultations on the same day as their missed appointments.
-    missed_appointments = missed_appointments.exclude(patient_id__in=patients_with_same_day_consultation)
-
-    # Calculate time since missed appointment (already done for days_since_last_visit, but keeping this for missed_appointment specific days)
-    for appointment in missed_appointments:
-        time_difference = timezone.localdate() - appointment.date
-        appointment.time_since_missed = time_difference.days  # Store the days since missed
-        # Convert days_since_last_visit from timedelta to days for easier template use
-        if appointment.days_since_last_visit:
-            appointment.days_since_last_visit_value = appointment.days_since_last_visit.days
-        else:
-            appointment.days_since_last_visit_value = None
-
+        return _refuse(request)
+    services.mark_missed()
+    show_all = request.GET.get('all') == '1'
+    missed = services.missed_appointments().annotate(last_visit=Subquery(Consultation.objects.filter(
+        patient=OuterRef('patient'), status='completed').order_by('-started_at').values('started_at')[:1]))
+    upcoming = Appointment.objects.filter(patient=OuterRef('patient'), date__gte=timezone.localdate(),
+                                          status__in=Appointment.ACTIVE).order_by('date', 'start_time')
+    missed = missed.annotate(next_date=Subquery(upcoming.values('date')[:1]))
+    if not show_all:  # à relancer : ni reprogrammé, ni autre rendez-vous à venir, ni archivé
+        missed = missed.filter(next_date=None, rescheduled_to=None, patient__archived_at=None)
+    missed = missed.select_related('patient', 'doctor').prefetch_related('reminders__author', 'rescheduled_to')
+    page_obj = Paginator(missed.order_by('-date', '-start_time'), 20).get_page(request.GET.get('page'))
+    today = timezone.localdate()
+    for appointment in page_obj:
+        appointment.time_since_missed = (today - appointment.date).days
+        appointment.days_since_last_visit = (
+            (today - timezone.localtime(appointment.last_visit).date()).days if appointment.last_visit else None)
     return render(request, 'appointments/missed_appointments.html', {
-        'missed_appointments': missed_appointments,
-        'active_tab': 'missed_appointments'
-    })
+        'page_obj': page_obj, 'show_all': show_all, 'rates': services.missed_rates(),
+        'reminder_form': MissedReminderForm(), 'active_tab': 'missed_appointments'})
+
+
+@login_required
+@require_POST
+def missed_reminder_add(request, pk):
+    appointment = get_object_or_404(Appointment, pk=pk)
+    form = MissedReminderForm(request.POST)
+    if form.is_valid():
+        form.instance.appointment, form.instance.author = appointment, request.user
+        form.save()
+        messages.success(request, f"Relance de {appointment.patient} notée.")
+    else:
+        messages.error(request, "Relance non enregistrée : vérifiez le moyen et le résultat.")
+    return _back(request, 'appointments:missed_appointments_list')
+
+
+# --- Réglages de l'agenda ---
+
+@login_required
+def setup(request):
+    """Motifs, salles et organismes d'assurance. Réservé à l'administrateur."""
+    data = request.POST if request.method == 'POST' else None
+    kinds = KindFormSet(data, prefix='kind', queryset=AppointmentType.objects.all())
+    rooms = RoomFormSet(data, prefix='room', queryset=Room.objects.all())
+    insurers = InsurerFormSet(data, prefix='insurer', queryset=Insurer.objects.all())
+    if request.method == 'POST' and all([kinds.is_valid(), rooms.is_valid(), insurers.is_valid()]):
+        with transaction.atomic():
+            for formset in (kinds, rooms, insurers):
+                formset.save()
+        messages.success(request, "Réglages enregistrés.")
+        return redirect('appointments:setup')
+    return render(request, 'appointments/setup.html', {'sections': [
+        ('Motifs de rendez-vous', "Chaque motif a sa durée.", kinds),
+        ('Salles', "", rooms),
+        ("Organismes d'assurance", "Le tarif par assurance se règle dans la fiche de chaque acte.", insurers)]})
+
+
+@login_required
+def doctor_schedule(request, user_id):
+    """Horaires et congés d'un médecin : lui-même, ou l'administrateur."""
+    doctor = get_object_or_404(UserProfile, pk=user_id, user_type__in=PRESCRIBERS)
+    if request.user != doctor and not is_admin(request.user):
+        raise PermissionDenied
+    schedule = DoctorSchedule.objects.filter(doctor=doctor).first() or DoctorSchedule(doctor=doctor)
+    adding_leave = request.method == 'POST' and request.POST.get('action') == 'leave'
+    form = ScheduleForm(request.POST if request.method == 'POST' and not adding_leave else None, instance=schedule)
+    leave_form = LeaveForm(request.POST if adding_leave else None, instance=DoctorLeave(doctor=doctor))
+    if request.method == 'POST':
+        if adding_leave and leave_form.is_valid():
+            leave = leave_form.save()
+            messages.success(request, "Congé enregistré.")
+            count = doctor.doctor_appointments.filter(
+                date__range=(leave.first_day, leave.last_day), status__in=Appointment.EXPECTED).count()
+            if count:
+                messages.warning(request, f"Attention, {count} rendez-vous sont déjà prévus pendant ce congé.")
+            return redirect('appointments:doctor_schedule', user_id=user_id)
+        if not adding_leave and form.is_valid():
+            form.save()
+            messages.success(request, "Horaires enregistrés.")
+            return redirect('appointments:doctor_schedule', user_id=user_id)
+    return render(request, 'appointments/doctor_schedule.html', {
+        'doctor': doctor, 'form': form, 'leave_form': leave_form,
+        'leaves': doctor.leaves.filter(last_day__gte=timezone.localdate() - timedelta(days=30))})
+
+
+@login_required
+@require_POST
+def leave_delete(request, leave_id):
+    leave = get_object_or_404(DoctorLeave, pk=leave_id)
+    if request.user != leave.doctor and not is_admin(request.user):
+        raise PermissionDenied
+    leave.delete()
+    messages.success(request, "Congé retiré.")
+    return redirect('appointments:doctor_schedule', user_id=leave.doctor_id)
+
 
 @login_required
 def search_patients(request):
-    """
-    Searches for patients based on a query and returns JSON data.
-    """
+    """Patients trouvés, en JSON, pour les champs de recherche."""
     query = request.GET.get('q', '').strip()
-    results = []
-    if query:
-        patients = Patient.objects.filter(patient_search(query), archived_at__isnull=True).order_by('last_name', 'first_name')[:20]
-        for patient in patients:
-            results.append({
-                'id': patient.id,
-                'name': f"{patient.first_name} {patient.last_name}",
-                'detail': f"né(e) le {patient.date_of_birth:%d/%m/%Y} · dossier n° {patient.pk}",
-                'url': reverse('medical_records:patient_detail', args=[patient.pk]),
-            })
-    return JsonResponse(results, safe=False)
+    patients = Patient.objects.filter(patient_search(query), archived_at__isnull=True).order_by(
+        'last_name', 'first_name')[:20] if query else []
+    return JsonResponse([{
+        'id': patient.id,
+        'name': f"{patient.first_name} {patient.last_name}",
+        'detail': f"né(e) le {patient.date_of_birth:%d/%m/%Y} · dossier n° {patient.pk}",
+        'url': reverse('medical_records:patient_detail', args=[patient.pk]),
+    } for patient in patients], safe=False)

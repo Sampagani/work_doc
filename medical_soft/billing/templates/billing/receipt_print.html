@@ -1,0 +1,14 @@
+{% extends 'billing/print_base.html' %}
+{% block title %}Reçu n° {{ payment.number }}{% endblock %}
+{% block page_size %}A5 landscape{% endblock %}
+{% block back %}{% url 'billing:invoice_detail' invoice.pk %}{% endblock %}
+{% block body %}
+    {% if payment.cancelled_at %}<div class="stamp">REÇU ANNULÉ</div>{% endif %}
+    <h1>{% if payment.amount < 0 %}Remboursement{% else %}Reçu{% endif %} n° {{ payment.number }}</h1>
+    <p>{% if payment.amount < 0 %}Remboursé à{% else %}Reçu de{% endif %} <strong>{{ invoice.patient.last_name|upper }} {{ invoice.patient.first_name }}</strong>, le {{ payment.paid_on|date:"d/m/Y" }},<br>
+       la somme de <strong>{{ payment.amount|floatformat:2|cut:"-" }} DA</strong> ({{ amount_words }}),<br>
+       {{ payment.get_method_display|lower }}, pour la facture n° {{ invoice.number }} du {{ invoice.invoice_date|date:"d/m/Y" }}.</p>
+    {% if payment.amount > 0 and invoice.status != 'cancelled' %}<p>Reste à payer sur cette facture après ce paiement : {{ remaining|floatformat:2 }} DA.</p>{% endif %}
+    {% if payment.received_by %}<p>Encaissé par {{ payment.received_by.display_name }}.</p>{% endif %}
+    <p class="signature">Cachet et signature</p>
+{% endblock %}

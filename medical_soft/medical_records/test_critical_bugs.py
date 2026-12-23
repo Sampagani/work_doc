@@ -10,6 +10,7 @@ from django.urls import reverse
 from accounts.models import UserProfile
 from analyses.models import AnalysesTest, MedicalTest, MedicalTestResult
 from billing.models import Invoice, InvoiceItem
+from billing.services import add_payment
 from medical_records.models import Consultation, ConsultationAct, MedicalAct, MedicalHistory, Medicine, Patient
 
 
@@ -62,8 +63,9 @@ class CriticalBugsTests(TestCase):
 
     # C3
     def test_revenue_counts_discount_once(self):
-        Invoice.objects.create(consultation=self.consultation(), patient=self.patient, total_amount=2000,
-                               amount_paid=1500, discount_amount=500, status='paid')
+        invoice = Invoice.objects.create(
+            consultation=self.consultation(), patient=self.patient, total_amount=2000, discount_amount=500)
+        add_payment(invoice, 1500, 'cash', self.doctor)
         context = self.client.get(reverse('billing:revenue_report')).context
         for name in ('daily_revenue_list', 'weekly_revenue_list', 'monthly_revenue_list'):
             self.assertEqual(sum(row['total_revenue'] for row in context[name]), Decimal(1500), name)

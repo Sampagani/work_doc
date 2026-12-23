@@ -88,6 +88,8 @@ def find_patient(request, kwargs):
         return _find('analyses.LabDocument', kwargs['document_id'])
     if 'assessment_id' in kwargs:
         return _find('riskcalculation.RiskAssessment', kwargs['assessment_id'])
+    if 'payment_id' in kwargs:
+        return _find('billing.Payment', kwargs['payment_id'])
     if 'pk' in kwargs:
         model = VIEW_PK_MODELS.get(match.view_name) or PK_MODELS.get(match.app_name)
         if match.app_name == 'orientations':
@@ -96,6 +98,14 @@ def find_patient(request, kwargs):
         if model:
             return _find(model, kwargs['pk'])
     return None
+
+
+def note_export(request, what):
+    """Note la sortie d'une liste entière : elle ne concerne pas un seul patient (numéro 0)."""
+    apps.get_model('accounts.AccessLog').objects.create(
+        user=request.user, username=request.user.get_username(), action='export', patient_id=0,
+        patient_name=f"Export : {what}"[:255], page=(request.resolver_match.view_name or '')[:100],
+        ip_address=request.META.get('REMOTE_ADDR') or None)
 
 
 def describe_request(request, kwargs):
