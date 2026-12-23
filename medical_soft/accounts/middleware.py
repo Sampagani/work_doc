@@ -1,20 +1,37 @@
-"""Contrôle d'accès global : tout est refusé par défaut."""
+"""Contrôle d'accès global (tout est refusé par défaut) et journal d'accès aux dossiers."""
 from django.conf import settings
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
 
+from .audit import describe_request, write_entry
+from .permissions import can_open
+
 PUBLIC_VIEWS = {'home', 'logout', 'accounts:login'}
-STAFF_USER_TYPES = {'doctor', 'secretary'}
 
 
-def is_clinic_staff(user):
-    return user.is_authenticated and (
-        user.user_type in STAFF_USER_TYPES or user.is_staff or user.is_superuser
-    )
+class AccessLogMiddleware:
+    """Note qui a ouvert, modifié ou imprimé quel dossier.
+
+    Placé avant le contrôle d'accès, il note aussi les accès refusés.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        write_entry(request, response)
+        return response
+
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        # Avant la vue : après une suppression, le patient ne serait plus retrouvable.
+        if request.user.is_authenticated:
+            request.audit = describe_request(request, view_kwargs)
+        return None
 
 
 class StaffAccessMiddleware:
-    """Réserve chaque page aux médecins, secrétaires et administrateurs.
+    """Ouvre chaque page aux seuls rôles autorisés (voir accounts/permissions.py).
 
     Une nouvelle vue est donc protégée même si l'on oublie @login_required.
     """
@@ -33,6 +50,6 @@ class StaffAccessMiddleware:
             return None
         if not request.user.is_authenticated:
             return redirect_to_login(request.get_full_path())
-        if not is_clinic_staff(request.user):
+        if not can_open(request.user, match.view_name, match.app_name):
             raise PermissionDenied
         return None

@@ -11,6 +11,7 @@ from django.conf import settings
 from .models import Conversation, Message
 from .forms import MessageForm, StartConversationForm
 from accounts.models import UserProfile # Assuming UserProfile is your custom user model
+from accounts.permissions import STAFF_USER_TYPES
 
 @login_required
 def inbox_view(request):
@@ -123,7 +124,7 @@ def start_conversation_view(request):
                     Q(username__icontains=recipient_username_query) |
                     Q(first_name__icontains=recipient_username_query) |
                     Q(last_name__icontains=recipient_username_query)
-                ).exclude(pk=request.user.pk).filter(user_type__in=['doctor', 'secretary'])[:10]
+                ).exclude(pk=request.user.pk).filter(user_type__in=STAFF_USER_TYPES, is_active=True)[:10]
 
             context = {
                 'form': form,
@@ -159,7 +160,7 @@ def ajax_search_users_for_messaging(request):
             (Q(username__icontains=query) | 
              Q(first_name__icontains=query) |
              Q(last_name__icontains=query)) &
-            Q(user_type__in=['doctor', 'secretary'])
+            Q(user_type__in=STAFF_USER_TYPES, is_active=True)
         ).exclude(pk=request.user.pk).values('pk', 'username', 'first_name', 'last_name', 'profile_image')[:10]
         
         for user in results:

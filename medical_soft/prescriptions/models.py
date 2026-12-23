@@ -25,6 +25,14 @@ class Prescription(models.Model):
         
     valid_until = models.DateField(default=default_valid_until)
     type = models.BooleanField(default=False)
+    cancelled_at = models.DateTimeField("annulée le", blank=True, null=True)
+    cancelled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, blank=True, null=True,
+        related_name='prescriptions_cancelled', verbose_name="annulée par")
+    cancel_reason = models.CharField("motif de l'annulation", max_length=255, blank=True)
+    allergy_confirmation = models.TextField(
+        "alerte allergie confirmée", blank=True,
+        help_text="Alerte affichée au médecin, qui a confirmé la prescription.")
     
     def __str__(self):
         return f"Prescription {self.prescription_id} for {self.patient.first_name} {self.patient.last_name}"

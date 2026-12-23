@@ -27,6 +27,12 @@
                 </div>
             </div>
 
+            {% if prescription.cancelled_at %}
+            <div class="alert alert-danger">Ordonnance <strong>annulée</strong> le {{ prescription.cancelled_at|date:"d/m/Y à H:i" }}{% if prescription.cancelled_by %} par {{ prescription.cancelled_by.get_full_name|default:prescription.cancelled_by.username }}{% endif %}. Motif : {{ prescription.cancel_reason }}</div>
+            {% endif %}
+            {% if prescription.allergy_confirmation %}
+            <div class="alert alert-warning">Prescrit malgré une alerte allergie : {{ prescription.allergy_confirmation }}</div>
+            {% endif %}
             <h4 class="mt-4 mb-3">Medications Prescribed</h4>
             {% if prescription.items.all %}
                 <div class="table-responsive">
@@ -63,9 +69,11 @@
                 <a href="{% url 'prescriptions:prescription_list' consultation_id=prescription.consultation.id %}" class="btn btn-secondary">
                    <i class="fas fa-list me-1"></i> Back to Prescription List
                 </a>
+                {% if not prescription.cancelled_at %}
                 <button class="btn btn-primary ms-2 print-prescription" data-prescription-id="{{ prescription.pk }}">
                     <i class="fas fa-print me-1"></i> Print
                 </button>
+                {% endif %}
             </div>
         </div>
     </div>

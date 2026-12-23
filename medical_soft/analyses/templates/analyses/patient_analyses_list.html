@@ -43,6 +43,7 @@
                                     <a href="{% url 'analyses:analyses_test_update_results' pk=analyses_test.pk %}" class="btn btn-sm btn-warning me-1" title="Update Results">
                                         <i class="fas fa-edit"></i>
                                     </a>
+{% if can_prescribe %}
                                     <button type="button" class="btn btn-sm btn-danger delete-analyses-test"
                                             data-bs-toggle="modal"
                                             data-bs-target="#deleteConfirmModal"
@@ -51,6 +52,7 @@
                                             title="Delete Test">
                                         <i class="fas fa-trash-alt"></i>
                                     </button>
+{% endif %}
                                 </td>
                             </tr>
                         {% empty %}

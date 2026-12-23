@@ -1,11 +1,12 @@
 <!-- medical_records/templates/medical_records/patient_form.html -->
 {% extends 'base.html' %}
-{% load django_bootstrap5 %}
+{% load django_bootstrap5 patient_safety %}
 {% load crispy_forms_tags %}
 
 {% block content %}
 <div class="container mt-4">
     <h2>{% if form_type == 'Add' %}Add New Patient{% else %}Edit Patient{% endif %}</h2>
+    {% if form_type == 'Edit' %}{% allergy_editor patient %}{% endif %}
     <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link active" id="pills-profile-tab" data-bs-toggle="pill"
@@ -64,6 +65,21 @@
                         <!-- Image preview will be displayed here -->
                     </div>
                 </div>
+
+                {% if allergy_formset %}
+                <fieldset class="mb-3">
+                    <legend class="fs-5">Allergies</legend>
+                    {{ allergy_formset.management_form }}
+                    {% for allergy_form in allergy_formset %}
+                    <div class="row g-2 mb-2">
+                        {{ allergy_form.id }}
+                        <div class="col-md-5">{{ allergy_form.substance }}{% if allergy_form.substance.errors %}<div class="text-danger small">Indiquez la substance.</div>{% endif %}</div>
+                        <div class="col-md-4">{{ allergy_form.reaction }}</div>
+                        <div class="col-md-3">{{ allergy_form.severity }}</div>
+                    </div>
+                    {% endfor %}
+                </fieldset>
+                {% endif %}
 
                 <button type="submit" class="btn btn-primary">{% if form_type == 'Add' %}Add Patient{% else %}Save
                     Changes{% endif %}</button>

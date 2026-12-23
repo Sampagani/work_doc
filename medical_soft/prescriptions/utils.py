@@ -141,7 +141,6 @@ class WordTemplatePrescriptionGenerator:
             convert(temp_docx_path, temp_pdf_path)
             return temp_pdf_path
         except Exception as e:
-            print(f"Error during conversion with docx2pdf: {e}")
             # Fallback to using comtypes directly
             try:
                 from comtypes import client
@@ -153,7 +152,6 @@ class WordTemplatePrescriptionGenerator:
                 word.Quit()
                 return temp_pdf_path
             except Exception as e2:
-                print(f"Error during fallback conversion: {e2}")
                 return None
         finally:
             # Clean up the temporary DOCX file

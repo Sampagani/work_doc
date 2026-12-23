@@ -1,0 +1,86 @@
+"""Droits par rôle : le seul endroit à modifier pour changer qui peut faire quoi."""
+
+DOCTOR, REPLACEMENT, NURSE, SECRETARY, ACCOUNTANT = (
+    'doctor', 'replacement', 'nurse', 'secretary', 'accountant')
+
+PRESCRIBERS = {DOCTOR, REPLACEMENT}
+CARE_STAFF = PRESCRIBERS | {NURSE, SECRETARY}
+STAFF_USER_TYPES = CARE_STAFF | {ACCOUNTANT}
+REVENUE_READERS = {DOCTOR, ACCOUNTANT}
+
+# Pages ouvertes aussi au comptable. Tout le reste est réservé à l'équipe soignante et au secrétariat.
+SHARED_APPS = {'accounts', 'billing', 'messaging'}
+
+# Pages réservées à certains rôles, y compris pour un administrateur qui n'a pas ce rôle.
+VIEW_ROLES = {
+    'billing:revenue_report': REVENUE_READERS,
+    'medical_records:start_consultation': PRESCRIBERS,
+    'medical_records:consultation_delete': PRESCRIBERS,
+    'medical_records:patient_archive': PRESCRIBERS | {SECRETARY},
+    'medical_records:patient_restore': PRESCRIBERS | {SECRETARY},
+    'medical_records:allergy_delete': PRESCRIBERS | {NURSE},
+    'medical_records:declare_no_allergies': PRESCRIBERS | {NURSE},
+    'prescriptions:create_prescription': PRESCRIBERS,
+    'prescriptions:special_prescription_form': PRESCRIBERS,
+    'prescriptions:create_or_update_special_prescription': PRESCRIBERS,
+    'prescriptions:special_prescription_form_delete_item': PRESCRIBERS,
+    'prescriptions:delete_prescription_item': PRESCRIBERS,
+    'prescriptions:prescription_cancel': PRESCRIBERS,
+    'analyses:analyses_test_delete': PRESCRIBERS,
+    'orientations:medical_certificate_create': PRESCRIBERS,
+    'orientations:medical_certificate_update': PRESCRIBERS,
+    'orientations:medical_certificate_delete': PRESCRIBERS,
+}
+
+# Actions de la page de consultation interdites à l'infirmier.
+NURSE_FORBIDDEN_ACTIONS = {'save_examination', 'end_consultation'}
+
+
+def is_admin(user):
+    return user.is_authenticated and (user.is_staff or user.is_superuser)
+
+
+def is_clinic_staff(user):
+    return user.is_authenticated and (user.user_type in STAFF_USER_TYPES or is_admin(user))
+
+
+def is_care_staff(user):
+    """Peut ouvrir les dossiers des patients."""
+    return user.is_authenticated and user.user_type in CARE_STAFF
+
+
+def can_prescribe(user):
+    return user.is_authenticated and user.user_type in PRESCRIBERS
+
+
+def can_see_revenue(user):
+    return user.is_authenticated and (user.user_type in REVENUE_READERS or user.is_superuser)
+
+
+def can_open(user, view_name, app_name):
+    """Le rôle de cet utilisateur lui permet-il d'ouvrir cette page ?"""
+    if not is_clinic_staff(user):
+        return False
+    if view_name == 'billing:revenue_report':
+        return can_see_revenue(user)
+    if view_name in VIEW_ROLES:
+        return user.user_type in VIEW_ROLES[view_name]
+    if app_name in SHARED_APPS or view_name == 'media':  # la vue media filtre elle-même les fichiers
+        return True
+    return is_care_staff(user) or is_admin(user)
+
+
+def role_flags(request):
+    """Processeur de contexte : droits utilisés par les menus et les boutons."""
+    user = getattr(request, 'user', None)
+    if user is None:
+        return {}
+    return {
+        'can_prescribe': can_prescribe(user),
+        'can_see_revenue': can_see_revenue(user),
+        'is_care_staff': is_care_staff(user),
+        'is_clinic_admin': is_admin(user),
+        'can_archive_patient': (
+            user.is_authenticated and user.user_type in VIEW_ROLES['medical_records:patient_archive']),
+        'is_nurse': user.is_authenticated and user.user_type == NURSE,
+    }

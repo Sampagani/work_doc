@@ -7,15 +7,15 @@ Le détail technique (champs, relations, règles) est dans [REFERENCE_MEDICAL_SO
 ## L'essentiel
 
 - **Base solide :** le parcours complet existe déjà, de l'accueil du patient à la facture.
-- **Premier écart, la sécurité du patient :** les allergies n'apparaissent pas pendant la prescription, une secrétaire peut créer une ordonnance, et rien ne dit qui a ouvert un dossier.
-- **Deuxième écart, les données en texte libre :** une analyse saisie « 1,2 » ne peut ni déclencher une alerte ni tracer une courbe.
-- **Troisième écart, la gestion :** pas d'agenda par médecin, pas de paiements séparés, pas de reçu.
+- **Fait, la sécurité du patient (lot 1) :** allergies en rouge sur chaque page du patient, ordonnance bloquée en cas d'allergie, prescription réservée au médecin, journal d'accès.
+- **Premier écart restant, les données en texte libre :** une analyse saisie « 1,2 » ne peut ni déclencher une alerte ni tracer une courbe.
+- **Second écart restant, la gestion :** pas d'agenda par médecin, pas de paiements séparés, pas de reçu.
 
 ## Les 7 lots
 
 | Lot | Contenu | Évolutions | Pourquoi dans cet ordre |
 |:-:|---|:-:|---|
-| **1** | Sécurité du patient et droits d'accès | 23 | Évite un accident ou une fuite |
+| **1** ✅ | Sécurité du patient et droits d'accès (**programmé**) | 23 | Évite un accident ou une fuite |
 | **2** | Accueil utile, français partout, défauts visibles | 19 | Gain immédiat chaque jour |
 | **3** | Dossier et consultation structurés | 20 | Consultation plus rapide et plus complète |
 | **4** | Analyses, alertes et scores | 21 | S'appuie sur les données du lot 3 |
@@ -23,7 +23,7 @@ Le détail technique (champs, relations, règles) est dans [REFERENCE_MEDICAL_SO
 | **6** | Documents professionnels en PDF | 13 | Image du cabinet, traçabilité |
 | **7** | Mise en ligne, sauvegardes, connexions externes | 7 | À faire quand tout le reste est stable |
 
-Dans les tableaux, la colonne « Lot » renvoie à cette liste.
+Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ signale une fonction déjà programmée.
 
 ## 1. Accès et comptes
 
@@ -51,15 +51,16 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste.
 **Aujourd'hui**
 
 - Nom d'utilisateur et mot de passe.
-- Pas de mot de passe oublié, pas de limite d'essais.
+- Blocage de 15 minutes après 5 échecs, déconnexion après 30 minutes sans activité.
+- Changement de mot de passe par l'utilisateur. Pas de mot de passe oublié.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 1 | Blocage temporaire après plusieurs échecs |
-| 1 | Déconnexion automatique après inactivité |
-| 1 | Changement de mot de passe par l'utilisateur |
+| 1 ✅ | Blocage temporaire après plusieurs échecs |
+| 1 ✅ | Déconnexion automatique après inactivité |
+| 1 ✅ | Changement de mot de passe par l'utilisateur |
 | 7 | Double authentification pour les médecins et les administrateurs |
 
 ### Page 3. Création de compte
@@ -69,13 +70,13 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste.
 **Aujourd'hui**
 
 - Réservée à l'administrateur.
-- Rôles : médecin, secrétaire.
+- Rôles : médecin, remplaçant, infirmier, secrétaire, comptable.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 1 | Rôles plus fins : médecin, remplaçant, infirmier, secrétaire, comptable |
+| 1 ✅ | Rôles plus fins : médecin, remplaçant, infirmier, secrétaire, comptable |
 | 6 | Pour un médecin : numéro d'ordre, cachet et signature, repris sur les documents |
 
 ### Page 4. Liste des comptes
@@ -84,15 +85,15 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste.
 
 **Aujourd'hui**
 
-- Liste des médecins et des secrétaires.
+- Liste de l'équipe : dernière connexion, état, activation et désactivation.
 - Lien vers chaque profil.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 1 | Activer ou désactiver un compte ici, sans passer par `/admin` |
-| 1 | Dernière connexion et état du compte |
+| 1 ✅ | Activer ou désactiver un compte ici, sans passer par `/admin` |
+| 1 ✅ | Dernière connexion et état du compte |
 
 ### Page 5. Profil : voir, modifier, supprimer
 
@@ -108,7 +109,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste.
 
 | Lot | Fonction |
 |:-:|---|
-| 1 | Protéger aussi la suppression depuis `/admin` |
+| 1 ✅ | Protéger aussi la suppression depuis `/admin` |
 | 5 | Horaires, jours de congé et durée de consultation propres à chaque médecin |
 
 
@@ -144,13 +145,14 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste.
 
 - Identité, sexe, naissance, taille, téléphone, adresse.
 - Photo par fichier ou webcam.
+- Allergies saisies dès la création du dossier.
 - Onglet des antécédents en modification.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 1 | Allergies en liste structurée : substance, réaction, gravité |
+| 1 ✅ | Allergies en liste structurée : substance, réaction, gravité |
 | 2 | Boutons « Enregistrer et consulter » et « Enregistrer et mettre en attente » (le serveur sait déjà le faire) |
 | 3 | Groupe sanguin, profession, tabac, contact d'urgence, médecin traitant |
 | 5 | Assurance : organisme, numéro, taux de prise en charge |
@@ -162,7 +164,9 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste.
 
 **Aujourd'hui**
 
+- Bandeau des allergies et des maladies graves ; liste des allergies à compléter sur place.
 - Quatre onglets : profil, antécédents, notes, analyses.
+- Archiver et restaurer le dossier.
 - L'onglet « Consultation Notes » reste vide.
 - Saisie rapide des derniers résultats d'analyses.
 
@@ -170,7 +174,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste.
 
 | Lot | Fonction |
 |:-:|---|
-| 1 | Bandeau rouge permanent : allergies et maladies graves |
+| 1 ✅ | Bandeau rouge permanent : allergies et maladies graves |
 | 2 | Remplir l'onglet des consultations avec les vraies visites |
 | 3 | Dossier complet sur une ligne de temps : visites, ordonnances, analyses, documents, rendez-vous |
 | 3 | Liste des problèmes actifs et des traitements en cours |
@@ -182,15 +186,15 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste.
 
 **Aujourd'hui**
 
-- Accessible par l'adresse seulement, sans bouton.
-- Efface tout le dossier, factures comprises. Une secrétaire peut le faire.
+- Réservée à l'administrateur, sur un dossier déjà archivé, en tapant le nom du patient.
+- Efface tout le dossier, factures et fichiers compris, sans retour possible.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 1 | Remplacer la suppression par un **archivage** réversible |
-| 1 | Suppression définitive réservée à l'administrateur, en tapant le nom du patient |
+| 1 ✅ | Remplacer la suppression par un **archivage** réversible |
+| 1 ✅ | Suppression définitive réservée à l'administrateur, en tapant le nom du patient |
 
 ### Page 10. Antécédents
 
@@ -198,7 +202,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste.
 
 **Aujourd'hui**
 
-- Cinq zones de texte : maladies, chirurgies, allergies, vaccins, famille.
+- Six zones de texte : maladies graves, maladies, chirurgies, allergies (ancien texte), vaccins, famille.
 
 **Évolution proposée**
 
@@ -233,8 +237,8 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste.
 
 **Aujourd'hui**
 
-- Constantes : tension, température, pouls, poids ; IMC et quatre graphiques.
-- Antécédents, examen avec dictée vocale, actes, ECG, fichiers.
+- Constantes : tension, température, pouls, poids ; IMC et quatre graphiques. Valeurs impossibles refusées, valeurs anormales signalées.
+- Antécédents, examen avec dictée vocale, actes, ECG, fichiers (PDF, JPEG, PNG, 10 Mo au plus).
 - Suivi planifié au premier créneau libre.
 - Fin de consultation avec facture automatique.
 
@@ -242,9 +246,9 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste.
 
 | Lot | Fonction |
 |:-:|---|
-| 1 | Allergies visibles en permanence |
-| 1 | Contrôle des valeurs impossibles et couleur pour les valeurs anormales (seuils fixés par le médecin) |
-| 1 | Fichiers limités aux PDF et images, avec une taille maximale |
+| 1 ✅ | Allergies visibles en permanence |
+| 1 ✅ | Contrôle des valeurs impossibles et couleur pour les valeurs anormales (seuils fixés par le médecin) |
+| 1 ✅ | Fichiers limités aux PDF et images, avec une taille maximale |
 | 3 | Constantes en plus : SpO2, glycémie, fréquence respiratoire, tour de taille, douleur |
 | 3 | Brancher les 500 phrases toutes faites déjà présentes dans le projet |
 | 3 | Diagnostic codé CIM-10, avec recherche |
@@ -286,7 +290,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste.
 | Lot | Fonction |
 |:-:|---|
 | 2 | Heures au format 24 h et jours affichés réglables |
-| 1 | Changement de statut protégé (POST), pour éviter un clic accidentel |
+| 1 ✅ | Changement de statut protégé (POST), pour éviter un clic accidentel |
 | 5 | Agenda jour, semaine, mois, **par médecin et par salle** |
 | 5 | Déplacer un rendez-vous à la souris |
 | 5 | Statuts « confirmé », « arrivé », « en consultation » |
@@ -337,13 +341,14 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste.
 - Recherche par nom ou DCI dès 2 lettres.
 - Dosage, forme, fréquence, durée, instructions.
 - Doublons refusés.
+- Réservée au médecin et au remplaçant. Une allergie qui correspond bloque l'enregistrement jusqu'à confirmation.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 1 | **Allergies en rouge en haut de l'écran**, avec blocage à confirmer si le nom ou la DCI correspond |
-| 1 | Création réservée au médecin ; la secrétaire peut seulement imprimer |
+| 1 ✅ | **Allergies en rouge en haut de l'écran**, avec blocage à confirmer si le nom ou la DCI correspond |
+| 1 ✅ | Création réservée au médecin ; la secrétaire peut seulement imprimer |
 | 3 | Posologie claire : matin, midi, soir, coucher |
 | 3 | Modèles et favoris par maladie |
 | 4 | Alerte d'interactions et de contre-indications : **exige une base de médicaments officielle ou sous licence** |
@@ -365,20 +370,20 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste.
 | 3 | Renouvellement en un clic, avec les changements mis en évidence |
 | 3 | Date de fin de traitement et alerte avant l'échéance |
 
-### Page 19. Liste, détail et suppression d'ordonnances
+### Page 19. Liste, détail et annulation d'ordonnances
 
-`/prescriptions/list/<id>/ · <id>/ · <id>/delete/`
+`/prescriptions/list/<id>/ · <id>/ · <id>/cancel/`
 
 **Aujourd'hui**
 
 - Dix dernières ordonnances du patient.
-- Suppression par l'auteur ou un administrateur.
+- Annulation avec motif par l'auteur, ou par un administrateur qui est aussi médecin. L'ordonnance reste visible et ne s'imprime plus.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 1 | Annuler au lieu de supprimer, avec le motif |
+| 1 ✅ | Annuler au lieu de supprimer, avec le motif |
 | 3 | Toutes les ordonnances, avec recherche et bouton « Refaire » |
 
 ### Page 20. Impression de l'ordonnance
@@ -431,7 +436,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste.
 |:-:|---|
 | 4 | Statuts : demandé, reçu, **lu par le médecin** |
 | 4 | Liste des résultats en attente de lecture, sur l'accueil |
-| 1 | Suppression réservée au médecin |
+| 1 ✅ | Suppression réservée au médecin |
 
 ### Page 23. Saisie des résultats
 
@@ -501,7 +506,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste.
 | Lot | Fonction |
 |:-:|---|
 | 2 | Corriger les fautes et le certificat de maladie chronique |
-| 1 | Création réservée au médecin |
+| 1 ✅ | Création réservée au médecin |
 | 6 | Numéro unique et duplicata identifié |
 | 6 | Éditeur de modèles, sans toucher au code |
 
@@ -650,7 +655,7 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 
 | Lot | Fonction |
 |:-:|---|
-| 1 | Accès réservé au médecin et au comptable |
+| 1 ✅ | Accès réservé au médecin et au comptable |
 | 5 | Caisse du jour avec clôture |
 | 5 | Dépenses et bénéfice |
 | 5 | Revenus par médecin, par acte et par mode de paiement |
@@ -736,13 +741,14 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 **Aujourd'hui**
 
 - Toutes les données brutes, pour l'administrateur.
+- Journal d'accès et seuils des constantes.
 - Outil technique, à éviter au quotidien.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 1 | **Journal d'accès** : qui a ouvert, modifié ou imprimé quel dossier, et quand |
+| 1 ✅ | **Journal d'accès** : qui a ouvert, modifié ou imprimé quel dossier, et quand |
 | 2 | Page « Réglages du cabinet » : nom, adresse, logo, horaires, jours fermés, durée des rendez-vous |
 | 7 | Page « Sauvegardes » : dernière sauvegarde, bouton de sauvegarde, test de restauration |
 
@@ -750,7 +756,7 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 
 | Lot | Fonction |
 |:-:|---|
-| 1 | Actions sensibles en POST, et plus aucune donnée clinique écrite dans la console |
+| 1 ✅ | Actions sensibles en POST, et plus aucune donnée clinique écrite dans la console |
 | 2 | Interface entièrement en français |
 | 2 | Icônes et bibliothèques hébergées dans l'application, pour fonctionner sans Internet |
 | 2 | Recherche de patient depuis n'importe quelle page |
@@ -771,8 +777,8 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 
 ## 15. Décisions du cabinet
 
-1. La secrétaire peut-elle créer une ordonnance ou un certificat ? *Proposition : non.*
-2. Qui voit les revenus ? *Proposition : le médecin et le comptable.*
+1. La secrétaire peut-elle créer une ordonnance ou un certificat ? **Appliqué : non.**
+2. Qui voit les revenus ? **Appliqué : le médecin et le comptable.** Le remplaçant ne les voit pas.
 3. Chaque médecin voit-il tous les patients ? *Proposition : oui, avec un journal d'accès.*
 4. Combien de médecins et de postes utilisent l'application en même temps ?
 5. L'application reste-t-elle au cabinet, ou sera-t-elle en ligne ?

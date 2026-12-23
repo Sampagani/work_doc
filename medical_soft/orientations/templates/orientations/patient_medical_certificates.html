@@ -12,9 +12,11 @@
             <h5 class="mb-0"><i class="fas fa-file-medical-alt me-2"></i>Certificates List</h5>
             {# The 'consultation' object here is the latest one for the patient, passed by the view #}
             {% if consultation %} 
+{% if can_prescribe %}
             <a href="{% url 'orientations:medical_certificate_create' consultation_id=consultation.id %}" class="btn btn-sm btn-light">
                 <i class="fas fa-plus me-1"></i> New Certificate
             </a>
+{% endif %}
             {% else %}
              {# If no consultation ever for this patient, maybe link to patient detail or disable new cert #}
              <span class="text-muted small">No consultation context to create new certificate.</span>
@@ -42,12 +44,15 @@
                                     <a href="{% url 'orientations:medical_certificate_detail' pk=certificate.pk %}" class="btn btn-sm btn-outline-info me-1" title="View Details">
                                         <i class="fas fa-eye"></i>
                                     </a>
+{% if can_prescribe %}
                                     <a href="{% url 'orientations:medical_certificate_update' pk=certificate.pk %}" class="btn btn-sm btn-outline-warning me-1" title="Edit">
                                         <i class="fas fa-edit"></i>
                                     </a>
+{% endif %}
                                     <a href="{% url 'orientations:medical_certificate_print' pk=certificate.pk %}" class="btn btn-sm btn-outline-primary me-1" title="Print" target="_blank">
                                         <i class="fas fa-print"></i>
                                     </a>
+{% if can_prescribe %}
                                     <button type="button" class="btn btn-sm btn-outline-danger" title="Delete" data-bs-toggle="modal" data-bs-target="#deleteCertConfirmModal{{ certificate.pk }}">
                                         <i class="fas fa-trash-alt"></i>
                                     </button>
@@ -74,6 +79,7 @@
                                         </div>
                                       </div>
                                     </div>
+{% endif %}
                                 </td>
                             </tr>
                         {% endfor %}
@@ -84,7 +90,9 @@
                 <div class="alert alert-info" role="alert">
                     No medical certificates found for this patient.
                     {% if consultation %}
+{% if can_prescribe %}
                     Click <a href="{% url 'orientations:medical_certificate_create' consultation_id=consultation.id %}" class="alert-link">here</a> to create one.
+{% endif %}
                     {% else %}
                          (Please start a consultation to create a new certificate).
                     {% endif %}

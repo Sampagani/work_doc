@@ -3,6 +3,7 @@ import datetime
 from pathlib import Path
 import os
 
+from django.contrib.messages import constants as messages
 from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -91,6 +92,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'accounts.middleware.AccessLogMiddleware',
     'accounts.middleware.StaffAccessMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -113,6 +115,8 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                  'messaging.context_processors.unread_messages_count',
+                'accounts.permissions.role_flags',
+                'accounts.context_processors.session_timeout',
             ],
         },
     },
@@ -213,6 +217,19 @@ CRISPY_TEMPLATE_PACK = 'bootstrap5'
 # config/settings.py
 
 AUTH_USER_MODEL = 'accounts.UserProfile'
+AUTHENTICATION_BACKENDS = ['accounts.lockout.LockoutBackend']
+
+# Connexion bloquée LOGIN_LOCK_MINUTES minutes après LOGIN_MAX_FAILURES échecs.
+LOGIN_MAX_FAILURES = int(os.environ.get('DJANGO_LOGIN_MAX_FAILURES', 5))
+LOGIN_LOCK_MINUTES = int(os.environ.get('DJANGO_LOGIN_LOCK_MINUTES', 15))
+
+# Déconnexion après ce nombre de minutes sans activité.
+SESSION_TIMEOUT_MINUTES = int(os.environ.get('DJANGO_SESSION_TIMEOUT_MINUTES', 30))
+SESSION_COOKIE_AGE = SESSION_TIMEOUT_MINUTES * 60
+SESSION_SAVE_EVERY_REQUEST = True
+
+# Fichiers médicaux envoyés (PDF, JPEG, PNG) : taille maximale de chacun.
+MAX_UPLOAD_MB = int(os.environ.get('DJANGO_MAX_UPLOAD_MB', 10))
 LOGIN_URL = 'accounts:login'
 
 # config/settings.py
@@ -228,3 +245,6 @@ HOSPITAL_CONTACT = "+1234567890"
 CLINIC_OPENING_TIME = datetime.time(9, 0)
 CLINIC_CLOSING_TIME = datetime.time(17, 0)
 CLINIC_CLOSED_WEEKDAYS = {4}
+
+# Bootstrap appelle « danger » ce que Django appelle « error ».
+MESSAGE_TAGS = {messages.ERROR: 'danger'}

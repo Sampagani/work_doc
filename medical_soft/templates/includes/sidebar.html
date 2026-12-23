@@ -71,6 +71,9 @@
                 <a href="{% url 'accounts:profile_edit' pk=user.pk %}" class="user-dropdown-item">
                     <i class="fas fa-cog me-2"></i> Settings
                 </a>
+                <a href="{% url 'accounts:password_change' %}" class="user-dropdown-item">
+                    <i class="fas fa-key me-2"></i> Mot de passe
+                </a>
                 <div class="user-dropdown-divider"></div>
                  <form method="post" action="{% url 'logout' %}" class="d-inline">
                      {% csrf_token %}

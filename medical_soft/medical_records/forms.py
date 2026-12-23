@@ -1,15 +1,21 @@
 # medical_records/forms.py
 from django import forms
-from .models import Patient, MedicalHistory, Consultation, MedicalAct, MedicalTest, Medicine, TestOrder, ConsultationAct
+from .models import Allergy, Patient, MedicalHistory, Consultation, MedicalAct, MedicalTest, Medicine, TestOrder, ConsultationAct
 from django.utils import timezone
 from django.core.exceptions import ValidationError
 from django.conf import settings
+import logging
 import os
 from django.core.files.base import ContentFile
 import base64
 import uuid
 from io import BytesIO  # Import BytesIO
 from PIL import Image, ImageOps
+
+from .vitals import check_possible, parse_blood_pressure, parse_number, thresholds
+
+
+logger = logging.getLogger(__name__)
 
 
 class PatientForm(forms.ModelForm):
@@ -60,7 +66,8 @@ class PatientForm(forms.ModelForm):
                 encoded = self.cleaned_data['captured_image_data'].split(';base64,')[1]
                 patient.profile_image = self.resize_image(BytesIO(base64.b64decode(encoded)), str(uuid.uuid4()))
         except Exception as e:
-            print(f"Error processing patient image: {e}")
+            # Ni le nom du fichier ni celui du patient ne sont écrits dans la console.
+            logger.warning("Photo d'un patient illisible (%s).", type(e).__name__)
 
         if commit:
             patient.save()
@@ -79,14 +86,30 @@ class PatientForm(forms.ModelForm):
 class MedicalHistoryForm(forms.ModelForm):
     class Meta:
         model = MedicalHistory
-        fields = ['past_illnesses', 'surgeries', 'allergies', 'vaccinations', 'family_history']
+        fields = ['serious_conditions', 'past_illnesses', 'surgeries', 'allergies', 'vaccinations', 'family_history']
         widgets = {
+            'serious_conditions': forms.Textarea(attrs={'rows': 2}),
             'past_illnesses': forms.Textarea(attrs={'rows': 3}),
             'surgeries': forms.Textarea(attrs={'rows': 3}),
             'allergies': forms.Textarea(attrs={'rows': 3}),
             'vaccinations': forms.Textarea(attrs={'rows': 3}),
             'family_history': forms.Textarea(attrs={'rows': 3}),
         }
+
+
+class AllergyForm(forms.ModelForm):
+    class Meta:
+        model = Allergy
+        fields = ['substance', 'reaction', 'severity']
+        widgets = {
+            'substance': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Substance'}),
+            'reaction': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Réaction'}),
+            'severity': forms.Select(attrs={'class': 'form-select'}),
+        }
+
+
+AllergyFormSet = forms.modelformset_factory(Allergy, form=AllergyForm, extra=3)
+EMPTY_ALLERGIES = {'allergy-TOTAL_FORMS': '0', 'allergy-INITIAL_FORMS': '0'}
 
 
 class VitalsForm(forms.ModelForm):
@@ -99,6 +122,39 @@ class VitalsForm(forms.ModelForm):
             'heart_rate': forms.TextInput(attrs={'placeholder': 'heart rate bpm'}),
             'weight': forms.TextInput(attrs={'placeholder': 'weight kg'}),
         }
+
+    def clean_blood_pressure(self):
+        text = self.cleaned_data.get('blood_pressure')
+        if not text:
+            return text
+        systolic, diastolic = parse_blood_pressure(text)
+        limits = thresholds()
+        try:
+            check_possible('systolic', systolic, limits)
+            check_possible('diastolic', diastolic, limits)
+        except ValidationError as error:
+            raise ValidationError(f"{error.message} Écrivez la tension en mmHg : 120/80, et non 12/8.")
+        if diastolic >= systolic:
+            raise ValidationError("La diastolique doit être plus basse que la systolique.")
+        return f"{systolic}/{diastolic}"
+
+    def _clean_number(self, vital, unit):
+        text = self.cleaned_data.get(vital)
+        if text in (None, ''):
+            return text
+        value = parse_number(text, unit)
+        check_possible(vital, value)
+        return f"{value:f}"
+
+    def clean_temperature(self):
+        return self._clean_number('temperature', '(°c|°|c)')
+
+    def clean_weight(self):
+        return self._clean_number('weight', 'kg')
+
+    def clean_heart_rate(self):
+        value = self._clean_number('heart_rate', '')
+        return value if value in (None, '') else int(value)
 
 class ExaminationForm(forms.ModelForm):
     class Meta:

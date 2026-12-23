@@ -36,8 +36,10 @@
 <body>
     <div class="login-container">
         <h2>Log In</h2>
+        {% if expired %}<div class="alert alert-info">Vous avez été déconnecté après une période sans activité.</div>{% endif %}
         <form method="post">
             {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
             {% bootstrap_form form %}
             <button type="submit" class="btn btn-primary w-100">Log In</button>
         </form>

@@ -17,6 +17,7 @@
             <p><strong>Consultation Date:</strong> {{ consultation.started_at|date:"j F Y, P" }}</p>
             <form method="post" action="{% url 'prescriptions:create_or_update_special_prescription' %}?consultation_id={{ consultation.id }}" id="special-prescription-form">
                 {% csrf_token %}
+                {% include 'prescriptions/_allergy_alert.html' %}
 
                 <div class="mb-3">
                     <div class="form-check">

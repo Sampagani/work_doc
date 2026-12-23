@@ -1,0 +1,39 @@
+{% if patient %}
+<div class="patient-banner" id="patient-banner">
+    {% if patient.archived_at %}
+    <div class="alert alert-secondary d-flex flex-wrap align-items-center gap-2 py-2 mb-2">
+        <span><i class="fas fa-box-archive me-1"></i><strong>Dossier archivé</strong> le {{ patient.archived_at|date:"d/m/Y" }}{% if patient.archived_by %} par {{ patient.archived_by }}{% endif %}.</span>
+        {% if can_restore %}
+        <form method="post" action="{% url 'medical_records:patient_restore' pk=patient.pk %}" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-secondary">Restaurer</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% if has_allergies or serious_conditions %}
+    <div class="patient-banner-alert" role="alert">
+        {% if has_allergies %}
+        <div>
+            <i class="fas fa-triangle-exclamation me-1"></i><strong>ALLERGIES de {{ patient }} :</strong>
+            {% for allergy in allergies %}<span class="patient-banner-item">{{ allergy.substance }}{% if allergy.reaction %}, {{ allergy.reaction }}{% endif %}{% if allergy.severity != 'unknown' %} ({{ allergy.get_severity_display|lower }}){% endif %}</span>{% endfor %}
+            {% if free_text %}<span class="patient-banner-item">{{ free_text|truncatechars:200 }}</span>{% endif %}
+        </div>
+        {% endif %}
+        {% if serious_conditions %}
+        <div><i class="fas fa-heart-pulse me-1"></i><strong>MALADIES GRAVES{% if not has_allergies %} de {{ patient }}{% endif %} :</strong> {{ serious_conditions|truncatechars:300 }}</div>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% if not has_allergies %}
+        {% if no_known_allergies %}
+        <div class="patient-banner-note text-success"><i class="fas fa-check me-1"></i>{{ patient }} : aucune allergie connue.</div>
+        {% else %}
+        <div class="patient-banner-unknown"><i class="fas fa-circle-question me-1"></i><strong>{{ patient }} : allergies non renseignées.</strong> Posez la question avant de prescrire.</div>
+        {% endif %}
+    {% endif %}
+    {% if past_illnesses and not serious_conditions %}
+    <div class="patient-banner-note">Antécédents : {{ past_illnesses|truncatechars:150 }}</div>
+    {% endif %}
+</div>
+{% endif %}

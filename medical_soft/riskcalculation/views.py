@@ -96,9 +96,7 @@ def calculate_score2_view(request, consultation_id):
 
     if request.method == 'POST':
         form = Score2Form(request.POST) # Re-bind form with POST data
-        print(f"[SCORE2_VIEW] POST data: {request.POST}")
         if form.is_valid():
-            print("[SCORE2_VIEW] Form is valid.")
             try:
                 age = form.cleaned_data['age']
                 sex = form.cleaned_data['sex']
@@ -109,10 +107,8 @@ def calculate_score2_view(request, consultation_id):
                 region = form.cleaned_data['region']
                 smoking_val = 1 if smoker else 0
 
-                print(f"[SCORE2_VIEW] Calculating with: age={age}, sex={sex}, smoker={smoking_val}, sbp={sbp}, tc={total_cholesterol}, hdl={hdl_cholesterol}, region={region}")
                 
                 score2_risk = calculate_score2(age, sex, smoking_val, sbp, total_cholesterol, hdl_cholesterol, region)
-                print(f"[SCORE2_VIEW] Calculated risk: {score2_risk}")
 
                 if score2_risk is not None:
                     has_diabetes = False
@@ -123,14 +119,10 @@ def calculate_score2_view(request, consultation_id):
                     messages.warning(request, "SCORE2 calculation did not produce a risk value.")
 
             except ValueError as e:
-                print(f"[SCORE2_VIEW] ValueError during calculation: {e}")
                 messages.error(request, str(e))
             except Exception as e:
-                print(f"[SCORE2_VIEW] Unexpected error during calculation: {e}, type: {type(e)}")
                 messages.error(request, f"An unexpected error occurred: {str(e)}")
         else:
-            print("[SCORE2_VIEW] Form is NOT valid.")
-            print(f"[SCORE2_VIEW] Form errors: {form.errors.as_json()}")
             for field, errors_list in form.errors.items():
                 for error_item in errors_list:
                     field_label = form.fields.get(field).label if form.fields.get(field) else field

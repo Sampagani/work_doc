@@ -14,6 +14,6 @@ urlpatterns = [
     path('<int:pk>/print/', views.print_prescription_html, name='print_prescription_html'),
     path('api/medicines/search/', views.search_medicines, name='search_medicines'),
     path('list/<int:consultation_id>/', views.prescription_list, name='prescription_list'),
-    path('<int:pk>/delete/', views.prescription_delete, name='prescription_delete'),
+    path('<int:pk>/cancel/', views.prescription_cancel, name='prescription_cancel'),
 ]
 

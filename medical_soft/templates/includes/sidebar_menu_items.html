@@ -21,6 +21,7 @@
                 <span>Consultation History</span>
             </a>
         </li>
+        {% if can_prescribe %}
         <!-- E-Prescription -->
         <li class="nav-item">
             <a href="{% url 'prescriptions:create_prescription' %}?consultation_id={{ consultation.id }}"
@@ -37,6 +38,7 @@
                 <span>Special E-Prescription</span>
             </a>
         </li>
+        {% endif %}
         <!-- Prescriptions List -->
         <li class="nav-item">
             <a href="{% url 'prescriptions:prescription_list' consultation_id=consultation.id %}"
@@ -95,6 +97,7 @@
                 <span>Orientation Letters</span>
             </a>
         </li>
+        {% if can_prescribe %}
          <!-- Medical Certificate -->
         <li class="nav-item">
             <a href="{% url 'orientations:medical_certificate_create' consultation_id=consultation.id %}"
@@ -103,6 +106,7 @@
                 <span>Certificate</span>
             </a>
         </li>
+        {% endif %}
         <!-- Patient Medical Certificates List -->
         <li class="nav-item">
             <a href="{% url 'orientations:patient_medical_certificates' patient_id=consultation.patient.pk %}"
@@ -149,28 +153,34 @@
         </li>
     {% else %}
          <!-- Fallback links if no consultation context -->
+         {% if is_care_staff or is_clinic_admin %}
          <li class="nav-item">
             <a href="{% url 'medical_records:patient_list' %}" class="nav-link {% if active_tab == 'patient_list' %}active{% endif %}">
                 <i class="fas fa-users {% if active_tab == 'patient_list' %}text-white{% else %}text-blue{% endif %}"></i>
                 <span>Patient List</span>
             </a>
         </li>
+         {% endif %}
+         {% if is_care_staff or is_clinic_admin %}
          <li class="nav-item">
             <a href="{% url 'appointments:appointment_list' %}" class="nav-link {% if active_tab == 'appointment_list' %}active{% endif %}">
                 <i class="fas fa-calendar-alt {% if active_tab == 'appointment_list' %}text-white{% else %}text-purple{% endif %}"></i>
                 <span>Appointments</span>
             </a>
         </li>
+         {% endif %}
          <li class="nav-item">
             <a href="{% url 'billing:invoice_list' %}" class="nav-link {% if active_tab == 'billing' %}active{% endif %}">
                 <i class="fas fa-file-invoice-dollar {% if active_tab == 'billing' %}text-white{% else %}text-green{% endif %}"></i>
                 <span>Billing</span>
             </a>
         </li>
+         {% if is_care_staff or is_clinic_admin %}
          <li class="nav-item">
             <a href="{% url 'dashboard:medicine_list' %}" class="nav-link {% if active_tab == 'dashboard' %}active{% endif %}">
                  <i class="fas fa-tachometer-alt {% if active_tab == 'dashboard' %}text-white{% else %}text-yellow{% endif %}"></i>
                 <span>Dashboard</span>
             </a>
         </li>
-    {% endif %}
+         {% endif %}
+    {% endif %}

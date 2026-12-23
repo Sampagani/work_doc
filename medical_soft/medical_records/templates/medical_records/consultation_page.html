@@ -98,7 +98,7 @@
                             {{ consultation.get_status_display }}
                         </span>
                     </div>
-                    {% if consultation.status == 'in_progress' %}
+                    {% if consultation.status == 'in_progress' and not is_nurse %}
                         <form method="post" action="{% url 'medical_records:consultation_page' consultation.id %}">
                             {% csrf_token %}
                             <input type="hidden" name="action" value="end_consultation">
@@ -205,24 +205,28 @@
                                 <div class="form-group d-flex flex-column">
                                     <label class="form-label mb-1 text-nowrap" style="min-height: 1.5em;">Blood Pressure</label>
                                     {{ vitals_form.blood_pressure }}
+                                    {% include 'medical_records/_vital_state.html' with field=vitals_form.blood_pressure flag=abnormal_vitals.blood_pressure %}
                                 </div>
                             </div>
                             <div class="col-12 col-md-3">
                                 <div class="form-group d-flex flex-column">
                                     <label class="form-label mb-1 text-nowrap" style="min-height: 1.5em;">Temperature</label>
                                     {{ vitals_form.temperature }}
+                                    {% include 'medical_records/_vital_state.html' with field=vitals_form.temperature flag=abnormal_vitals.temperature %}
                                 </div>
                             </div>
                             <div class="col-12 col-md-3">
                                 <div class="form-group d-flex flex-column">
                                     <label class="form-label mb-1 text-nowrap" style="min-height: 1.5em;">Heart Rate</label>
                                     {{ vitals_form.heart_rate }}
+                                    {% include 'medical_records/_vital_state.html' with field=vitals_form.heart_rate flag=abnormal_vitals.heart_rate %}
                                 </div>
                             </div>
                             <div class="col-12 col-md-3">
                                 <div class="form-group d-flex flex-column">
                                     <label class="form-label mb-1 text-nowrap" style="min-height: 1.5em;">Weight</label>
                                     {{ vitals_form.weight }}
+                                    {% include 'medical_records/_vital_state.html' with field=vitals_form.weight flag=abnormal_vitals.weight %}
                                 </div>
                             </div>
                         </div>
@@ -280,6 +284,11 @@
                             <input type="hidden" name="medical_history_form_submitted" value="1">
 
                             <div class="mb-3">
+                                <label for="seriousConditions" class="form-label fw-bold">Maladies graves à signaler (bandeau rouge)</label>
+                                <textarea id="seriousConditions" name="serious_conditions" class="form-control" rows="2">{{ medical_history_form.serious_conditions.value|default_if_none:"" }}</textarea>
+                            </div>
+
+                            <div class="mb-3">
                                 <label for="pastIllnesses" class="form-label fw-bold">Past Illnesses</label>
                                 <textarea id="pastIllnesses" name="past_illnesses" class="form-control" rows="3">{{ medical_history_form.past_illnesses.value|default_if_none:"" }}</textarea>
                                 <button type="button" class="btn btn-danger mt-2 record-button" data-target="pastIllnesses">
@@ -325,6 +334,11 @@
                         <p>No medical history recorded for this patient.</p>
                         <form id="add-medical-history-form" method="post">
                              {% csrf_token %}
+                            <div class="mb-3">
+                                <label for="seriousConditions" class="form-label fw-bold">Maladies graves à signaler (bandeau rouge)</label>
+                                <textarea id="seriousConditions" name="serious_conditions" class="form-control" rows="2"></textarea>
+                            </div>
+
                             <div class="mb-3">
                                 <label for="pastIllnesses" class="form-label fw-bold">Past Illnesses</label>
                                 <textarea id="pastIllnesses" name="past_illnesses" class="form-control" rows="3"></textarea>
@@ -520,7 +534,8 @@
                         <input type="hidden" name="action" value="upload_files">
                         <div class="form-group">
                             <label for="file-upload" class="form-label">Upload Files</label>
-                            <input type="file" class="form-control" id="file-upload" name="files" multiple>
+                            <input type="file" class="form-control" id="file-upload" name="files" accept=".pdf,.jpg,.jpeg,.png" multiple>
+                            <small class="text-muted">PDF, JPEG ou PNG.</small>
                         </div>
                         {# Container for dynamic description inputs #}
                         <div id="description-inputs" class="mt-3"></div>

@@ -4,7 +4,6 @@ from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib.auth.decorators import login_required
-from django.views.static import serve
 from . import views # Import views from config
 from django.contrib.auth import views as auth_views
 
@@ -25,7 +24,7 @@ urlpatterns = [
     path('messaging/', include('messaging.urls', namespace='messaging')),
 
     # Fichiers des patients : jamais servis sans connexion (ne pas exposer /media/ via le serveur web).
-    re_path(r'^media/(?P<path>.*)$', login_required(serve), {'document_root': settings.MEDIA_ROOT}, name='media'),
+    re_path(r'^media/(?P<path>.*)$', login_required(views.patient_file), {'document_root': settings.MEDIA_ROOT}, name='media'),
 
 ]
 

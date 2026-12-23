@@ -4,6 +4,8 @@
 
 **Version analysée :** le code corrigé du dossier `medical_soft/` de ce dépôt. Si ces corrections ne sont pas installées sur votre PC, votre application se comporte différemment sur les points des sections [6.4](#64-ce-que-les-corrections-ont-changé) et [18.1](#181-bugs-critiques-corrigés).
 
+**Mise à jour du lot 1 :** la section [6](#6-rôles-et-droits-daccès) est à jour. Les autres sections décrivent l'application avant le lot 1 : modèles, adresses et formulaires ajoutés depuis n'y figurent pas encore, et la section 6 fait foi.
+
 **Comment lire les constats :**
 
 | Marque | Sens |
@@ -727,44 +729,66 @@ Les modèles marqués « historique : oui » gardent chaque ancienne version. Au
 
 ## 6. Rôles et droits d'accès
 
+Les droits sont tous définis dans `accounts/permissions.py`. Une page absente de ce fichier est ouverte à l'équipe de soins seulement.
+
 ### 6.1 Rôles
 
-| Rôle | Origine | Accès |
+| Rôle | `user_type` | Accès |
 |---|---|---|
 | Visiteur | non connecté | Accueil et page de connexion |
-| Patient | `user_type=patient`, **valeur par défaut** | Accueil seulement, refus 403 ailleurs |
-| Secrétaire | `user_type=secretary` | Presque toute l'application |
-| Médecin | `user_type=doctor` | Toute l'application, sauf la gestion des comptes |
-| Administrateur | `is_staff` ou `is_superuser` | Comptes et `/admin/` |
+| Patient | `patient`, **valeur par défaut** | Accueil seulement, refus 403 ailleurs |
+| Médecin | `doctor` | Tout, sauf la gestion des comptes |
+| Remplaçant | `replacement` | Comme le médecin, sans les revenus |
+| Infirmier | `nurse` | Dossiers, constantes, allergies ; ne prescrit pas, ne modifie pas l'examen |
+| Secrétaire | `secretary` | Accueil, dossiers, rendez-vous, factures ; ne prescrit pas |
+| Comptable | `accountant` | Factures, revenus, messagerie |
+| Administrateur | `is_staff` ou `is_superuser` | Comptes et `/admin/`, **en plus** de son rôle |
 
-> **Piège ✅ :** un compte créé avec `createsuperuser` reçoit le rôle *patient* par défaut. Il entre dans `/admin/`, mais il est renvoyé à l'accueil quand il ouvre la liste des patients. Il faut lui donner le rôle `doctor` ou `secretary`.
+> **Piège ✅ :** un compte créé avec `createsuperuser` reçoit le rôle *patient*. Il gère les comptes et `/admin/`, mais il ne peut pas prescrire. Donnez-lui le rôle `doctor` si c'est un médecin.
 
-### 6.2 Matrice des droits
+### 6.2 Matrice des droits ✅
 
-| Action | Secrétaire | Médecin | Administrateur* |
-|---|:-:|:-:|:-:|
-| Voir, ajouter, modifier un patient | ✔ | ✔ | selon son rôle |
-| **Supprimer un patient** | ✔ | ✔ | selon son rôle |
-| Gérer la liste d'attente et les rendez-vous | ✔ | ✔ | selon son rôle |
-| Démarrer une consultation | ✘ | ✔ | si médecin |
-| Lire une consultation, y saisir les constantes | ✔ | ✔ | ✔ |
-| **Créer une ordonnance** | **✔** | ✔ | ✔ |
-| **Créer un certificat** | **✔** | ✔ | ✔ |
-| Supprimer une consultation | ✘ | ✔ | si médecin |
-| Supprimer une ordonnance | seulement les siennes | seulement les siennes | ✔ |
-| Factures, paiements, revenus | ✔ | ✔ | ✔ |
-| Catalogues (médicaments, analyses, actes) | ✔ | ✔ | ✔ |
-| Modifier son propre profil | ✔ | ✔ | ✔ |
-| Créer ou supprimer un compte, modifier celui d'un autre | ✘ | ✘ | ✔ |
+| Action | Médecin | Remplaçant | Infirmier | Secrétaire | Comptable |
+|---|:-:|:-:|:-:|:-:|:-:|
+| Voir, ajouter, modifier un patient | ✔ | ✔ | ✔ | ✔ | ✘ |
+| Ajouter une allergie | ✔ | ✔ | ✔ | ✔ | ✘ |
+| Retirer une allergie, déclarer « aucune » | ✔ | ✔ | ✔ | ✘ | ✘ |
+| Archiver, restaurer un patient | ✔ | ✔ | ✘ | ✔ | ✘ |
+| Rendez-vous et liste d'attente | ✔ | ✔ | ✔ | ✔ | ✘ |
+| Démarrer ou supprimer une consultation | ✔ | ✔ | ✘ | ✘ | ✘ |
+| Saisir les constantes | ✔ | ✔ | ✔ | ✔ | ✘ |
+| Créer ou annuler une ordonnance | ✔ | ✔ | ✘ | ✘ | ✘ |
+| Imprimer une ordonnance, un certificat | ✔ | ✔ | ✔ | ✔ | ✘ |
+| Créer, modifier, supprimer un certificat | ✔ | ✔ | ✘ | ✘ | ✘ |
+| Supprimer une analyse | ✔ | ✔ | ✘ | ✘ | ✘ |
+| Factures et paiements | ✔ | ✔ | ✔ | ✔ | ✔ |
+| Revenus | ✔ | ✘ | ✘ | ✘ | ✔ |
 
-\* `is_staff` donne accès à l'application, mais certaines pages exigent en plus le rôle médecin ou secrétaire.
+Réservé à l'administrateur : comptes, journal d'accès, suppression définitive d'un patient archivé.
 
-### 6.3 Points à décider
+### 6.3 Protections du lot 1 ✅
 
-- ✅ **Une secrétaire peut créer une ordonnance ou un certificat, enregistré à son propre nom** dans le champ « doctor ». C'est un choix médical et légal à trancher.
-- Tous les médecins voient tous les patients. Il n'y a pas de séparation par médecin.
-- L'interface n'offre ni mot de passe oublié ni changement de mot de passe, sauf dans `/admin/`.
-- Aucun journal ne dit **qui a consulté** un dossier.
+| Sujet | Règle |
+|---|---|
+| Connexion | Blocage de 15 minutes après 5 échecs pour un même compte et un même poste, ou 20 échecs pour un compte |
+| Inactivité | Déconnexion après 30 minutes, avertissement 2 minutes avant |
+| Journal d'accès | Ouverture, modification, impression, suppression et refus, avec utilisateur, date et adresse du poste. Non modifiable, dans `/admin/accounts/accesslog/` |
+| Allergies | Liste structurée (substance, réaction, gravité), affichée en rouge sur chaque page du patient. L'ancien texte libre est toujours affiché et contrôlé |
+| Ordonnance | Enregistrement bloqué si une allergie correspond au nom, à la DCI ou à la classe ; la confirmation est écrite sur l'ordonnance |
+| Constantes | Valeurs impossibles refusées. Valeurs anormales signalées à partir de 18 ans, selon des seuils modifiables dans `/admin/medical_records/vitalthreshold/` |
+| Fichiers | PDF, JPEG et PNG, contenu vérifié, 10 Mo au plus |
+| Patient | Archivage réversible. Suppression définitive en tapant le nom |
+| Ordonnance annulée | Conservée avec le motif, non imprimable |
+
+**Limites à connaître**
+
+- Le contrôle des allergies compare des mots. Il ne connaît pas les allergies croisées ni les fautes d'orthographe : « pénicilline » ne bloque l'amoxicilline que si la classe du médicament contient « pénicilline ».
+- Les seuils livrés sont des valeurs adultes courantes. Un médecin doit les valider.
+- Le journal garde le nom du patient après une suppression définitive.
+- Une consultation supprimée par un médecin emporte encore ses ordonnances.
+- La liste des factures montre encore les totaux du jour à la secrétaire.
+
+Nouveaux réglages de `.env` : `DJANGO_LOGIN_MAX_FAILURES`, `DJANGO_LOGIN_LOCK_MINUTES`, `DJANGO_SESSION_TIMEOUT_MINUTES`, `DJANGO_MAX_UPLOAD_MB`.
 
 ### 6.4 Ce que les corrections ont changé
 
@@ -1640,7 +1664,7 @@ La colonne « Bug » décrit l'ancien comportement. Tests : `medical_records/tes
 | Base et fichiers non chiffrés | Chiffrer le disque du PC serveur (BitLocker) |
 | Ressources externes | Les pages appellent cdnjs, jsdelivr et imgur |
 | Pas de limite d'essais de mot de passe | À ajouter avant toute mise en ligne |
-| Droits de la secrétaire | Elle peut supprimer un patient et créer des ordonnances |
+| Droits de la secrétaire | Corrigé par le lot 1 : elle ne prescrit plus et ne supprime plus de patient |
 | Ancienne clé secrète | Elle était dans le code : utiliser une nouvelle clé |
 
 ### 18.4 Installation et exploitation
@@ -1702,7 +1726,7 @@ Les étapes sont dans l'ordre conseillé.
 
 **Décisions à prendre par le cabinet**
 
-1. La secrétaire peut-elle créer des ordonnances et des certificats ?
+1. La secrétaire peut-elle créer des ordonnances et des certificats ? **Tranché : non (lot 1).**
 2. Qui peut supprimer un patient ?
 3. Quels jours et quelle durée pour les rendez-vous ?
 4. Le montant saisi doit-il s'ajouter au paiement précédent ou le remplacer ?

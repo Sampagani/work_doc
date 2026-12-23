@@ -89,7 +89,6 @@ def calculate_score2(age, sex, smoking, sbp, total_cholesterol, hdl_cholesterol,
         calibrated_risk = 1 - math.exp(-math.exp(scale1 + scale2 * ln_ln_term))
     except ValueError as e:
         # This could happen if (1 - uncalibrated_risk) is <= 0 or -math.log(...) is <=0
-        print(f"Math domain error during calibration: uncalibrated_risk={uncalibrated_risk}, error={e}")
         # Decide on a fallback: e.g., return uncalibrated risk or a specific error indicator
         return round(uncalibrated_risk * 100, 2) # Fallback to uncalibrated if calibration math fails
 
@@ -181,7 +180,6 @@ def calculate_score2_op(age, sex, smoking, sbp, region):
         ln_ln_term = math.log(-math.log(1 - uncalibrated_risk))
         calibrated_risk = 1 - math.exp(-math.exp(scale1 + scale2 * ln_ln_term))
     except ValueError as e:
-        print(f"Math domain error during SCORE2-OP calibration: uncalibrated_risk={uncalibrated_risk}, error={e}")
         return round(uncalibrated_risk * 100, 2)
 
 
@@ -287,7 +285,6 @@ def calculate_score2_diabetes(age, age_diabetes, sex, smoking, sbp, total_choles
         ln_ln_term = math.log(-math.log(1 - uncalibrated_risk))
         calibrated_risk = 1 - math.exp(-math.exp(scale1 + scale2 * ln_ln_term))
     except ValueError as e:
-        print(f"Math domain error during SCORE2-Diabetes calibration: uncalibrated_risk={uncalibrated_risk}, error={e}")
         return round(uncalibrated_risk * 100, 2)
 
 

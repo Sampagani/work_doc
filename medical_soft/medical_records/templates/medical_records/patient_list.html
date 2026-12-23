@@ -48,12 +48,12 @@
                                 </div>
                             </div>
                             <div class="d-flex gap-2 mt-2">
-                                <a href="{% url 'medical_records:start_consultation' pk=entry.patient.pk %}" class="btn btn-success btn-sm flex-fill">
+                                {% if can_prescribe %}<form method="post" action="{% url 'medical_records:start_consultation' pk=entry.patient.pk %}" class="flex-fill">{% csrf_token %}<button type="submit" class="btn btn-success btn-sm w-100">
                                     <i class="fas fa-stethoscope me-1"></i>Start
-                                </a>
-                                <a href="{% url 'medical_records:remove_from_waiting_list' pk=entry.patient.pk %}" class="btn btn-outline-danger btn-sm">
+                                </button></form>{% endif %}
+                                <form method="post" action="{% url 'medical_records:remove_from_waiting_list' pk=entry.patient.pk %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-outline-danger btn-sm" title="Retirer de la liste d'attente">
                                     <i class="fas fa-times"></i>
-                                </a>
+                                </button></form>
                             </div>
                         </div>
                     </div>
@@ -96,9 +96,14 @@
     <div class="card shadow-sm">
         <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div class="d-flex align-items-center gap-3">
-                <h4 class="mb-0"><i class="fas fa-users me-2"></i>Patient List</h4>
+                <h4 class="mb-0"><i class="fas fa-users me-2"></i>{% if show_archived %}Patients archivés{% else %}Patient List{% endif %}</h4>
                 <span class="badge bg-light text-dark">{{ page_obj.number }}/{{ page_obj.paginator.num_pages }}</span>
             </div>
+            {% if show_archived %}
+            <a href="{% url 'medical_records:patient_list' %}" class="btn btn-outline-light btn-sm ms-auto">Patients actifs</a>
+            {% else %}
+            <a href="{% url 'medical_records:patient_list' %}?archived=1" class="btn btn-outline-light btn-sm ms-auto">Archives</a>
+            {% endif %}
             <a href="{% url 'medical_records:patient_add' %}" class="btn btn-light btn-sm">
                 <i class="fas fa-user-plus me-1"></i>New Patient
             </a>
@@ -106,6 +111,7 @@
         <div class="card-body p-3">
             <!-- Search -->
             <form method="get" class="mb-3">
+                {% if show_archived %}<input type="hidden" name="archived" value="1">{% endif %}
                 <div class="input-group">
                     <span class="input-group-text bg-light"><i class="fas fa-search"></i></span>
                     <input type="text" name="q" class="form-control" placeholder="Search by name or phone..." value="{{ query|default_if_none:'' }}" autofocus>
@@ -212,10 +218,10 @@
                                             <a href="{% url 'medical_records:patient_edit' pk=patient.pk %}" class="btn btn-sm btn-outline-warning" title="Edit">
                                                 <i class="fas fa-edit"></i>
                                             </a>
-                                            {% if not patient.waiting_list_entry %}
-                                                <a href="{% url 'medical_records:add_to_waiting_list' pk=patient.pk %}" class="btn btn-sm btn-outline-secondary" title="Add to Waiting List">
+                                            {% if not patient.waiting_list_entry and not patient.archived_at %}
+                                                <form method="post" action="{% url 'medical_records:add_to_waiting_list' pk=patient.pk %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-secondary" title="Add to Waiting List">
                                                     <i class="fas fa-clock"></i>
-                                                </a>
+                                                </button></form>
                                             {% endif %}
                                             <a href="{% url 'appointments:appointment_add' %}?patient={{ patient.pk }}" class="btn btn-sm btn-outline-success" title="Book Appointment">
                                                 <i class="fas fa-calendar-plus"></i>
@@ -238,11 +244,11 @@
                                                         <i class="fas fa-edit me-2 text-warning"></i>Edit
                                                     </a>
                                                 </li>
-                                                {% if not patient.waiting_list_entry %}
+                                                {% if not patient.waiting_list_entry and not patient.archived_at %}
                                                     <li>
-                                                        <a class="dropdown-item" href="{% url 'medical_records:add_to_waiting_list' pk=patient.pk %}">
+                                                        <form method="post" action="{% url 'medical_records:add_to_waiting_list' pk=patient.pk %}" class="d-inline">{% csrf_token %}<button type="submit" class="dropdown-item">
                                                             <i class="fas fa-clock me-2 text-secondary"></i>Add to Waiting
-                                                        </a>
+                                                        </button></form>
                                                     </li>
                                                 {% endif %}
                                                 <li><hr class="dropdown-divider"></li>
@@ -266,12 +272,12 @@
                     <ul class="pagination justify-content-center mb-0">
                         {% if page_obj.has_previous %}
                             <li class="page-item">
-                                <a class="page-link" href="?page=1{% if query %}&q={{ query }}{% endif %}">
+                                <a class="page-link" href="?page=1{% if query %}&q={{ query|urlencode }}{% endif %}{% if show_archived %}&archived=1{% endif %}">
                                     <i class="fas fa-angle-double-left"></i>
                                 </a>
                             </li>
                             <li class="page-item">
-                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if show_archived %}&archived=1{% endif %}">
                                     <i class="fas fa-angle-left"></i>
                                 </a>
                             </li>
@@ -283,12 +289,12 @@
 
                         {% if page_obj.has_next %}
                             <li class="page-item">
-                                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if show_archived %}&archived=1{% endif %}">
                                     <i class="fas fa-angle-right"></i>
                                 </a>
                             </li>
                             <li class="page-item">
-                                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if query %}&q={{ query }}{% endif %}">
+                                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if show_archived %}&archived=1{% endif %}">
                                     <i class="fas fa-angle-double-right"></i>
                                 </a>
                             </li>

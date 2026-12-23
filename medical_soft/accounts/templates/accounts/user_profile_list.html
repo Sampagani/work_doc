@@ -7,7 +7,7 @@
 {% block content %}
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>User Profiles (Doctors & Secretaries)</h2>
+        <h2>User Profiles</h2>
         {% if request.user.is_staff or request.user.is_superuser %}
         <a href="{% url 'accounts:signup' %}" class="btn btn-success"><i class="fas fa-plus me-1"></i> Add User</a>
         {% endif %}
@@ -34,6 +34,8 @@
                             <th>Email</th>
                             <th>Type</th>
                             <th>Phone</th>
+                            <th>Last login</th>
+                            <th>Status</th>
                             <th class="text-end">Actions</th>
                         </tr>
                     </thead>
@@ -52,6 +54,8 @@
                             <td>{{ profile.email|default:"N/A" }}</td>
                             <td><span class="badge bg-secondary">{{ profile.get_user_type_display }}</span></td>
                             <td>{{ profile.phone_number|default:"N/A" }}</td>
+                            <td class="text-nowrap">{{ profile.last_login|date:"d/m/Y H:i"|default:"Never" }}</td>
+                            <td>{% if profile.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-danger">Disabled</span>{% endif %}</td>
                             <td class="text-end">
                                 <a href="{% url 'accounts:profile_detail' pk=profile.pk %}" class="btn btn-sm btn-info me-1" title="View Details">
                                     <i class="fas fa-eye"></i>
@@ -62,6 +66,11 @@
                                 </a>
                                 {% endif %}
                                 {% if profile.pk != request.user.pk %}{% if request.user.is_staff or request.user.is_superuser %} {# Prevent self-delete button #}
+                                <form method="post" action="{% url 'accounts:profile_set_active' pk=profile.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="active" value="{% if profile.is_active %}0{% else %}1{% endif %}">
+                                    <button type="submit" class="btn btn-sm {% if profile.is_active %}btn-outline-secondary{% else %}btn-success{% endif %} me-1">{% if profile.is_active %}Désactiver{% else %}Activer{% endif %}</button>
+                                </form>
                                 <a href="{% url 'accounts:profile_delete' pk=profile.pk %}" class="btn btn-sm btn-danger" title="Delete Profile">
                                     <i class="fas fa-trash-alt"></i>
                                 </a>
@@ -70,7 +79,7 @@
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="7" class="text-center">No user profiles found.</td>
+                            <td colspan="9" class="text-center">No user profiles found.</td>
                         </tr>
                         {% endfor %}
                     </tbody>

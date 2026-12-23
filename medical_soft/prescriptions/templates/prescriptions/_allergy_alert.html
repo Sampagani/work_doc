@@ -1,0 +1,17 @@
+{% if allergy_alert %}
+<div class="alert alert-danger border-3" id="allergy-alert" role="alert">
+    <h5><i class="fas fa-triangle-exclamation me-1"></i>Allergie : ordonnance bloquée</h5>
+    <ul>
+        {% for medicine, allergy in allergy_alert.conflicts %}
+        <li><strong>{{ medicine.Nom }}</strong> ({{ medicine.Dci|default:"DCI non renseignée" }}) correspond à l'allergie « <strong>{{ allergy }}</strong> ».</li>
+        {% endfor %}
+    </ul>
+    <p>Retirez le médicament, ou confirmez que vous le prescrivez quand même. Votre confirmation sera notée sur l'ordonnance.</p>
+    <div class="form-check">
+        <input type="checkbox" class="form-check-input" id="confirm-allergy"
+               onchange="document.querySelectorAll('.confirmed-allergy').forEach(i => i.disabled = !this.checked)">
+        <label class="form-check-label fw-bold" for="confirm-allergy">J'ai vu cette alerte et je prescris quand même.</label>
+    </div>
+    {% for pair in allergy_alert.pairs %}<input type="hidden" name="confirmed_allergy" value="{{ pair }}" class="confirmed-allergy" disabled>{% endfor %}
+</div>
+{% endif %}

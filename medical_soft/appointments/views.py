@@ -1,6 +1,8 @@
 
 # appointments/views.py
 from django.shortcuts import render, redirect, get_object_or_404
+from django.views.decorators.http import require_POST
+from accounts.permissions import is_care_staff
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.paginator import Paginator
@@ -34,7 +36,7 @@ def get_calendar_data(week_offset=0):
 
 @login_required
 def appointment_list(request):
-    if not request.user.user_type in ['doctor', 'secretary']:
+    if not is_care_staff(request.user):
         messages.error(request, "You don't have permission to view this page.")
         return redirect('home')
 
@@ -153,7 +155,7 @@ def warn_if_overlapping(request, appointment):
 
 @login_required
 def appointment_add(request):
-    if not request.user.user_type in ['doctor', 'secretary']:
+    if not is_care_staff(request.user):
         messages.error(request, "You don't have permission to add appointments.")
         return redirect('home')
 
@@ -162,7 +164,7 @@ def appointment_add(request):
 
     if patient_id_get:
         try:
-            selected_patient = get_object_or_404(Patient, pk=patient_id_get)
+            selected_patient = get_object_or_404(Patient, pk=patient_id_get, archived_at__isnull=True)
         except (ValueError, Http404):
             messages.error(request, "Invalid patient specified in URL.")
             return redirect('appointments:appointment_list')
@@ -199,7 +201,7 @@ def appointment_add(request):
             patient_search_query = request.POST.get('patient_search', '') # For non-preselected case
             patients_qs = [] # Renamed from patients to avoid conflict if selected_patient is None
             if not selected_patient and patient_search_query: # Only search if no patient is pre-selected
-                 patients_qs = Patient.objects.filter(
+                 patients_qs = Patient.objects.filter(archived_at__isnull=True).filter(
                     Q(first_name__icontains=patient_search_query) |
                     Q(last_name__icontains=patient_search_query)
                  )
@@ -240,7 +242,7 @@ def appointment_add(request):
 @login_required
 def appointment_detail(request, pk):
     # (appointment_detail view remains the same)
-    if not request.user.user_type in ['doctor', 'secretary']:
+    if not is_care_staff(request.user):
         messages.error(request, "You don't have permission to view this page.")
         return redirect('home')
     
@@ -250,7 +252,7 @@ def appointment_detail(request, pk):
 @login_required
 def appointment_edit(request, pk):
     # (appointment_edit view remains the same)
-    if not request.user.user_type in ['doctor', 'secretary']:
+    if not is_care_staff(request.user):
         messages.error(request, "You don't have permission to edit appointments.")
         return redirect('home')
     
@@ -274,7 +276,7 @@ def appointment_edit(request, pk):
 @login_required
 def appointment_delete(request, pk):
     # (appointment_delete view remains the same)
-    if not request.user.user_type in ['doctor', 'secretary']:
+    if not is_care_staff(request.user):
         messages.error(request, "You don't have permission to delete appointments.")
         return redirect('home')
     
@@ -287,9 +289,10 @@ def appointment_delete(request, pk):
     return render(request, 'appointments/appointment_confirm_delete.html', {'appointment': appointment})
 
 @login_required
+@require_POST
 def appointment_status_update(request, pk, status):
     # (appointment_status_update view remains the same)
-    if not request.user.user_type in ['doctor', 'secretary']:
+    if not is_care_staff(request.user):
         messages.error(request, "You don't have permission to perform this action.")
         return redirect('home')
     
@@ -305,7 +308,7 @@ def appointment_status_update(request, pk, status):
 
 @login_required
 def missed_appointments_list(request):
-    if not request.user.user_type in ['doctor', 'secretary']:
+    if not is_care_staff(request.user):
         messages.error(request, "You don't have permission to view this page.")
         return redirect('home')
 
@@ -361,7 +364,7 @@ def search_patients(request):
     query = request.GET.get('q', '')
     results = []
     if query:
-        patients = Patient.objects.filter(
+        patients = Patient.objects.filter(archived_at__isnull=True).filter(
             Q(first_name__icontains=query) | Q(last_name__icontains=query)
         )
         for patient in patients:

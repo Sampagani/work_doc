@@ -2,14 +2,22 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from .forms import PatientForm, MedicalHistoryForm, VitalsForm, ExaminationForm, TestOrderForm, MedicalActForm, ScheduleAfterAnalysisForm
-from .models import Patient, WaitingList, MedicalHistory, Consultation, MedicalTest, MedicalAct, TestOrder, ConsultationAct, Medicine, ECG, ConsultationFile
+from .forms import AllergyForm, AllergyFormSet, EMPTY_ALLERGIES, PatientForm, MedicalHistoryForm, VitalsForm, ExaminationForm, TestOrderForm, MedicalActForm, ScheduleAfterAnalysisForm
+from .models import Allergy, Patient, WaitingList, MedicalHistory, Consultation, MedicalTest, MedicalAct, TestOrder, ConsultationAct, Medicine, ECG, ConsultationFile
 from django.db.models import Q, Max, OuterRef, Subquery, Prefetch
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.http import HttpResponseBadRequest, JsonResponse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
+from django.views.decorators.http import require_POST
 from accounts.models import UserProfile
+from accounts.permissions import NURSE, NURSE_FORBIDDEN_ACTIONS, can_prescribe, is_admin, is_care_staff
+from .allergies import known_allergies, normalize
+from .services import delete_patient_permanently, patient_contents
+from .validators import validate_medical_file
+from .vitals import abnormal_vitals
 from django.utils import timezone
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
@@ -28,24 +36,26 @@ import random
 
 @login_required
 def patient_list(request):
-    if not (request.user.user_type == 'doctor' or request.user.user_type == 'secretary'):
+    if not is_care_staff(request.user):
         messages.error(request, "You don't have permission to view this page.")
         return redirect('home')
 
     query = request.GET.get('q')
-    
+    show_archived = request.GET.get('archived') == '1'
+    visible_patients = Patient.objects.filter(archived_at__isnull=not show_archived)
+
     latest_consultation_date = Consultation.objects.filter(
         patient=OuterRef('pk')
     ).order_by('-started_at').values('started_at')[:1]
 
     if query:
-        patients = Patient.objects.filter(
+        patients = visible_patients.filter(
             Q(first_name__icontains=query) | Q(last_name__icontains=query) | Q(phone_number__icontains=query)
         ).annotate(
             last_visit=Subquery(latest_consultation_date)
         ).order_by('first_name')
     else:
-        patients = Patient.objects.annotate(
+        patients = visible_patients.annotate(
             last_visit=Subquery(latest_consultation_date)
         ).order_by('-id')
 
@@ -92,24 +102,32 @@ def patient_list(request):
         'query': query,
         'waiting_list': waiting_list_with_patient_data,
         'elided_page_range': elided_page_range,
+        'show_archived': show_archived,
     }
     return render(request, 'medical_records/patient_list.html', context)
 
 
 @login_required
 def patient_add(request):
-    if not (request.user.user_type == 'doctor' or request.user.user_type == 'secretary'):
+    if not is_care_staff(request.user):
         messages.error(request, "You don't have permission to view this page.")
         return redirect('home')
     if request.method == 'POST':
         form = PatientForm(request.POST, request.FILES)
-        if form.is_valid():
+        allergy_formset = AllergyFormSet(
+            request.POST if 'allergy-TOTAL_FORMS' in request.POST else EMPTY_ALLERGIES,
+            queryset=Allergy.objects.none(), prefix='allergy')
+        if form.is_valid() and allergy_formset.is_valid():
             patient = form.save()
+            for allergy in allergy_formset.save(commit=False):
+                allergy.patient = patient
+                allergy.created_by = request.user
+                allergy.save()
             messages.success(request, f'Patient {patient.first_name} {patient.last_name} added successfully!')
             
             next_action = request.POST.get('next_action', 'list')
-            if next_action == 'consultation':
-                return redirect('medical_records:start_consultation', pk=patient.pk)
+            if next_action == 'consultation' and can_prescribe(request.user):
+                return _open_consultation(request, patient)
             elif next_action == 'waiting':
                 WaitingList.objects.create(patient=patient)
                 messages.info(request, f'{patient.first_name} added to waiting list.')
@@ -118,15 +136,16 @@ def patient_add(request):
                 return redirect('medical_records:patient_list')
         else:
             messages.error(request, 'There were errors in the form. Please correct them.')
-            print(form.errors)
     else:
         form = PatientForm()
-    return render(request, 'medical_records/patient_form.html', {'form': form, 'form_type': 'Add'})
+        allergy_formset = AllergyFormSet(queryset=Allergy.objects.none(), prefix='allergy')
+    return render(request, 'medical_records/patient_form.html',
+                  {'form': form, 'form_type': 'Add', 'allergy_formset': allergy_formset})
 
 
 @login_required
 def patient_detail(request, pk):
-    if not (request.user.user_type == 'doctor' or request.user.user_type == 'secretary'):
+    if not is_care_staff(request.user):
         messages.error(request, "You don't have permission to view this page.")
         return redirect('home')
     patient = get_object_or_404(Patient, pk=pk)
@@ -212,7 +231,7 @@ def patient_detail(request, pk):
 
 @login_required
 def patient_edit(request, pk):
-    if not (request.user.user_type == 'doctor' or request.user.user_type == 'secretary'):
+    if not is_care_staff(request.user):
         messages.error(request, "You don't have permission to edit patients.")
         return redirect('home')
 
@@ -245,25 +264,118 @@ def patient_edit(request, pk):
     return render(request, 'medical_records/patient_form.html', {'form': form, 'form_type': 'Edit', 'patient': patient, 'medical_history_form': medical_history_form})
 
 
+def _return_to_patient(request, patient):
+    """Revient à la page d'où vient le formulaire, sinon à la fiche du patient."""
+    target = request.POST.get('next', '')
+    if url_has_allowed_host_and_scheme(target, {request.get_host()}, request.is_secure()):
+        return redirect(target)
+    return redirect('medical_records:patient_detail', pk=patient.pk)
+
+
+@login_required
+@require_POST
+def allergy_add(request, patient_pk):
+    patient = get_object_or_404(Patient, pk=patient_pk)
+    form = AllergyForm(request.POST)
+    if form.is_valid():
+        allergy = form.save(commit=False)
+        allergy.patient = patient
+        allergy.created_by = request.user
+        allergy.save()
+        if patient.no_known_allergies:
+            patient.no_known_allergies = False
+            patient.save()
+        messages.success(request, f"Allergie ajoutée : {allergy.substance}.")
+    else:
+        messages.error(request, "Indiquez la substance de l'allergie.")
+    return _return_to_patient(request, patient)
+
+
+@login_required
+@require_POST
+def allergy_delete(request, pk):
+    allergy = get_object_or_404(Allergy, pk=pk)
+    allergy.delete()  # reste visible dans l'historique des modifications
+    messages.success(request, f"Allergie retirée : {allergy.substance}.")
+    return _return_to_patient(request, allergy.patient)
+
+
+@login_required
+@require_POST
+def declare_no_allergies(request, patient_pk):
+    """Note que la question a été posée au patient et que la réponse est non."""
+    patient = get_object_or_404(Patient, pk=patient_pk)
+    if known_allergies(patient):
+        messages.error(request, "Ce patient a des allergies enregistrées : retirez-les d'abord.")
+    else:
+        patient.no_known_allergies = True
+        patient.save()
+        messages.success(request, "Aucune allergie connue : noté dans le dossier.")
+    return _return_to_patient(request, patient)
+
+
+@login_required
+@require_POST
+def patient_archive(request, pk):
+    """Retire le patient des listes sans rien effacer."""
+    patient = get_object_or_404(Patient, pk=pk)
+    if patient.patient_consultations.filter(status='in_progress').exists():
+        messages.error(request, "Une consultation est en cours : terminez-la avant d'archiver ce patient.")
+        return redirect('medical_records:patient_detail', pk=pk)
+    patient.archived_at = timezone.now()
+    patient.archived_by = request.user
+    patient.save()
+    WaitingList.objects.filter(patient=patient).delete()
+    messages.success(request, f"{patient} est archivé. Son dossier est conservé et peut être restauré.")
+    upcoming = patient.appointments.filter(status='scheduled', date__gte=timezone.localdate()).count()
+    if upcoming:
+        messages.warning(request, f"Attention, ce patient a encore {upcoming} rendez-vous à venir.")
+    return redirect('medical_records:patient_list')
+
+
+@login_required
+@require_POST
+def patient_restore(request, pk):
+    patient = get_object_or_404(Patient, pk=pk)
+    patient.archived_at = patient.archived_by = None
+    patient.save()
+    messages.success(request, f"{patient} est de nouveau dans la liste des patients.")
+    return redirect('medical_records:patient_detail', pk=pk)
+
+
 @login_required
 def patient_delete(request, pk):
-    if not (request.user.user_type == 'doctor' or request.user.user_type == 'secretary'):
-        messages.error(request, "You don't have permission to view this page.")
-        return redirect('home')
+    """Suppression définitive : administrateur, dossier déjà archivé, nom du patient retapé."""
+    if not is_admin(request.user):
+        raise PermissionDenied
     patient = get_object_or_404(Patient, pk=pk)
+    if not patient.archived_at:
+        messages.error(request, "Archivez d'abord ce patient. Seul un dossier archivé peut être supprimé.")
+        return redirect('medical_records:patient_detail', pk=pk)
     if request.method == 'POST':
-        patient.delete()
-        messages.success(request, 'Patient deleted successfully!')
-        return redirect('medical_records:patient_list')
-    return render(request, 'medical_records/patient_confirm_delete.html', {'patient': patient})
+        typed = sorted(normalize(request.POST.get('patient_name')).split())
+        if typed and typed == sorted(normalize(str(patient)).split()):
+            delete_patient_permanently(patient)
+            messages.success(request, 'Dossier supprimé définitivement.')
+            return redirect('medical_records:patient_list')
+        messages.error(request, "Le nom ne correspond pas : rien n'a été supprimé.")
+    return render(request, 'medical_records/patient_confirm_delete.html', {
+        'patient': patient, 'contents': patient_contents(patient)})
+
+
+def _refuse_archived(request, patient):
+    if patient.archived_at:
+        messages.error(request, "Ce patient est archivé : restaurez d'abord son dossier.")
+        return True
+    return False
 
 
 @login_required
+@require_POST
 def add_to_waiting_list(request, pk):
-    if not (request.user.user_type == 'doctor' or request.user.user_type == 'secretary'):
-        messages.error(request, "You don't have permission to perform this action.")
-        return redirect('home')
     patient = get_object_or_404(Patient, pk=pk)
+    if _refuse_archived(request, patient):
+        return redirect('medical_records:patient_detail', pk=pk)
     if hasattr(patient, 'waiting_list_entry'):
         messages.warning(request, f"{patient.first_name} {patient.last_name} is already in the waiting list.")
         return redirect('medical_records:patient_list')
@@ -273,10 +385,8 @@ def add_to_waiting_list(request, pk):
 
 
 @login_required
+@require_POST
 def remove_from_waiting_list(request, pk):
-    if not (request.user.user_type == 'doctor' or request.user.user_type == 'secretary'):
-        messages.error(request, "You don't have permission to perform this action.")
-        return redirect('home')
     try:
         waiting_entry = WaitingList.objects.get(patient_id=pk)
         patient_name = f"{waiting_entry.patient.first_name} {waiting_entry.patient.last_name}"
@@ -288,11 +398,14 @@ def remove_from_waiting_list(request, pk):
 
 
 @login_required
+@require_POST
 def start_consultation(request, pk):
-    if not (request.user.user_type == 'doctor'):
-        messages.error(request, "You don't have permission to perform this action.")
-        return redirect('home')
-    patient = get_object_or_404(Patient, pk=pk)
+    return _open_consultation(request, get_object_or_404(Patient, pk=pk))
+
+
+def _open_consultation(request, patient):
+    if _refuse_archived(request, patient):
+        return redirect('medical_records:patient_detail', pk=patient.pk)
 
     in_progress_consultations = Consultation.objects.filter(
         patient=patient, status='in_progress'
@@ -327,7 +440,7 @@ def start_consultation(request, pk):
 
 @login_required
 def medical_history_add(request, patient_pk):
-    if not (request.user.user_type == 'doctor' or request.user.user_type == 'secretary'):
+    if not is_care_staff(request.user):
         messages.error(request, "You don't have permission to view this page.")
         return redirect('home')
     patient = get_object_or_404(Patient, pk=patient_pk)
@@ -350,7 +463,7 @@ def medical_history_add(request, patient_pk):
 
 @login_required
 def medical_history_detail(request, patient_pk):
-    if not (request.user.user_type == 'doctor' or request.user.user_type == 'secretary'):
+    if not is_care_staff(request.user):
         messages.error(request, "You don't have permission to view this page.")
         return redirect('home')
     patient = get_object_or_404(Patient, pk=patient_pk)
@@ -361,7 +474,7 @@ def medical_history_detail(request, patient_pk):
 
 @login_required
 def medical_history_edit(request, patient_pk):
-    if not (request.user.user_type == 'doctor' or request.user.user_type == 'secretary'):
+    if not is_care_staff(request.user):
         messages.error(request, "You don't have permission to view this page.")
         return redirect('home')
     patient = get_object_or_404(Patient, pk=patient_pk)
@@ -381,7 +494,7 @@ def medical_history_edit(request, patient_pk):
 class ConsultationView(LoginRequiredMixin, View):
     template_name = 'medical_records/consultation_page.html'
 
-    def get(self, request, consultation_id):
+    def get(self, request, consultation_id, vitals_form=None):
         consultation = get_object_or_404(Consultation, id=consultation_id)
         patient = consultation.patient
         today = timezone.now().date()
@@ -458,7 +571,8 @@ class ConsultationView(LoginRequiredMixin, View):
 
         context = {
             'consultation': consultation,
-            'vitals_form': VitalsForm(instance=consultation),
+            'vitals_form': vitals_form or VitalsForm(instance=consultation),
+            'abnormal_vitals': abnormal_vitals(consultation),
             'examination_form': ExaminationForm(instance=consultation),
             'test_form': TestOrderForm(),
             'act_form': MedicalActForm(),
@@ -480,6 +594,8 @@ class ConsultationView(LoginRequiredMixin, View):
     def post(self, request, consultation_id):
         consultation = get_object_or_404(Consultation, id=consultation_id)
         action = request.POST.get('action')
+        if request.user.user_type == NURSE and action in NURSE_FORBIDDEN_ACTIONS:
+            raise PermissionDenied
 
         if action == 'save_vitals':
             form = VitalsForm(request.POST, instance=consultation)
@@ -488,8 +604,8 @@ class ConsultationView(LoginRequiredMixin, View):
                 messages.success(request, 'Vitals saved successfully!', extra_tags='vitals_saved')
                 return redirect('medical_records:consultation_page', consultation_id=consultation_id)
             else:
-                messages.error(request, 'Error saving vitals. Please check the form.')
-                return self.get(request, consultation_id)
+                messages.error(request, "Constantes non enregistrées : corrigez les valeurs signalées.")
+                return self.get(request, consultation_id, vitals_form=form)
 
         elif action == 'save_examination':
             form = ExaminationForm(request.POST, instance=consultation)
@@ -530,6 +646,14 @@ class ConsultationView(LoginRequiredMixin, View):
             ecg = consultation.ecgs.first()
             notes = request.POST.get('notes')
             ecg_pdf = request.FILES.get('ecg_pdf')
+            if ecg_pdf:
+                try:
+                    validate_medical_file(ecg_pdf)
+                except ValidationError as error:
+                    messages.error(request, error.message)
+                    ecg_pdf = None
+                    if not notes:
+                        return redirect('medical_records:consultation_page', consultation_id=consultation_id)
             if ecg:
                 if notes is not None:
                     ecg.notes = notes
@@ -547,10 +671,18 @@ class ConsultationView(LoginRequiredMixin, View):
             if not files:
                 messages.warning(request, "Aucun fichier choisi.")
                 return redirect('medical_records:consultation_page', consultation_id=consultation_id)
+            saved = 0
             # Une description manquante ne doit jamais faire perdre un fichier.
             for file, description in zip_longest(files, descriptions[:len(files)], fillvalue=''):
+                try:
+                    validate_medical_file(file)
+                except ValidationError as error:
+                    messages.error(request, error.message)
+                    continue
                 ConsultationFile.objects.create(consultation=consultation, file=file, description=description)
-            messages.success(request, f'{len(files)} file(s) uploaded successfully!', extra_tags='files_uploaded')
+                saved += 1
+            if saved:
+                messages.success(request, f'{saved} file(s) uploaded successfully!', extra_tags='files_uploaded')
             return redirect('medical_records:consultation_page', consultation_id=consultation_id)
 
         elif action == 'end_consultation':
@@ -677,7 +809,7 @@ def consultation_history(request, consultation_id):
 
 @login_required
 def consultation_delete(request, pk):
-    if not (request.user.user_type == 'doctor'):
+    if not can_prescribe(request.user):
         messages.error(request, "You don't have permission to perform this action.")
         return redirect('home')
 
@@ -721,7 +853,7 @@ def consultation_delete(request, pk):
 
 @login_required
 def save_medical_history(request, pk):
-    if not (request.user.user_type == 'doctor' or request.user.user_type == 'secretary'):
+    if not is_care_staff(request.user):
         return JsonResponse({'success': False, 'message': 'You do not have permission to perform this action.'},
                             status=403)
 
@@ -761,7 +893,7 @@ def patient_report_view(request, patient_id):
     ).order_by('-started_at')
 
     prescriptions = Prescription.objects.filter(
-        patient=patient
+        patient=patient, cancelled_at__isnull=True
     ).prefetch_related(
         Prefetch(
             'items',

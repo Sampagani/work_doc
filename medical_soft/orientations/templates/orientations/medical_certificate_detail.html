@@ -45,18 +45,22 @@
                     {% endif %}
 
                     <div class="mt-4">
+{% if can_prescribe %}
                         <a href="{% url 'orientations:medical_certificate_update' pk=certificate.pk %}" class="btn btn-warning">
                             <i class="fas fa-edit me-1"></i> Update
                         </a>
+{% endif %}
                         <a href="{% url 'orientations:medical_certificate_print' pk=certificate.pk %}" class="btn btn-primary" target="_blank">
                             <i class="fas fa-print me-1"></i> Print
                         </a>
                          <a href="{% url 'orientations:patient_medical_certificates' patient_id=certificate.patient.pk %}" class="btn btn-secondary ms-2">
                             <i class="fas fa-list me-1"></i> Back to Certificates List
                         </a>
+{% if can_prescribe %}
                         <button type="button" class="btn btn-danger float-end" data-bs-toggle="modal" data-bs-target="#deleteConfirmModal{{ certificate.pk }}">
                             <i class="fas fa-trash-alt me-1"></i> Delete
                         </button>
+{% endif %}
                     </div>
                 </div>
             </div>

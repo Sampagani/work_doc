@@ -15,7 +15,7 @@ class MedicalTest(models.Model):
         return f"{self.name_en} / {self.name_fr}"
 
 class AnalysesTest(models.Model):
-    doctor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='analyses_tests')
+    doctor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='analyses_tests')
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='analyses_tests')
     consultation = models.ForeignKey(Consultation, on_delete=models.CASCADE, related_name='analyses_tests')
     created_at = models.DateTimeField(auto_now_add=True)

@@ -7,8 +7,11 @@ from simple_history.models import HistoricalRecords
 
 class UserProfile(AbstractUser):
     USER_TYPE_CHOICES = [
-        ('doctor', 'Doctor'),
-        ('secretary', 'Secretary'),
+        ('doctor', 'Médecin'),
+        ('replacement', 'Médecin remplaçant'),
+        ('nurse', 'Infirmier'),
+        ('secretary', 'Secrétaire'),
+        ('accountant', 'Comptable'),
         ('patient', 'Patient'),
     ]
     user_type = models.CharField(max_length=20, choices=USER_TYPE_CHOICES, default='patient')
@@ -61,3 +64,43 @@ class Secretary(models.Model):
     def __str__(self):
         return f"Secretary {self.user_profile.first_name} {self.user_profile.last_name}"
 
+
+class LoginFailure(models.Model):
+    """Échec de connexion, gardé un jour, pour bloquer les essais répétés."""
+    username = models.CharField(max_length=150)
+    ip_address = models.CharField(max_length=45, blank=True)
+    failed_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    def __str__(self):
+        return f"{self.username} ({self.failed_at:%d/%m/%Y %H:%M})"
+
+
+class AccessLog(models.Model):
+    """Qui a ouvert, modifié ou imprimé quel dossier, et quand."""
+    ACTION_CHOICES = [
+        ('view', 'Ouverture'),
+        ('change', 'Modification'),
+        ('print', 'Impression'),
+        ('file', 'Ouverture de fichier'),
+        ('delete', 'Suppression'),
+        ('denied', 'Accès refusé'),
+    ]
+    at = models.DateTimeField('date', auto_now_add=True, db_index=True)
+    user = models.ForeignKey(
+        UserProfile, on_delete=models.SET_NULL, null=True, related_name='access_logs', verbose_name='compte')
+    # Copies : le journal reste lisible après la suppression du compte ou du patient.
+    username = models.CharField('utilisateur', max_length=150)
+    patient_id = models.BigIntegerField('n° patient', db_index=True)
+    patient_name = models.CharField('patient', max_length=255)
+    action = models.CharField('action', max_length=10, choices=ACTION_CHOICES)
+    page = models.CharField('page', max_length=100)
+    detail = models.CharField('détail', max_length=50, blank=True)
+    ip_address = models.GenericIPAddressField('adresse IP', null=True, blank=True)
+
+    class Meta:
+        ordering = ['-at', '-pk']
+        verbose_name = "accès à un dossier"
+        verbose_name_plural = "journal d'accès"
+
+    def __str__(self):
+        return f"{self.at:%d/%m/%Y %H:%M} {self.username} : {self.get_action_display()} {self.patient_name}"

@@ -1,0 +1,44 @@
+{# Prévient 2 minutes avant la déconnexion, puis ferme la session. Une saisie en cours garde la session ouverte. #}
+<div id="session-warning" class="alert alert-warning shadow" role="alert" hidden
+     style="position: fixed; top: 4rem; left: 50%; transform: translateX(-50%); z-index: 2000; max-width: 24rem;">
+    <strong>Déconnexion dans moins de 2 minutes.</strong> Bougez la souris ou appuyez sur une touche pour rester connecté.
+</div>
+<form id="session-logout" method="post" action="{% url 'logout' %}" hidden>{% csrf_token %}</form>
+<script>
+(function () {
+    const KEY = 'medicalSoftLastActivity';
+    // Un peu plus court que la session du serveur, pour que l'avertissement arrive à temps.
+    const limit = ({{ session_timeout_seconds }} - 60) * 1000;
+    const warning = document.getElementById('session-warning');
+    const warnAt = Math.max(limit - 120000, limit / 2);
+    let lastPing = Date.now();
+
+    function lastActivity() { return Number(localStorage.getItem(KEY)) || 0; }
+    function active() {
+        const now = Date.now();
+        if (now - lastActivity() >= limit) return;  // retour de veille : la minuterie déconnecte
+        if (now - lastActivity() > 1000) localStorage.setItem(KEY, now);  // partagé entre les onglets
+        warning.hidden = true;
+        if (now - lastPing > 45000) {
+            lastPing = now;
+            fetch("{% url 'accounts:keep_alive' %}", {credentials: 'same-origin'}).catch(function () {});
+        }
+    }
+    function leave() {
+        const form = document.getElementById('session-logout');
+        const back = "{% url 'accounts:login' %}?expired=1&next=" + encodeURIComponent(location.pathname + location.search);
+        fetch(form.action, {method: 'POST', body: new FormData(form), credentials: 'same-origin'})
+            .catch(function () {}).finally(function () { location.replace(back); });
+    }
+
+    localStorage.setItem(KEY, Date.now());
+    ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll'].forEach(function (name) {
+        document.addEventListener(name, active, {passive: true, capture: true});
+    });
+    const timer = setInterval(function () {
+        const idle = Date.now() - lastActivity();
+        if (idle >= limit) { clearInterval(timer); leave(); }
+        else warning.hidden = idle < warnAt;
+    }, 5000);
+})();
+</script>

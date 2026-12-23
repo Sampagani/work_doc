@@ -116,7 +116,7 @@ class CriticalBugsTests(TestCase):
     # C6
     def test_starting_a_new_consultation_bills_the_open_one(self):
         previous = self.consultation(self.act)
-        response = self.client.get(reverse('medical_records:start_consultation', args=[self.patient.pk]))
+        response = self.client.post(reverse('medical_records:start_consultation', args=[self.patient.pk]))
         self.assertIn('facture', self.messages_of(response))
         previous.refresh_from_db()
         self.assertEqual(previous.status, 'completed')
@@ -125,12 +125,12 @@ class CriticalBugsTests(TestCase):
 
     def test_starting_over_an_empty_consultation_creates_no_invoice(self):
         self.consultation()
-        self.client.get(reverse('medical_records:start_consultation', args=[self.patient.pk]))
+        self.client.post(reverse('medical_records:start_consultation', args=[self.patient.pk]))
         self.assertFalse(Invoice.objects.exists())
 
     def test_starting_over_an_unpriced_consultation_goes_back_to_it(self):
         previous = self.consultation(self.free)
-        response = self.client.get(reverse('medical_records:start_consultation', args=[self.patient.pk]))
+        response = self.client.post(reverse('medical_records:start_consultation', args=[self.patient.pk]))
         self.assertRedirects(response, reverse('medical_records:consultation_page', args=[previous.pk]))
         self.assertEqual(Consultation.objects.count(), 1)
 

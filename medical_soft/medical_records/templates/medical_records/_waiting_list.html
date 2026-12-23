@@ -41,8 +41,8 @@
                         </p>
                     </td>
                     <td class="text-end">
-                        <a href="{% url 'medical_records:start_consultation' pk=entry.patient.pk %}" class="btn btn-sm btn-success"><i class="fas fa-user-check"></i></a>
-                        <a href="{% url 'medical_records:remove_from_waiting_list' pk=entry.patient.pk %}" class="btn btn-sm btn-danger"><i class="fas fa-times"></i></a>
+                        {% if can_prescribe %}<form method="post" action="{% url 'medical_records:start_consultation' pk=entry.patient.pk %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-success"><i class="fas fa-user-check"></i></button></form>{% endif %}
+                        <form method="post" action="{% url 'medical_records:remove_from_waiting_list' pk=entry.patient.pk %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-danger" title="Retirer de la liste d'attente"><i class="fas fa-times"></i></button></form>
                     </td>
                 </tr>
             {% endfor %}

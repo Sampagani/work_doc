@@ -1,5 +1,5 @@
 <!-- templates/base.html -->
-{% load static %}
+{% load static patient_safety %}
 {% load django_bootstrap5 %}
 <!DOCTYPE html>
 <html lang="en">
@@ -41,7 +41,7 @@
         /* Ensure messages are positioned correctly */
         .messages-container {
             position: fixed;
-            top: 60px; /* Below navbar */
+            bottom: 15px; /* En bas : ne cache jamais le bandeau des allergies */
             right: 15px;
             z-index: 1050; /* Ensure it's above most content */
             width: auto;
@@ -73,6 +73,13 @@
             overflow: hidden;
         }
 
+
+        /* Bandeau de sécurité du patient : reste visible pendant le défilement. */
+        .patient-banner { position: sticky; top: 56px; z-index: 1010; margin-bottom: 1rem; }
+        .patient-banner-alert { background: #b02a37; color: #fff; padding: .6rem 1rem; border-radius: .375rem; }
+        .patient-banner-item { display: inline-block; margin-left: .5rem; padding: 0 .5rem; background: #fff; color: #842029; border-radius: .25rem; font-weight: 600; }
+        .patient-banner-unknown { background: #fff3cd; color: #664d03; padding: .5rem 1rem; border-radius: .375rem; }
+        .patient-banner-note { background: #f8f9fa; padding: .25rem 1rem; border-radius: .375rem; font-size: .9rem; }
     </style>
     {% block styles %}{% endblock %}
 </head>
@@ -94,12 +101,14 @@
 
     {# Wrapper for main content #}
     <div class="main-page-content-wrapper">
+        {% patient_banner %}
         {% block content %}
         {% endblock %}
     </div>
 
     <script src="{% static 'bootstrap/js/bootstrap.bundle.min.js' %}"></script>
 
+    {% if user.is_authenticated %}{% include 'includes/session_timeout.html' %}{% endif %}
     {% block scripts %}{% endblock %}
 </body>
 </html>

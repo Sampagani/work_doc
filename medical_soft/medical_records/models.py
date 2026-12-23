@@ -6,6 +6,8 @@ from simple_history.models import HistoricalRecords
 import uuid
 from datetime import date, timedelta
 
+from .validators import validate_medical_file
+
 class Patient(models.Model):
     GENDER_CHOICES = [
         ('male', 'Male'),
@@ -27,6 +29,11 @@ class Patient(models.Model):
     phone_number = models.CharField(max_length=20, blank=True, null=True)
     address = models.CharField(max_length=255, blank=True, null=True)
     profile_image = models.ImageField(upload_to='patient_images/', blank=True, null=True)
+    no_known_allergies = models.BooleanField("aucune allergie connue", default=False)
+    archived_at = models.DateTimeField("archivé le", blank=True, null=True, db_index=True)
+    archived_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, blank=True, null=True,
+        related_name='archived_patients', verbose_name="archivé par")
     height = models.CharField(max_length=10, blank=True, null=True, verbose_name="Height (cm)") 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -48,6 +55,30 @@ class Patient(models.Model):
             return today.year - self.date_of_birth.year - ((today.month, today.day) < (self.date_of_birth.month, self.date_of_birth.day))
         return None  # Return None if date_of_birth is not set
 
+class Allergy(models.Model):
+    SEVERITY_CHOICES = [
+        ('unknown', 'Gravité inconnue'),
+        ('mild', 'Légère'),
+        ('moderate', 'Modérée'),
+        ('severe', 'Grave'),
+    ]
+    patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='allergy_list')
+    substance = models.CharField('substance', max_length=200)
+    reaction = models.CharField('réaction', max_length=200, blank=True)
+    severity = models.CharField('gravité', max_length=10, choices=SEVERITY_CHOICES, default='unknown')
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, blank=True, null=True, related_name='+')
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ['substance']
+        verbose_name = 'allergie'
+
+    def __str__(self):
+        return self.substance
+
+
 class WaitingList(models.Model):
     patient = models.OneToOneField(Patient, on_delete=models.CASCADE, related_name='waiting_list_entry')
     added_at = models.DateTimeField(auto_now_add=True)
@@ -60,6 +91,9 @@ class WaitingList(models.Model):
 
 class MedicalHistory(models.Model):
     patient = models.OneToOneField(Patient, on_delete=models.CASCADE, related_name='medical_history')
+    serious_conditions = models.TextField(
+        "Maladies graves à signaler", blank=True, null=True,
+        help_text="Affichées dans le bandeau rouge sur toutes les pages du patient.")
     past_illnesses = models.TextField(blank=True, null=True)
     surgeries = models.TextField(blank=True, null=True)
     allergies = models.TextField(blank=True, null=True)
@@ -87,7 +121,7 @@ class Consultation(models.Model):
     ]
 
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='patient_consultations')
-    doctor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='doctor_consultations')
+    doctor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='doctor_consultations')
     started_at = models.DateTimeField(auto_now_add=True)
     ended_at = models.DateTimeField(blank=True, null=True)
     type = models.CharField(max_length=20, choices=CONSULTATION_TYPE_CHOICES, default='general')
@@ -107,6 +141,38 @@ class Consultation(models.Model):
 
     def __str__(self):
         return f"Consultation for {self.patient} on {self.started_at}"
+
+class VitalThreshold(models.Model):
+    """Limites d'une constante chez l'adulte, réglées par le médecin dans /admin."""
+    VITAL_CHOICES = [
+        ('systolic', 'Tension : systolique (mmHg)'),
+        ('diastolic', 'Tension : diastolique (mmHg)'),
+        ('temperature', 'Température (°C)'),
+        ('heart_rate', 'Fréquence cardiaque (/min)'),
+        ('weight', 'Poids (kg)'),
+    ]
+    vital = models.CharField('constante', max_length=20, choices=VITAL_CHOICES, unique=True)
+    minimum = models.DecimalField(
+        'refusé en dessous de', max_digits=5, decimal_places=1, help_text="Valeur impossible, erreur de saisie.")
+    low = models.DecimalField(
+        'signalé en dessous de', max_digits=5, decimal_places=1, blank=True, null=True)
+    high = models.DecimalField(
+        'signalé à partir de', max_digits=5, decimal_places=1, blank=True, null=True)
+    maximum = models.DecimalField(
+        'refusé au-dessus de', max_digits=5, decimal_places=1, help_text="Valeur impossible, erreur de saisie.")
+
+    class Meta:
+        verbose_name = 'seuil de constante'
+        verbose_name_plural = 'seuils des constantes'
+
+    def __str__(self):
+        return self.get_vital_display()
+
+    def clean(self):
+        limits = [v for v in (self.minimum, self.low, self.high, self.maximum) if v is not None]
+        if limits != sorted(limits):
+            raise ValidationError("Les limites doivent aller de la plus basse à la plus haute.")
+
 
 class MedicalAct(models.Model):
     name = models.CharField(max_length=200)
@@ -173,7 +239,7 @@ class Medicine(models.Model):
     
 class ECG(models.Model):
     consultation = models.ForeignKey(Consultation, on_delete=models.CASCADE, related_name='ecgs', null=True, blank=True)
-    ecg_pdf = models.FileField(upload_to='ecg_pdfs/', blank=True, null=True)
+    ecg_pdf = models.FileField(upload_to='ecg_pdfs/', blank=True, null=True, validators=[validate_medical_file])
     notes = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -184,7 +250,7 @@ class ECG(models.Model):
 
 class ConsultationFile(models.Model):
     consultation = models.ForeignKey(Consultation, on_delete=models.CASCADE, related_name='files')
-    file = models.FileField(upload_to='consultation_files/')
+    file = models.FileField(upload_to='consultation_files/', validators=[validate_medical_file])
     description = models.TextField(blank=True, null=True)
     uploaded_at = models.DateTimeField(auto_now_add=True)
     

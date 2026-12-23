@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from .forms import PrescriptionForm, PrescriptionItemForm, DynamicPrescriptionItemForm
 from .models import Prescription, PrescriptionItem
+from medical_records.allergies import find_conflicts
 from medical_records.models import Consultation, Medicine
 from django.http import JsonResponse, HttpResponse # Added HttpResponse
 from django.db.models import Q
@@ -17,12 +18,42 @@ from io import BytesIO
 from django.template.loader import render_to_string
 from django.urls import reverse # Import reverse
 from django.http import HttpResponseForbidden # Add this import
+from django.utils import timezone
+
+
+def check_allergies(request, patient, item_formset):
+    """Cherche les médicaments qui évoquent une allergie du patient.
+
+    Renvoie (alerte à confirmer ou None, texte de l'alerte déjà confirmée). La confirmation ne vaut
+    que pour les alertes affichées : un médicament ajouté ensuite redemande une confirmation.
+    """
+    medicines = [form.cleaned_data['medicine'] for form in item_formset
+                 if form.cleaned_data and form.cleaned_data.get('medicine')]
+    conflicts = find_conflicts(patient, medicines)
+    if not conflicts:
+        return None, ''
+    pairs = [f"{medicine.pk}:{allergy}" for medicine, allergy in conflicts]
+    if set(pairs) <= set(request.POST.getlist('confirmed_allergy')):
+        text = ' ; '.join(f"{medicine.Nom} (allergie : {allergy})" for medicine, allergy in conflicts)
+        return None, f"{text}. Confirmé par {request.user.get_full_name() or request.user.username} " \
+                     f"le {timezone.localtime():%d/%m/%Y à %H:%M}."
+    messages.error(request, "Ordonnance non enregistrée : elle contient un médicament lié à une allergie.")
+    return {'conflicts': conflicts, 'pairs': pairs}, ''
+
+
+def keep_medicine_names(item_formset):
+    """Réaffiche le nom des médicaments quand le formulaire revient avec une erreur."""
+    ids = [form['medicine'].value() for form in item_formset]
+    names = {str(m.pk): m.Nom for m in Medicine.objects.filter(pk__in=[i for i in ids if str(i).isdigit()])}
+    for form in item_formset:
+        form.initial = {**form.initial, 'medicine_search': names.get(str(form['medicine'].value()), '')}
 
 
 @login_required
 def special_prescription_form_delete_item(request, consultation_id):
     consultation = get_object_or_404(Consultation, id=consultation_id)
-    last_special_prescription = Prescription.objects.filter(patient=consultation.patient, type=True).order_by('-created_at').first()
+    last_special_prescription = Prescription.objects.filter(
+        patient=consultation.patient, type=True, cancelled_at__isnull=True).order_by('-created_at').first()
 
     if last_special_prescription:
         prescription_items = PrescriptionItem.objects.filter(prescription=last_special_prescription)
@@ -39,7 +70,7 @@ def special_prescription_form_delete_item(request, consultation_id):
 def delete_prescription_item(request, item_id):
     # Ensure this is a POST request for security
     if request.method == 'POST':
-        item = get_object_or_404(PrescriptionItem, id=item_id)
+        item = get_object_or_404(PrescriptionItem, id=item_id, prescription__cancelled_at__isnull=True)
         consultation_id = item.prescription.consultation.id # Get consultation_id before deleting
         item.delete()
         messages.success(request, 'Prescription item deleted successfully!')
@@ -57,6 +88,7 @@ def create_prescription(request):
     consultation_id = request.GET.get('consultation_id')
     consultation = get_object_or_404(Consultation, id=consultation_id)
     PrescriptionItemFormSet = formset_factory(PrescriptionItemForm, extra=0, can_delete=True)
+    allergy_alert = None
 
     if request.method == 'POST':
         prescription_form = PrescriptionForm(request.POST)
@@ -74,13 +106,16 @@ def create_prescription(request):
             if not has_medicine:
                 messages.error(request, 'Please add at least one medicine to the prescription.')
             else:
+                allergy_alert, allergy_confirmation = check_allergies(request, consultation.patient, item_formset)
+            if has_medicine and not allergy_alert:
                 # No need to validate prescription_form if it has no fields defined in Meta
                 # Directly create the prescription object
                 prescription = Prescription(
                     doctor=request.user,
                     patient=consultation.patient,
                     consultation=consultation,
-                    type='type' in request.POST # Check if 'type' checkbox is checked
+                    type='type' in request.POST, # Check if 'type' checkbox is checked
+                    allergy_confirmation=allergy_confirmation,
                 )
                 prescription.save() # Save the prescription first to get an ID
 
@@ -103,6 +138,7 @@ def create_prescription(request):
                          for error in error_list:
                              messages.error(request, f"Medicine {i+1} - {field}: {error}")
             messages.error(request, 'Please correct the errors in the medicine form.')
+        keep_medicine_names(item_formset)
 
     else:
         prescription_form = PrescriptionForm()
@@ -112,6 +148,8 @@ def create_prescription(request):
         'form': prescription_form,
         'item_formset': item_formset,
         'consultation': consultation,
+        'allergy_alert': allergy_alert,
+        'type_special': 'type' in request.POST,
         'active_tab': 'prescription',
     })
 
@@ -133,7 +171,8 @@ def special_prescription_form(request):
     PrescriptionItemFormSet = formset_factory(PrescriptionItemForm, extra=0, can_delete=False) # No deletion needed here
 
     prescription_form = PrescriptionForm() # No instance needed for GET on this form
-    last_special_prescription = Prescription.objects.filter(patient=consultation.patient, type=True).order_by('-created_at').first()
+    last_special_prescription = Prescription.objects.filter(
+        patient=consultation.patient, type=True, cancelled_at__isnull=True).order_by('-created_at').first()
 
     initial_data = []
     if last_special_prescription:
@@ -168,14 +207,14 @@ def create_or_update_special_prescription(request):
 
     # Check if the CURRENT consultation already has a special prescription
     current_special_prescription = Prescription.objects.filter(
-        consultation=consultation, type=True
+        consultation=consultation, type=True, cancelled_at__isnull=True
     ).first()
 
     # For pre-filling the form, we'll look at the last special prescription for this patient
     last_special_prescription = None
     if not current_special_prescription:
         last_special_prescription = Prescription.objects.filter(
-            patient=consultation.patient, type=True
+            patient=consultation.patient, type=True, cancelled_at__isnull=True
         ).order_by('-created_at').first()
 
     if request.method == 'POST':
@@ -183,13 +222,18 @@ def create_or_update_special_prescription(request):
 
         if item_formset.is_valid():
             has_medicine = any(form.cleaned_data.get('medicine') for form in item_formset if form.cleaned_data)
-            if not has_medicine:
+            allergy_alert, allergy_confirmation = None, ''
+            if has_medicine:
+                allergy_alert, allergy_confirmation = check_allergies(request, consultation.patient, item_formset)
+            else:
                 messages.error(request, 'Please add at least one medicine to the prescription.')
-                prescription_form = PrescriptionForm()
+            if not has_medicine or allergy_alert:
+                keep_medicine_names(item_formset)
                 return render(request, 'prescriptions/prescription_type_form.html', {
-                    'form': prescription_form,
+                    'form': PrescriptionForm(),
                     'item_formset': item_formset,
                     'consultation': consultation,
+                    'allergy_alert': allergy_alert,
                     'active_tab': 'special_prescription',
                 })
 
@@ -198,13 +242,15 @@ def create_or_update_special_prescription(request):
             if current_special_prescription:
                 prescription = current_special_prescription
                 prescription.doctor = request.user
+                prescription.allergy_confirmation = allergy_confirmation
                 prescription.save()
             else:
                 prescription = Prescription.objects.create(
                     doctor=request.user,
                     patient=consultation.patient,
                     consultation=consultation,
-                    type=True
+                    type=True,
+                    allergy_confirmation=allergy_confirmation,
                 )
 
             existing_item_ids = set(PrescriptionItem.objects.filter(prescription=prescription).values_list('id', flat=True))
@@ -259,6 +305,7 @@ def create_or_update_special_prescription(request):
                          if field != 'DELETE':
                             messages.error(request, f"Medicine {i+1} - {field}")
             messages.error(request, 'Please correct the errors below.')
+            keep_medicine_names(item_formset)
             prescription_form = PrescriptionForm()
             return render(request, 'prescriptions/prescription_type_form.html', {
                 'form': prescription_form,
@@ -329,6 +376,9 @@ ITEMS_PER_PAGE_RECTO = 10 # Define how many items on the first page (recto)
 @login_required
 def print_prescription_html(request, pk):
     prescription = get_object_or_404(Prescription, pk=pk)
+    if prescription.cancelled_at:
+        messages.error(request, "Cette ordonnance est annulée : elle ne peut plus être imprimée.")
+        return redirect('prescriptions:prescription_detail', pk=pk)
     
     show_date_str = request.GET.get('show_date', 'true').lower()
     show_patient_name_str = request.GET.get('show_patient_name', 'true').lower()
@@ -359,9 +409,6 @@ def print_prescription_html(request, pk):
 
     has_verso_page = total_medications > ITEMS_PER_PAGE_RECTO
     
-    # DEBUG LINE: Check this output in your Django server console
-    print(f"DEBUG view: total_medications={total_medications}, ITEMS_PER_PAGE_RECTO={ITEMS_PER_PAGE_RECTO}, has_verso_page is '{has_verso_page}' (type: {type(has_verso_page)})")
-
 
     context = {
         'prescription_id': prescription.prescription_id,
@@ -383,34 +430,33 @@ def print_prescription_html(request, pk):
     return render(request, 'prescriptions/prescription_print_a5.html', context)
 
 @login_required
-def prescription_delete(request, pk):
-    """Handles the deletion of a Prescription."""
+def prescription_cancel(request, pk):
+    """Annule une ordonnance avec un motif. Elle reste dans le dossier, mais ne s'imprime plus."""
     prescription = get_object_or_404(Prescription, pk=pk)
-    consultation_id = prescription.consultation.id # Get consultation ID before deleting
+    back = redirect('prescriptions:prescription_list', consultation_id=prescription.consultation_id)
 
-    # --- Permission Check (Example: Only the doctor who created it or staff) ---
-    # Adjust this logic based on your exact permission requirements
     if not (request.user == prescription.doctor or request.user.is_staff):
-         messages.error(request, "You don't have permission to delete this prescription.")
-         # Redirect back to the list for the same consultation
-         return redirect('prescriptions:prescription_list', consultation_id=consultation_id)
-    # --- End Permission Check ---
+        messages.error(request, "Seul le médecin qui a écrit cette ordonnance, ou un médecin administrateur, peut l'annuler.")
+        return back
+    if prescription.cancelled_at:
+        messages.info(request, "Cette ordonnance est déjà annulée.")
+        return back
 
     if request.method == 'POST':
-        try:
-            prescription.delete()
-            messages.success(request, 'Prescription deleted successfully!')
-        except Exception as e:
-             messages.error(request, f'An error occurred while deleting the prescription: {e}')
-        # Redirect back to the list for the same consultation regardless of success/failure
-        return redirect('prescriptions:prescription_list', consultation_id=consultation_id)
-    else:
-        # For GET requests, render a confirmation page
-        return render(request, 'prescriptions/prescription_confirm_delete.html', {
-            'prescription': prescription,
-            'consultation': prescription.consultation, # Pass consultation for context/back button
-            'active_tab': 'prescription_list' # Keep the list tab active
-        })
+        reason = request.POST.get('reason', '').strip()
+        if reason:
+            prescription.cancelled_at = timezone.now()
+            prescription.cancelled_by = request.user
+            prescription.cancel_reason = reason[:255]
+            prescription.save()
+            messages.success(request, "Ordonnance annulée. Elle reste visible dans le dossier.")
+            return back
+        messages.error(request, "Indiquez le motif de l'annulation.")
+    return render(request, 'prescriptions/prescription_cancel.html', {
+        'prescription': prescription,
+        'consultation': prescription.consultation,
+        'active_tab': 'prescription_list',
+    })
 
 def calculate_age(birthdate):
     if birthdate:

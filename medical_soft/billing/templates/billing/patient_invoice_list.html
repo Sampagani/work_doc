@@ -45,6 +45,6 @@
             </ul>
         </nav>
     {% endif %}
-    <a href="{% url 'medical_records:patient_detail' patient.pk %}" class="btn btn-secondary">Back to Patient</a>
+    {% if is_care_staff or is_clinic_admin %}<a href="{% url 'medical_records:patient_detail' patient.pk %}" class="btn btn-secondary">Back to Patient</a>{% endif %}
 </div>
 {% endblock %}

@@ -2,6 +2,7 @@
 from django import forms
 from .models import Message
 from accounts.models import UserProfile # Assuming your custom user model is UserProfile
+from accounts.permissions import STAFF_USER_TYPES
 
 class MessageForm(forms.ModelForm):
     class Meta:
@@ -47,13 +48,13 @@ class StartConversationForm(forms.Form):
         self.user = kwargs.pop('user', None) # Get the current user
         super().__init__(*args, **kwargs)
         if self.user:
-            self.fields['recipient'].queryset = UserProfile.objects.exclude(pk=self.user.pk).filter(user_type__in=['doctor', 'secretary'])
+            self.fields['recipient'].queryset = UserProfile.objects.exclude(pk=self.user.pk).filter(user_type__in=STAFF_USER_TYPES, is_active=True)
 
 
     def clean_recipient(self):
         recipient = self.cleaned_data.get('recipient')
         if self.user and recipient == self.user:
             raise forms.ValidationError("You cannot start a conversation with yourself.")
-        if recipient and recipient.user_type not in ['doctor', 'secretary']:
+        if recipient and recipient.user_type not in STAFF_USER_TYPES:
             raise forms.ValidationError("You can only message doctors or secretaries.")
         return recipient

@@ -17,10 +17,11 @@
             <p><strong>Consultation Date:</strong> {{ consultation.started_at|date:"j F Y, P" }}</p>
             <form method="post" id="regular-prescription-form">
                 {% csrf_token %}
+                {% include 'prescriptions/_allergy_alert.html' %}
 
                 <div class="mb-3">
                     <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="type" id="type_special">
+                        <input class="form-check-input" type="checkbox" name="type" id="type_special"{% if type_special %} checked{% endif %}>
                         <label class="form-check-label fw-bold" for="type_special">
                             Mark as Special Prescription (Long-term/Chronic)
                         </label>

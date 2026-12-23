@@ -29,6 +29,7 @@
                 </li>
 
                 {% if user.is_authenticated %}
+                    {% if is_care_staff or is_clinic_admin %}
                     <!-- Patients Dropdown -->
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle {% if request.resolver_match.app_name == 'medical_records' and request.resolver_match.url_name != 'consultation_page' %}active{% endif %}" href="#" id="patientDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -51,6 +52,7 @@
                             <li><a class="dropdown-item {% if request.resolver_match.url_name == 'missed_appointments_list' %}active{% endif %}" href="{% url 'appointments:missed_appointments_list' %}"><i class="fas fa-exclamation-triangle me-1"></i> Missed Appointments</a></li>
                         </ul>
                     </li>
+                    {% endif %}
                     <!-- Billing Dropdown -->
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle {% if request.resolver_match.app_name == 'billing' %}active{% endif %}" href="#" id="billingDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -60,10 +62,13 @@
                             <li><a class="dropdown-item {% if request.resolver_match.url_name == 'invoice_list' %}active{% endif %}" href="{% url 'billing:invoice_list' %}"><i class="fas fa-file-invoice me-1"></i> Invoices</a></li>
                             <li><a class="dropdown-item {% if request.resolver_match.url_name == 'unpaid_invoice_list' %}active{% endif %}" href="{% url 'billing:unpaid_invoice_list' %}"><i class="fas fa-exclamation-circle me-1"></i> Unpaid List</a></li>
                             <li><hr class="dropdown-divider"></li>
+                            {% if can_see_revenue %}
                             <li><a class="dropdown-item {% if request.resolver_match.url_name == 'revenue_report' %}active{% endif %}" href="{% url 'billing:revenue_report' %}"><i class="fas fa-chart-line me-1"></i> Revenue Report</a></li>
+                            {% endif %}
                         </ul>
                     </li>
 
+                    {% if is_care_staff or is_clinic_admin %}
                     <!-- Dashboard Dropdown -->
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle {% if request.resolver_match.app_name == 'dashboard' %}active{% endif %}" href="#" id="dashboardDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -78,8 +83,12 @@
                             <li><a class="dropdown-item {% if request.resolver_match.url_name == 'medicalact_create' %}active{% endif %}" href="{% url 'dashboard:medicalact_create' %}"><i class="fas fa-plus me-1"></i> Add Medical Act</a></li>
                             <li><hr class="dropdown-divider"></li>
                             <li><a class="dropdown-item {% if request.resolver_match.app_name == 'accounts' and request.resolver_match.url_name == 'profile_list' %}active{% endif %}" href="{% url 'accounts:profile_list' %}"><i class="fas fa-users-cog me-1"></i> User Profiles</a></li>
+                            {% if is_clinic_admin %}
+                            <li><a class="dropdown-item" href="{% url 'admin:accounts_accesslog_changelist' %}"><i class="fas fa-clipboard-check me-1"></i> Journal d'accès</a></li>
+                            {% endif %}
                         </ul>
                     </li>
+                    {% endif %}
                     <!-- Messaging Link/Dropdown with Conditional Bell -->
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle {% if request.resolver_match.app_name == 'messaging' %}active{% endif %}" href="#" id="messagingDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">

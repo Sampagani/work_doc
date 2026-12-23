@@ -191,8 +191,12 @@
                     <p>Vous êtes connecté avec succès. Accédez aux fonctionnalités via la barre de navigation ou le menu latéral.</p>
                     {# Optionally add quick links here #}
                     <p>
+                        {% if is_care_staff or is_clinic_admin %}
                         <a href="{% url 'medical_records:patient_list' %}" class="btn btn-primary me-2">Voir les Patients</a>
                         <a href="{% url 'appointments:appointment_list' %}" class="btn btn-info">Voir les RDV</a>
+                        {% else %}
+                        <a href="{% url 'billing:invoice_list' %}" class="btn btn-primary">Voir les factures</a>
+                        {% endif %}
                     </p>
                     <form method="post" action="{% url 'logout' %}">
                         {% csrf_token %}

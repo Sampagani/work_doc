@@ -2,15 +2,15 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from .models import UserProfile, Doctor, Secretary
+from .permissions import STAFF_USER_TYPES
 
 
 
 class UserRegistrationForm(UserCreationForm):
     USER_TYPE_CHOICES = [
-        ('doctor', 'Doctor'),
-        ('secretary', 'Secretary'),
+        choice for choice in UserProfile.USER_TYPE_CHOICES if choice[0] in STAFF_USER_TYPES
     ]
-    user_type = forms.ChoiceField(choices=USER_TYPE_CHOICES, widget=forms.RadioSelect)
+    user_type = forms.ChoiceField(label='Rôle', choices=USER_TYPE_CHOICES, widget=forms.RadioSelect)
 
     class Meta(UserCreationForm.Meta):
         model = UserProfile

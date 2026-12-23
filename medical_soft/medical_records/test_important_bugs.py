@@ -118,7 +118,7 @@ class ImportantBugsTests(TestCase):
 
     # I6
     def test_files_are_kept_without_description(self):
-        files = [SimpleUploadedFile('a.txt', b'a'), SimpleUploadedFile('b.txt', b'b')]
+        files = [SimpleUploadedFile('a.pdf', b'%PDF-1.4 a'), SimpleUploadedFile('b.pdf', b'%PDF-1.4 b')]
         self.client.post(self.page, {'action': 'upload_files', 'files': files, 'file_descriptions': ['Premier']})
         self.assertEqual(list(self.consultation.files.order_by('pk').values_list('description', flat=True)), ['Premier', ''])
         response = self.client.post(self.page, {'action': 'upload_files'})
@@ -174,7 +174,7 @@ class ImportantBugsTests(TestCase):
         self.assertEqual(invoice.status, 'pending')
         appointment = self.appointment(timezone.localdate())
         for status, expected in (('nimporte', 'scheduled'), ('missed', 'missed')):
-            self.client.get(reverse('appointments:appointment_status_update', args=[appointment.pk, status]))
+            self.client.post(reverse('appointments:appointment_status_update', args=[appointment.pk, status]))
             appointment.refresh_from_db()
             self.assertEqual(appointment.status, expected)
 

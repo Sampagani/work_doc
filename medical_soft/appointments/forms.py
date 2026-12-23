@@ -33,6 +33,7 @@ from django import forms
 from .models import Appointment
 from medical_records.models import Patient # Ensure Patient is imported
 from django.utils import timezone
+from django.db.models import Q
 from django.core.exceptions import ValidationError
 from .services import end_time_for
 
@@ -70,6 +71,10 @@ class AppointmentForm(forms.ModelForm):
         else:
             # Ensure patient field uses a standard select widget if not pre-selected or if editing
             self.fields['patient'].widget.attrs.update({'class': 'form-select'})
+
+        # Pas de nouveau rendez-vous pour un patient archivé ; un rendez-vous existant reste modifiable.
+        self.fields['patient'].queryset = Patient.objects.filter(
+            Q(archived_at__isnull=True) | Q(pk=self.instance.patient_id))
 
 
         # End_time is no longer strictly required from user input as it will be calculated

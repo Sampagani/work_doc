@@ -192,7 +192,10 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse_lazy
 from django.views import generic
-from django.contrib.auth import login, authenticate
+from django.contrib.auth import login
+from django.contrib.auth.views import PasswordChangeView
+from django.contrib.messages.views import SuccessMessageMixin
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
@@ -200,7 +203,9 @@ from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import ProtectedError
-from django.http import Http404
+from django.http import Http404, HttpResponse
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 
 from .forms import (
     UserRegistrationForm,
@@ -208,11 +213,10 @@ from .forms import (
     DoctorProfileUpdateForm
     # SecretaryProfileUpdateForm # Uncomment if created
 )
+from .lockout import is_locked
 from .models import UserProfile, Doctor, Secretary
-
-
-def is_admin(user):
-    return user.is_staff or user.is_superuser
+from django.db.models import Q
+from .permissions import PRESCRIBERS, STAFF_USER_TYPES, is_admin
 
 
 class AdminRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
@@ -232,7 +236,7 @@ class SelfOrAdminRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
 # --- Signup and Login Views ---
 @login_required
 def signup(request):
-    """Création d'un compte médecin ou secrétaire, par un administrateur uniquement."""
+    """Création d'un compte du cabinet, par un administrateur uniquement."""
     if not is_admin(request.user):
         raise PermissionDenied
     if request.method == 'POST':
@@ -240,7 +244,7 @@ def signup(request):
         if form.is_valid():
             user = form.save()
             user_type = form.cleaned_data['user_type']
-            if user_type == 'doctor':
+            if user_type in PRESCRIBERS:
                 Doctor.objects.create(user_profile=user)
             elif user_type == 'secretary':
                 Secretary.objects.create(user_profile=user)
@@ -254,22 +258,60 @@ def signup(request):
 
 def custom_login(request):
     if request.method == 'POST':
+        locked = is_locked(request, request.POST.get('username'))
         form = AuthenticationForm(request, data=request.POST)
         if form.is_valid():
-            username = form.cleaned_data.get('username')
-            password = form.cleaned_data.get('password')
-            user = authenticate(username=username, password=password)
-            if user is not None:
-                login(request, user)
-                messages.success(request, 'Logged in successfully!')
-                return redirect('home')
-            else:
-                messages.error(request, 'Invalid username or password.')
-        else:
-            messages.error(request, 'Please correct the errors below.')
+            login(request, form.get_user())
+            messages.success(request, 'Logged in successfully!')
+            next_url = request.POST.get('next', '')
+            if url_has_allowed_host_and_scheme(next_url, {request.get_host()}, request.is_secure()):
+                return redirect(next_url)
+            return redirect('home')
+        if locked or is_locked(request, request.POST.get('username')):
+            # Même message que le compte existe ou non.
+            form.errors.clear()
+            form.add_error(None, (
+                f"Trop d'échecs de connexion. Réessayez dans {settings.LOGIN_LOCK_MINUTES} minutes, "
+                "ou demandez un nouveau mot de passe à l'administrateur."))
     else:
         form = AuthenticationForm()
-    return render(request, 'accounts/login.html', {'form': form})
+    return render(request, 'accounts/login.html', {
+        'form': form,
+        'next': request.POST.get('next') or request.GET.get('next', ''),
+        'expired': 'expired' in request.GET,
+    })
+
+
+@login_required
+def keep_alive(request):
+    """Appelée par le navigateur pendant une saisie : la session reste ouverte."""
+    return HttpResponse(status=204)
+
+
+class ChangePasswordView(LoginRequiredMixin, SuccessMessageMixin, PasswordChangeView):
+    template_name = 'accounts/password_change.html'
+    success_message = "Votre mot de passe a été changé."
+
+    def get_success_url(self):
+        return reverse_lazy('accounts:profile_detail', kwargs={'pk': self.request.user.pk})
+
+
+@login_required
+@require_POST
+def profile_set_active(request, pk):
+    """Ouvre ou ferme l'accès d'un compte, sans rien effacer."""
+    if not is_admin(request.user):
+        raise PermissionDenied
+    profile = get_object_or_404(UserProfile, pk=pk, user_type__in=STAFF_USER_TYPES, is_superuser=False)
+    if profile == request.user:
+        messages.error(request, "Vous ne pouvez pas désactiver votre propre compte.")
+        return redirect('accounts:profile_list')
+    profile.is_active = request.POST.get('active') == '1'
+    profile.save()
+    state = 'activé' if profile.is_active else 'désactivé : il ne peut plus se connecter'
+    messages.success(request, f"Compte {profile.username} {state}.")
+    return redirect('accounts:profile_list')
+
 
 # --- User Profile CRUD Views ---
 
@@ -280,9 +322,8 @@ class UserProfileListView(LoginRequiredMixin, generic.ListView):
     paginate_by = 15
 
     def get_queryset(self):
-        # List only doctors and secretaries, exclude superusers unless explicitly needed
         return UserProfile.objects.filter(
-            user_type__in=['doctor', 'secretary'],
+            user_type__in=STAFF_USER_TYPES,
             is_superuser=False
         ).order_by('last_name', 'first_name')
 
@@ -292,13 +333,13 @@ class UserProfileDetailView(LoginRequiredMixin, generic.DetailView):
     context_object_name = 'profile'
 
     def get_queryset(self):
-        # Ensure we only fetch details for doctors or secretaries
-        return UserProfile.objects.filter(user_type__in=['doctor', 'secretary'])
+        # Chacun peut ouvrir son propre profil, même un superutilisateur sans rôle.
+        return UserProfile.objects.filter(Q(user_type__in=STAFF_USER_TYPES) | Q(pk=self.request.user.pk))
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         profile = self.get_object()
-        if profile.user_type == 'doctor' and hasattr(profile, 'doctor_profile'):
+        if hasattr(profile, 'doctor_profile'):
             context['doctor_profile'] = profile.doctor_profile
         # Add similar logic for secretary if needed
         return context
@@ -318,11 +359,11 @@ class UserProfileUpdateView(SelfOrAdminRequiredMixin, generic.UpdateView):
         context['role_form'] = None
 
         if self.request.POST:
-            if profile.user_type == 'doctor' and hasattr(profile, 'doctor_profile'):
+            if hasattr(profile, 'doctor_profile'):
                 context['role_form'] = DoctorProfileUpdateForm(self.request.POST, instance=profile.doctor_profile)
             # Add elif for Secretary if SecretaryProfileUpdateForm exists
         else:
-            if profile.user_type == 'doctor' and hasattr(profile, 'doctor_profile'):
+            if hasattr(profile, 'doctor_profile'):
                 context['role_form'] = DoctorProfileUpdateForm(instance=profile.doctor_profile)
             # Add elif for Secretary if SecretaryProfileUpdateForm exists
 
@@ -334,7 +375,7 @@ class UserProfileUpdateView(SelfOrAdminRequiredMixin, generic.UpdateView):
             self.object = form.save()
             role_form = None
             profile = self.object
-            if profile.user_type == 'doctor' and hasattr(profile, 'doctor_profile'):
+            if hasattr(profile, 'doctor_profile'):
                 role_form = DoctorProfileUpdateForm(self.request.POST, instance=profile.doctor_profile)
             # Add elif for Secretary if SecretaryProfileUpdateForm exists
 
@@ -354,7 +395,8 @@ class UserProfileUpdateView(SelfOrAdminRequiredMixin, generic.UpdateView):
         return self.render_to_response(context)
 
     def get_queryset(self):
-        return UserProfile.objects.filter(user_type__in=['doctor', 'secretary'])
+        # Chacun peut ouvrir son propre profil, même un superutilisateur sans rôle.
+        return UserProfile.objects.filter(Q(user_type__in=STAFF_USER_TYPES) | Q(pk=self.request.user.pk))
 
 class UserProfileDeleteView(AdminRequiredMixin, generic.DeleteView):
     model = UserProfile
@@ -363,8 +405,7 @@ class UserProfileDeleteView(AdminRequiredMixin, generic.DeleteView):
     success_url = reverse_lazy('accounts:profile_list')
 
     def get_queryset(self):
-        # Ensure we only delete doctors or secretaries, not superusers
-        return UserProfile.objects.filter(user_type__in=['doctor', 'secretary'], is_superuser=False)
+        return UserProfile.objects.filter(user_type__in=STAFF_USER_TYPES, is_superuser=False)
 
     def form_valid(self, form):
         if self.object == self.request.user:
@@ -385,6 +426,6 @@ class UserProfileDeleteView(AdminRequiredMixin, generic.DeleteView):
         messages.error(
             self.request,
             f"{self.object.username} a des consultations ou des documents enregistrés : suppression impossible. "
-            "Pour lui retirer l'accès, décochez « actif » sur son compte dans /admin."
+            "Pour lui retirer l'accès, utilisez « Désactiver »."
         )
         return redirect(self.success_url)
