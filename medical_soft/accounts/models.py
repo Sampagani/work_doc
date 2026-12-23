@@ -5,6 +5,9 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 from simple_history.models import HistoricalRecords 
 
+from .pictures import validate_picture
+
+
 class UserProfile(AbstractUser):
     USER_TYPE_CHOICES = [
         ('doctor', 'Médecin'),
@@ -50,6 +53,16 @@ class UserProfile(AbstractUser):
 class Doctor(models.Model):
     user_profile = models.OneToOneField(UserProfile, on_delete=models.CASCADE, primary_key=True, related_name='doctor_profile')
     speciality = models.CharField(max_length=100, verbose_name="spécialité")
+    order_number = models.CharField("numéro d'ordre", max_length=50, blank=True)
+    stamp_image = models.ImageField(
+        "cachet", upload_to='signatures/', blank=True, validators=[validate_picture],
+        help_text="Image PNG ou JPEG, de préférence sur fond transparent ou blanc.")
+    signature_image = models.ImageField(
+        "signature", upload_to='signatures/', blank=True, validators=[validate_picture],
+        help_text="Image PNG ou JPEG. Seul ce médecin peut l'ouvrir.")
+    staff_may_sign = models.BooleanField(
+        "l'équipe peut imprimer mon cachet et ma signature", default=False,
+        help_text="Décoché : ils ne sont ajoutés que si le médecin imprime lui-même.")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     history = HistoricalRecords()

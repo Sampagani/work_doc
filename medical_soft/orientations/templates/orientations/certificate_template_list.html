@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Modèles de certificats{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-3"><h2 class="me-auto mb-0">Modèles de certificats</h2>
+        {% if can_edit_certificate_models %}<a class="btn btn-primary" href="{% url 'orientations:certificate_template_add' %}"><i class="fas fa-plus me-1"></i>Nouveau modèle</a>{% endif %}</div>
+    {% for template in templates %}
+    <div class="card mb-2"><div class="card-body d-flex flex-wrap gap-2 align-items-start">
+        <div class="me-auto" style="flex: 1 1 260px;"><strong>{{ template.name }}</strong>{% if not template.active %} <span class="badge bg-secondary">retiré de la liste</span>{% endif %}
+            <p class="small text-muted mb-0" style="overflow-wrap: anywhere;">{{ template.body|linebreaksbr }}</p></div>
+        {% if can_edit_certificate_models %}<a class="btn btn-sm btn-outline-primary" href="{% url 'orientations:certificate_template_edit' template.pk %}">Modifier</a>{% endif %}
+    </div></div>
+    {% endfor %}
+</div>
+{% endblock %}

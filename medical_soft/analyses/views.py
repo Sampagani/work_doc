@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from accounts.permissions import can_prescribe
+from documents.views import print_page
 from medical_records.models import Consultation
 
 from .forms import AnalysesTestForm, clean_documents
@@ -17,7 +18,8 @@ from .services import mark_read, range_for, refresh_reception, save_results, unr
 @login_required
 def analyses_test_create(request, consultation_id):
     consultation = get_object_or_404(Consultation, id=consultation_id)
-    form = AnalysesTestForm(request.POST if request.method == 'POST' else None)
+    form = AnalysesTestForm(
+        request.POST if request.method == 'POST' else None, initial={'clinical_info': suggest_clinical_info(consultation)})
     if request.method == 'POST':
         if form.is_valid():
             orders = _create_orders(request.user, consultation, form.cleaned_data)
@@ -42,6 +44,13 @@ def analyses_test_create(request, consultation_id):
     })
 
 
+def suggest_clinical_info(consultation):
+    """Motif et diagnostics de la consultation, à relire avant l'envoi au laboratoire."""
+    codes = ', '.join(diagnosis.label for diagnosis in consultation.coded_diagnoses.all())
+    parts = [('Motif', consultation.chief_complaint), ('Diagnostic', codes or consultation.diagnosis)]
+    return '\n'.join(f"{label} : {text.strip()}" for label, text in parts if (text or '').strip())[:1000]
+
+
 @transaction.atomic
 def _create_orders(user, consultation, data):
     """Une demande pour le laboratoire, une autre pour l'imagerie : elles ne vont pas au même endroit."""
@@ -51,7 +60,8 @@ def _create_orders(user, consultation, data):
         if tests:
             order = AnalysesTest.objects.create(
                 doctor=user, patient=consultation.patient, consultation=consultation, kind=kind,
-                urgent=data['urgent'], notes=data['notes'])
+                urgent=data['urgent'], notes=data['notes'],
+                clinical_info=data['clinical_info'])
             for test in tests:
                 MedicalTestResult.objects.create(analyses_test=order, medical_test=test)
             orders.append(order)
@@ -76,15 +86,7 @@ def analyses_test_detail(request, pk):
 
 @login_required
 def print_analyses_test(request, pk):
-    order = _order(pk)
-    return render(request, 'analyses/analyses_test_print.html', {
-        'analyses_test': order,
-        'date': order.created_at.strftime("%d/%m/%Y"),
-        'patient_last_name': order.patient.last_name,
-        'patient_first_name': order.patient.first_name,
-        'age': order.patient.age,
-        'test_results': order.test_results.all(),
-    })
+    return print_page(request, 'analysis', get_object_or_404(AnalysesTest, pk=pk))
 
 
 @login_required

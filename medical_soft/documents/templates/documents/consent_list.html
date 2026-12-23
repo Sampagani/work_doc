@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+{% block title %}Consentements de {{ patient }}{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <h2>Consentements de <a href="{% url 'medical_records:patient_detail' patient.pk %}">{{ patient.last_name|upper }} {{ patient.first_name }}</a></h2>
+    <p class="text-muted">Imprimez le texte, faites-le signer, puis notez la décision. Une décision n'est jamais effacée : elle peut seulement être retirée.</p>
+    {% for consent in consents %}
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <strong class="me-auto">{{ consent.get_subject_display }}</strong>
+                <span class="badge bg-{% if consent.state == 'granted' %}success{% elif consent.state == 'pending' %}warning text-dark{% else %}danger{% endif %}">{{ consent.state_label }}{% if consent.state != 'pending' %} le {{ consent.day|date:"d/m/Y" }}{% endif %}</span>
+            </div>
+            <p class="small text-muted mb-2">{{ consent.text|truncatechars:220|linebreaksbr }}</p>
+            <p class="small mb-2">Préparé le {{ consent.created_at|date:"d/m/Y" }}{% if consent.created_by %} par {{ consent.created_by.display_name }}{% endif %}{% if consent.decided_by %}. {{ consent.get_decision_display }} le {{ consent.decided_on|date:"d/m/Y" }}, noté par {{ consent.decided_by.display_name }}{% endif %}{% if consent.withdrawn_on %}. Retiré le {{ consent.withdrawn_on|date:"d/m/Y" }}{% if consent.withdrawn_by %}, noté par {{ consent.withdrawn_by.display_name }}{% endif %}{% endif %}.</p>
+            {% if not consent.decision %}<a class="btn btn-sm btn-success" href="{% url 'documents:consent_decide' consent.pk %}">Noter la décision</a>{% endif %}
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'documents:consent_print' consent.pk %}"><i class="fas fa-print me-1"></i>Imprimer</a>
+            {% if consent.signed_file %}<a class="btn btn-sm btn-outline-primary" href="{{ consent.signed_file.url }}" target="_blank"><i class="fas fa-paperclip me-1"></i>Document signé</a>{% endif %}
+            {% if not consent.withdrawn_on and consent.decision != 'refused' %}
+            <form method="post" action="{% url 'documents:consent_withdraw' consent.pk %}" class="d-inline" onsubmit="return confirm('{% if consent.decision %}Le patient retire son accord ?{% else %}Supprimer ce texte sans réponse ?{% endif %}');">{% csrf_token %}
+                <button class="btn btn-sm btn-outline-danger">{% if consent.decision %}Retirer l'accord{% else %}Supprimer{% endif %}</button></form>{% endif %}
+        </div>
+    </div>
+    {% empty %}<p class="alert alert-info">Aucun consentement enregistré.</p>{% endfor %}
+    <div class="card"><div class="card-header">Nouveau consentement</div><div class="card-body">
+        <form method="post">{% csrf_token %}
+            {% bootstrap_form form %}
+            <button class="btn btn-primary">Préparer et imprimer</button>
+        </form>
+    </div></div>
+</div>
+{{ texts|json_script:"consent-texts" }}
+<script>
+    // Changer de sujet propose son texte, sans effacer un texte déjà modifié.
+    const texts = JSON.parse(document.getElementById('consent-texts').textContent);
+    const subject = document.getElementById('id_subject'), text = document.getElementById('id_text');
+    const same = value => Object.values(texts).some(model => model.replace(/\r/g, '').trim() === value.trim());
+    subject.addEventListener('change', () => { if (!text.value.trim() || same(text.value)) text.value = texts[subject.value]; });
+</script>
+{% endblock %}

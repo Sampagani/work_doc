@@ -95,14 +95,6 @@
                 <span>Nouvelle lettre</span>
             </a>
         </li>
-        <!-- Orientation Letters List -->
-        <li class="nav-item">
-            <a href="{% url 'orientations:patient_orientation_letters' patient_id=consultation.patient.pk %}"
-               class="nav-link {% if active_tab == 'orientation_letters_list' %}active{% endif %}">
-                <i class="fas fa-folder-open {% if active_tab == 'orientation_letters_list' %}text-white{% else %}text-yellow{% endif %}"></i>
-                <span>Lettres d'orientation</span>
-            </a>
-        </li>
         {% if can_prescribe %}
          <!-- Medical Certificate -->
         <li class="nav-item">
@@ -113,12 +105,11 @@
             </a>
         </li>
         {% endif %}
-        <!-- Patient Medical Certificates List -->
+        <!-- Tous les documents du patient -->
         <li class="nav-item">
-            <a href="{% url 'orientations:patient_medical_certificates' patient_id=consultation.patient.pk %}"
-               class="nav-link {% if active_tab == 'certificate_list' %}active{% endif %}">
-                <i class="fas fa-file-medical-alt {% if active_tab == 'certificate_list' %}text-white{% else %}text-cyan{% endif %}"></i>
-                <span>Certificats</span>
+            <a href="{% url 'documents:patient_documents' consultation.patient_id %}" class="nav-link {% if active_tab == 'documents' %}active{% endif %}">
+                <i class="fas fa-folder-open {% if active_tab == 'documents' %}text-white{% else %}text-yellow{% endif %}"></i>
+                <span>Documents</span>
             </a>
         </li>
         <!-- Risk Calculators Section Header -->
@@ -178,12 +169,14 @@
             </a>
         </li>
          {% endif %}
+         {% if user.is_authenticated %}
          <li class="nav-item">
             <a href="{% url 'billing:invoice_list' %}" class="nav-link {% if active_tab == 'billing' %}active{% endif %}">
                 <i class="fas fa-file-invoice-dollar {% if active_tab == 'billing' %}text-white{% else %}text-green{% endif %}"></i>
                 <span>Facturation</span>
             </a>
         </li>
+         {% endif %}
          {% if is_care_staff or is_clinic_admin %}
          <li class="nav-item">
             <a href="{% url 'dashboard:medicine_list' %}" class="nav-link {% if active_tab == 'dashboard' %}active{% endif %}">

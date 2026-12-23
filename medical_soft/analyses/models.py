@@ -140,6 +140,8 @@ class AnalysesTest(models.Model):
     urgent = models.BooleanField("urgent", default=False)
     notes = models.TextField(
         "précisions", blank=True, help_text="Imprimées sur la demande : côté, région, question posée.")
+    clinical_info = models.TextField(
+        "renseignements cliniques", blank=True, help_text="Imprimés pour le laboratoire ou le radiologue.")
     received_at = models.DateTimeField("reçu le", blank=True, null=True, db_index=True)
     read_at = models.DateTimeField("lu le", blank=True, null=True)
     read_by = models.ForeignKey(

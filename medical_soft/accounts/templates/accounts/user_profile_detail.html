@@ -49,6 +49,10 @@
                         <dl class="row">
                             <dt class="col-sm-3">Spécialité</dt>
                             <dd class="col-sm-9">{{ doctor_profile.speciality|default:"-" }}</dd>
+                            <dt class="col-sm-3">Numéro d'ordre</dt>
+                            <dd class="col-sm-9">{{ doctor_profile.order_number|default:"-" }}</dd>
+                            <dt class="col-sm-3">Cachet et signature</dt>
+                            <dd class="col-sm-9">{% if doctor_profile.stamp_image %}Cachet enregistré{% else %}Pas de cachet{% endif %}, {% if doctor_profile.signature_image %}signature enregistrée{% else %}pas de signature{% endif %}{% if profile.pk == request.user.pk and not doctor_profile.signature_image %}. Ajoutez-les avec « Modifier le profil ».{% endif %}</dd>
                         </dl>
                     {% endif %}
 

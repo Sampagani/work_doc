@@ -48,6 +48,7 @@ def patient_contents(patient):
         ("demandes d'analyses", patient.analyses_tests.count()),
         ("lettres d'orientation", patient.orientation_letters.count()),
         ('certificats', patient.medical_certificates.count()),
+        ('consentements', patient.consents.count()),
         ('maladies suivies', patient.problems.count()),
         ('vaccinations', patient.vaccination_list.count()),
         ('factures', patient.invoices.count()),
@@ -68,6 +69,8 @@ def delete_patient_permanently(patient):
     files = [record.file for record in ConsultationFile.objects.filter(consultation__in=consultations)]
     files += [record.ecg_pdf for record in ECG.objects.filter(consultation__in=consultations)]
     files += [record.file for record in LabDocument.objects.filter(analyses_test__patient=patient)]
+    files += [record.reply_file for record in patient.orientation_letters.all()]
+    files += [record.signed_file for record in patient.consents.all()]
     orders = list(AnalysesTest.history.filter(patient_id=patient.pk).values_list('id', flat=True))
     files = [(file.storage, file.name) for file in files + [patient.profile_image] if file]
     patient_id = patient.pk

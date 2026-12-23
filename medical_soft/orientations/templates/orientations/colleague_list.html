@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Carnet de confrères{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-3"><h2 class="me-auto mb-0">Carnet de confrères</h2>
+        <a class="btn btn-primary" href="{% url 'orientations:colleague_add' %}"><i class="fas fa-plus me-1"></i>Nouveau confrère</a></div>
+    <div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+        <thead class="table-light"><tr><th>Nom</th><th>Spécialité</th><th>Téléphone</th><th>Adresse</th><th></th></tr></thead>
+        <tbody>{% for colleague in colleagues %}
+            <tr{% if not colleague.active %} class="text-muted"{% endif %}>
+                <td>{{ colleague.name }}{% if not colleague.active %} <span class="badge bg-secondary">retiré</span>{% endif %}{% if colleague.notes %}<small class="d-block text-muted">{{ colleague.notes }}</small>{% endif %}</td>
+                <td>{{ colleague.speciality|default:"-" }}</td>
+                <td class="text-nowrap">{% if colleague.phone %}<a href="tel:{{ colleague.phone }}">{{ colleague.phone }}</a>{% else %}-{% endif %}{% if colleague.email %}<small class="d-block"><a href="mailto:{{ colleague.email }}">{{ colleague.email }}</a></small>{% endif %}</td>
+                <td>{{ colleague.address|default:"-" }}</td>
+                <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'orientations:colleague_edit' colleague.pk %}">Modifier</a></td>
+            </tr>{% empty %}<tr><td colspan="5" class="text-muted">Le carnet est vide.</td></tr>{% endfor %}</tbody>
+    </table></div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Vérifier un document{% endblock %}
+{% block content %}
+<div class="container mt-4" style="max-width: 640px;">
+    <h2 class="mb-3"><i class="fas fa-shield-halved me-2"></i>Vérifier un document</h2>
+    <form method="get" action="{% url 'documents:verify_form' %}" class="input-group mb-3">
+        <input type="text" class="form-control" name="code" value="{{ code }}" maxlength="20" aria-label="Code de vérification" placeholder="Code imprimé en bas du document" required>
+        <button class="btn btn-primary">Vérifier</button>
+    </form>
+    {% if issued %}
+    <div class="card border-{% if state == 'valid' %}success{% else %}danger{% endif %}">
+        <div class="card-header text-white bg-{% if state == 'valid' %}success{% else %}danger{% endif %}">
+            {% if state == 'valid' %}<i class="fas fa-check me-1"></i>Document délivré par ce cabinet{% elif state == 'cancelled' %}<i class="fas fa-ban me-1"></i>Document annulé par le médecin{% else %}<i class="fas fa-ban me-1"></i>Document supprimé par le cabinet{% endif %}
+        </div>
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-5">Type</dt><dd class="col-sm-7">{{ issued.get_kind_display }}</dd>
+                {% if day %}<dt class="col-sm-5">Date</dt><dd class="col-sm-7">{{ day|date:"d/m/Y" }}</dd>{% endif %}
+                {% if doctor %}<dt class="col-sm-5">Médecin</dt><dd class="col-sm-7">{{ doctor }}</dd>{% endif %}
+                <dt class="col-sm-5">Initiales du patient</dt><dd class="col-sm-7">{{ initials }}</dd>
+                {% for label, value in details %}<dt class="col-sm-5">{{ label }}</dt><dd class="col-sm-7">{{ value }}</dd>{% endfor %}
+                {% if clinic.name or clinic.phone %}<dt class="col-sm-5">Cabinet</dt><dd class="col-sm-7">{{ clinic.name }} {{ clinic.phone }}</dd>{% endif %}
+            </dl>
+            {% if staff %}<a class="btn btn-outline-primary btn-sm mt-2" href="{% url 'documents:patient_documents' issued.patient_id %}">Documents de {{ issued.patient }}</a>{% endif %}
+        </div>
+    </div>
+    <p class="text-muted small mt-2">Comparez avec le papier. En cas de différence, appelez le cabinet.</p>
+    {% elif code %}
+    <div class="alert alert-danger">Aucun document avec ce code. Vérifiez la saisie, sinon ce document ne vient pas de ce cabinet.</div>
+    {% endif %}
+</div>
+{% endblock %}

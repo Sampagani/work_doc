@@ -82,9 +82,9 @@
                    <i class="fas fa-list me-1"></i> Retour aux ordonnances
                 </a>
                 {% if not prescription.cancelled_at %}
-                <button class="btn btn-primary ms-2 print-prescription" data-prescription-id="{{ prescription.pk }}">
+                <a class="btn btn-primary ms-2" href="{% url 'prescriptions:print_prescription_html' prescription.pk %}">
                     <i class="fas fa-print me-1"></i> Imprimer
-                </button>
+                </a>
                 {% if can_prescribe %}
                 {% if open_consultation and open_consultation.pk != prescription.consultation_id %}
                 <form method="post" action="{% url 'prescriptions:prescription_renew' pk=prescription.pk %}" class="d-inline" onsubmit="this.querySelector('button').disabled = true">{% csrf_token %}
@@ -115,7 +115,4 @@
 </div>
 {% endblock %}
 
-{% block scripts %}
-{{ block.super }}
-{% include 'prescriptions/_print_modal.html' %}
-{% endblock scripts %}
+

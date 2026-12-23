@@ -49,7 +49,7 @@
                                     <td class="text-end">
                                         <a href="{% url 'prescriptions:prescription_detail' pk=prescription.pk %}" class="btn btn-outline-primary btn-sm">Voir</a>
                                         {% if not prescription.cancelled_at %}
-                                        <button type="button" class="btn btn-primary btn-sm print-prescription" data-prescription-id="{{ prescription.pk }}" title="Imprimer l'ordonnance" aria-label="Imprimer l'ordonnance"><i class="fas fa-print"></i></button>
+                                        <a class="btn btn-primary btn-sm" href="{% url 'prescriptions:print_prescription_html' prescription.pk %}" title="Imprimer l'ordonnance" aria-label="Imprimer l'ordonnance"><i class="fas fa-print"></i></a>
                                         {% if can_prescribe %}
                                         <a href="{% if prescription.type %}{% url 'prescriptions:special_prescription_form' %}{% else %}{% url 'prescriptions:create_prescription' %}{% endif %}?consultation_id={{ target.pk }}&amp;copy={{ prescription.pk }}" class="btn btn-success btn-sm">Refaire</a>
                                         <a href="{% url 'prescriptions:prescription_cancel' pk=prescription.pk %}" class="btn btn-outline-danger btn-sm">Annuler</a>
@@ -75,7 +75,4 @@
 </div>
 {% endblock %}
 
-{% block scripts %}
-{{ block.super }}
-{% include 'prescriptions/_print_modal.html' %}
-{% endblock scripts %}
+

@@ -16,7 +16,12 @@ class UserProfileAdmin(UserAdmin):
     add_fieldsets = UserAdmin.add_fieldsets + (('Cabinet', {'fields': ('user_type',)}),)
 
 
-admin.site.register(Doctor)
+@admin.register(Doctor)
+class DoctorAdmin(admin.ModelAdmin):
+    """Le cachet et la signature se règlent seulement dans le profil du médecin, par lui-même."""
+    exclude = ('stamp_image', 'signature_image', 'staff_may_sign')
+
+
 admin.site.register(Secretary)
 
 

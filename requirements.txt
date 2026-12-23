@@ -1,0 +1,12 @@
+# python -m pip install -r requirements.txt
+Django>=5.1,<5.2
+crispy-bootstrap5
+django-bootstrap5
+django-chartjs
+django-cors-headers
+django-crispy-forms
+django-simple-history
+djangorestframework
+Pillow
+reportlab>=4.2,<6
+whitenoise

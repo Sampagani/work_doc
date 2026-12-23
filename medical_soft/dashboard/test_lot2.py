@@ -202,7 +202,7 @@ class Lot2Tests(TestCase):
     def settings_data(self, **fields):
         return {'name': 'Cabinet Test', 'address': '1 rue Fictive', 'phone': '021 00 00 00', 'opening_time': '08:30',
                 'closing_time': '12:00', 'closed_weekdays': ['5', '6'], 'first_weekday': '0',
-                'appointment_minutes': '30', **fields}
+                'appointment_minutes': '30', 'paper_format': 'A5', **fields}
 
     def test_only_the_admin_opens_the_settings(self):
         url = reverse('dashboard:clinic_settings')

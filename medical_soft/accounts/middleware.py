@@ -6,7 +6,8 @@ from django.core.exceptions import PermissionDenied
 from .audit import describe_request, write_entry
 from .permissions import can_open
 
-PUBLIC_VIEWS = {'home', 'logout', 'accounts:login'}
+# « verify » décide elle-même : elle n'est publique que si l'application est en ligne.
+PUBLIC_VIEWS = {'home', 'logout', 'accounts:login', 'documents:verify', 'documents:verify_form'}
 
 
 class AccessLogMiddleware:

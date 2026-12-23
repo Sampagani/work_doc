@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="container mt-4" style="max-width: 760px;">
+    <h2>{{ title }}</h2>
+    <form method="post">{% csrf_token %}
+        {% bootstrap_form form %}
+        {% if placeholders %}
+        <div class="card mb-3"><div class="card-header">Mots remplacés à l'écriture</div><div class="card-body">
+            <p class="small text-muted">Cliquez pour ajouter un mot au texte. Le formulaire du certificat demandera ensuite seulement les champs utiles. Une ligne dont un mot reste vide n'est pas imprimée.</p>
+            <div class="d-flex flex-wrap gap-1">{% for word, label in placeholders %}<button type="button" class="btn btn-sm btn-outline-secondary" data-word="{{ word }}">{{ word }} <small>{{ label }}</small></button>{% endfor %}</div>
+        </div></div>
+        <script>
+            document.querySelectorAll('[data-word]').forEach(button => button.addEventListener('click', () => {
+                const body = document.getElementById('id_body');
+                body.setRangeText(button.dataset.word, body.selectionStart, body.selectionEnd, 'end');
+                body.focus();
+            }));
+        </script>
+        {% endif %}
+        <button class="btn btn-primary">Enregistrer</button>
+        <a class="btn btn-secondary" href="{{ back }}">Annuler</a>
+    </form>
+</div>
+{% endblock %}

@@ -360,11 +360,14 @@ class UserProfileUpdateView(SelfOrAdminRequiredMixin, generic.UpdateView):
 
         if self.request.POST:
             if hasattr(profile, 'doctor_profile'):
-                context['role_form'] = DoctorProfileUpdateForm(self.request.POST, instance=profile.doctor_profile)
+                context['role_form'] = DoctorProfileUpdateForm(
+                    self.request.POST, self.request.FILES, instance=profile.doctor_profile,
+                    own=profile.pk == self.request.user.pk)
             # Add elif for Secretary if SecretaryProfileUpdateForm exists
         else:
             if hasattr(profile, 'doctor_profile'):
-                context['role_form'] = DoctorProfileUpdateForm(instance=profile.doctor_profile)
+                context['role_form'] = DoctorProfileUpdateForm(
+                    instance=profile.doctor_profile, own=profile.pk == self.request.user.pk)
             # Add elif for Secretary if SecretaryProfileUpdateForm exists
 
         context['form_type'] = 'Edit'
@@ -376,7 +379,9 @@ class UserProfileUpdateView(SelfOrAdminRequiredMixin, generic.UpdateView):
             role_form = None
             profile = self.object
             if hasattr(profile, 'doctor_profile'):
-                role_form = DoctorProfileUpdateForm(self.request.POST, instance=profile.doctor_profile)
+                role_form = DoctorProfileUpdateForm(
+                    self.request.POST, self.request.FILES, instance=profile.doctor_profile,
+                    own=profile.pk == self.request.user.pk)
             # Add elif for Secretary if SecretaryProfileUpdateForm exists
 
             if role_form:

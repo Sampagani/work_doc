@@ -1,6 +1,4 @@
 # prescriptions/views.py
-from datetime import date, datetime
-
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -14,6 +12,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from analyses.services import kidney_function
+from documents.views import print_page
 from medical_records.allergies import find_conflicts
 from medical_records.models import Consultation, Medicine
 
@@ -393,61 +392,10 @@ def prescription_detail(request, pk):
     })
 
 
-ITEMS_PER_PAGE_RECTO = 10 # Define how many items on the first page (recto)
-
 @login_required
 def print_prescription_html(request, pk):
-    prescription = get_object_or_404(Prescription, pk=pk)
-    if prescription.cancelled_at:
-        messages.error(request, "Cette ordonnance est annulée : elle ne peut plus être imprimée.")
-        return redirect('prescriptions:prescription_detail', pk=pk)
-    
-    show_date_str = request.GET.get('show_date', 'true').lower()
-    show_patient_name_str = request.GET.get('show_patient_name', 'true').lower()
-    show_date = show_date_str == 'true'
-    show_patient_name = show_patient_name_str == 'true'
+    return print_page(request, 'prescription', get_object_or_404(Prescription, pk=pk))
 
-    all_medications_raw = prescription.items.all() # Assuming 'items' is the related_name
-    total_medications = all_medications_raw.count()
-
-    medications_page1_data = []
-    medications_page2_data = []
-    
-    for i, item in enumerate(all_medications_raw):
-        med_data = {
-            'name': item.medicine.Nom, # Make sure Medicine model has 'Nom'
-            'posology': item.posology,
-            'quantity': item.duration if item.intakes or item.frequency != '---' else '',
-            'instructions': item.instructions,
-            'original_index': i + 1 # For continuous numbering
-        }
-        # Correct logic: if i is 0 through 9 (10 items), it goes to page 1
-        if i < ITEMS_PER_PAGE_RECTO: 
-            medications_page1_data.append(med_data)
-        else:
-            medications_page2_data.append(med_data)
-
-    has_verso_page = total_medications > ITEMS_PER_PAGE_RECTO
-    
-
-    context = {
-        'prescription_id': prescription.prescription_id,
-        'date': datetime.now().strftime("%d/%m/%Y") if show_date else None,
-        'show_date': show_date,
-        'show_patient_name': show_patient_name,
-        'patient_last_name': prescription.patient.last_name if show_patient_name else None,
-        'patient_first_name': prescription.patient.first_name if show_patient_name else None,
-        'patient_id': prescription.patient.id, 
-        'patient_age': calculate_age(prescription.patient.date_of_birth),
-        
-        'medications_page1': medications_page1_data,
-        'medications_page2': medications_page2_data,
-        'has_verso_page': has_verso_page, # Python boolean True or False
-        'items_per_page_recto': ITEMS_PER_PAGE_RECTO,
-
-        'consultation_id': prescription.consultation.id,
-    }
-    return render(request, 'prescriptions/prescription_print_a5.html', context)
 
 @login_required
 def prescription_cancel(request, pk):
@@ -477,15 +425,3 @@ def prescription_cancel(request, pk):
         'consultation': prescription.consultation,
         'active_tab': 'prescription_list',
     })
-
-def calculate_age(birthdate):
-    if birthdate:
-        today = date.today()
-        try:
-            # Ensure birthdate is a date object
-            if isinstance(birthdate, datetime):
-                birthdate = birthdate.date()
-            return today.year - birthdate.year - ((today.month, today.day) < (birthdate.month, birthdate.day))
-        except TypeError:
-            return None # Handle potential comparison errors if birthdate is not valid
-    return None

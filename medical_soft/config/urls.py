@@ -21,6 +21,7 @@ urlpatterns = [
     path('billing/', include('billing.urls', namespace='billing')),
     path('orientations/', include('orientations.urls', namespace='orientations')),  # Add this line
     path('riskcalculation/', include('riskcalculation.urls', namespace='riskcalculation')), # NEW
+    path('documents/', include('documents.urls', namespace='documents')),
     path('messaging/', include('messaging.urls', namespace='messaging')),
 
     # Fichiers des patients : jamais servis sans connexion (ne pas exposer /media/ via le serveur web).

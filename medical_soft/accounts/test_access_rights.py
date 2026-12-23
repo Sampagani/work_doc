@@ -162,7 +162,7 @@ class RoleTests(Base):
             ('medical_records:consultation_delete', self.DOCTORS),
             ('medical_records:patient_archive', self.DOCTORS | {'secretary'}),
             ('medical_records:allergy_delete', self.DOCTORS | {'nurse'}),
-            ('orientations:medical_certificate_delete', self.DOCTORS),
+            ('orientations:medical_certificate_cancel', self.DOCTORS),
             ('prescriptions:prescription_cancel', self.DOCTORS),
         ]:
             with self.subTest(view=name):
@@ -311,11 +311,12 @@ class AccessLogTests(Base):
         for name, pattern in all_views():
             arguments = set(pattern.pattern.converters)
             app = name.split(':')[0]
-            if app in ('accounts', 'dashboard', 'messaging', 'media') or not arguments:
+            if app in ('accounts', 'dashboard', 'messaging', 'media') or not arguments or name == 'documents:verify':
                 continue
             with self.subTest(view=name):
                 self.assertTrue(
-                    arguments & {'patient_id', 'patient_pk', 'consultation_id', 'item_id', 'document_id', 'assessment_id'}
+                    arguments & {'patient_id', 'patient_pk', 'consultation_id', 'item_id', 'document_id', 'assessment_id',
+                                 'consent_id', 'record_id', 'print_id'}
                     or name in VIEW_PK_MODELS or app in known)
 
     def test_journal_is_read_only_and_for_administrators(self):

@@ -38,6 +38,10 @@
                         <ul class="dropdown-menu" aria-labelledby="patientDropdown">
                             <li><a class="dropdown-item {% if request.resolver_match.url_name == 'patient_list' %}active{% endif %}" href="{% url 'medical_records:patient_list' %}"><i class="fas fa-list me-1"></i> Liste des patients</a></li>
                             <li><a class="dropdown-item {% if request.resolver_match.url_name == 'patient_add' %}active{% endif %}" href="{% url 'medical_records:patient_add' %}"><i class="fas fa-plus me-1"></i> Ajouter un patient</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{% url 'orientations:waiting_replies' %}"><i class="fas fa-reply me-1"></i> Réponses attendues</a></li>
+                            <li><a class="dropdown-item" href="{% url 'orientations:colleague_list' %}"><i class="fas fa-address-book me-1"></i> Carnet de confrères</a></li>
+                            <li><a class="dropdown-item" href="{% url 'documents:verify_form' %}"><i class="fas fa-shield-halved me-1"></i> Vérifier un document</a></li>
                         </ul>
                     </li>
 
@@ -86,6 +90,7 @@
                             {% if can_prescribe %}
                             <li><a class="dropdown-item {% if request.resolver_match.url_name == 'consultation_template_list' %}active{% endif %}" href="{% url 'medical_records:consultation_template_list' %}"><i class="fas fa-file-lines me-1"></i> Modèles de consultation</a></li>
                             <li><a class="dropdown-item {% if request.resolver_match.view_name == 'prescriptions:template_list' %}active{% endif %}" href="{% url 'prescriptions:template_list' %}"><i class="fas fa-star me-1"></i> Modèles d'ordonnance</a></li>
+                            <li><a class="dropdown-item" href="{% url 'orientations:certificate_template_list' %}"><i class="fas fa-certificate me-1"></i> Modèles de certificat</a></li>
                             {% endif %}
                             <li><hr class="dropdown-divider"></li>
                             <li><a class="dropdown-item {% if request.resolver_match.app_name == 'accounts' and request.resolver_match.url_name == 'profile_list' %}active{% endif %}" href="{% url 'accounts:profile_list' %}"><i class="fas fa-users-cog me-1"></i> Comptes</a></li>

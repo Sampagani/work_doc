@@ -35,7 +35,13 @@ class UserProfileUpdateForm(forms.ModelForm):
 class DoctorProfileUpdateForm(forms.ModelForm):
     class Meta:
         model = Doctor
-        fields = ['speciality']
+        fields = ['speciality', 'order_number', 'stamp_image', 'signature_image', 'staff_may_sign']
+
+    def __init__(self, *args, own=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not own:  # personne, même un administrateur, ne touche à la signature d'un autre
+            for name in ('stamp_image', 'signature_image', 'staff_may_sign'):
+                del self.fields[name]
         widgets = {
             'speciality': forms.TextInput(attrs={'class': 'form-control'}),
         }

@@ -1,199 +1,34 @@
-<!-- orientations/templates/orientations/orientation_letter_form.html -->
 {% extends 'base.html' %}
-{% load django_bootstrap5 %}
-{% load static %} 
-
-{% block title %}{% if form_type == 'Create' %}Créer{% else %}Modifier{% endif %} Lettre d'orientation{% endblock %}
-
+{% load django_bootstrap5 static %}
+{% block title %}{% if form_type == 'Create' %}Créer{% else %}Modifier{% endif %} une lettre d'orientation{% endblock %}
 {% block content %}
-<div class="container-fluid pt-3">  {# MODIFIED: Matched the working template's structure #}
+<div class="container-fluid pt-3">
     <h2>{% if form_type == 'Create' %}Créer une lettre d'orientation{% else %}Modifier la lettre d'orientation{% endif %}</h2>
-    <p><strong>Patient : </strong>{{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }}</p>
-    <p><strong>Date de la consultation :</strong> {{ consultation.started_at|date:"j F Y à H:i" }}</p>
-    
-    <div class="card shadow-sm"> {# MODIFIED: Added shadow-sm for consistency #}
-        <div class="card-body">
-            <form method="post">
-                {% csrf_token %}
-                <div class="mb-3">
-                    {% bootstrap_field form.patient_age layout='horizontal' %}
-                </div>
-                <div class="mb-3">
-                    {% bootstrap_field form.atcds layout='vertical' %}
-                    <button type="button" class="btn btn-sm btn-danger mt-1 record-button" data-target="{{ form.atcds.id_for_label }}" title="Dicter les antécédents">
-                        <i class="fas fa-microphone"></i>
-                    </button>
-                </div>
-                <div class="mb-3">
-                    {% bootstrap_field form.motif layout='vertical' %}
-                    <button type="button" class="btn btn-sm btn-danger mt-1 record-button" data-target="{{ form.motif.id_for_label }}" title="Dicter le motif">
-                        <i class="fas fa-microphone"></i>
-                    </button>
-                </div>
-                <div class="mb-3">
-                    {% bootstrap_field form.object_of_orientation layout='vertical' %}
-                    <button type="button" class="btn btn-sm btn-danger mt-1 record-button" data-target="{{ form.object_of_orientation.id_for_label }}" title="Dicter l'objet">
-                        <i class="fas fa-microphone"></i>
-                    </button>
-                </div>
-
-                {% bootstrap_form_errors form %} {# Display non-field errors #}
-
-                <div class="mt-3">
-                    <button type="submit" class="btn btn-primary">
-                        <i class="fas fa-save me-1"></i> {% if form_type == 'Create' %}Créer{% else %}Modifier{% endif %}
-                    </button>
-                    <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-secondary ms-2">
-                        <i class="fas fa-times me-1"></i> Annuler
-                    </a>
-                </div>
-            </form>
-        </div>
-    </div>
+    <p><strong>Patient :</strong> {{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }}. <strong>Consultation du</strong> {{ consultation.started_at|date:"d/m/Y" }}</p>
+    <div class="card shadow-sm"><div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+            {% bootstrap_form_errors form type='non_fields' %}
+            {% bootstrap_field form.colleague %}
+            <p class="small"><a href="{% url 'orientations:colleague_add' %}" target="_blank">Ajouter un confrère au carnet</a>, puis rechargez cette page avant d'écrire.</p>
+            {% bootstrap_field form.patient_age %}
+            {% bootstrap_field form.object_of_orientation %}<button type="button" class="btn btn-sm btn-danger mb-3 record-button" data-target="{{ form.object_of_orientation.id_for_label }}" title="Dicter"><i class="fas fa-microphone"></i></button>
+            {% bootstrap_field form.motif %}<button type="button" class="btn btn-sm btn-danger mb-3 record-button" data-target="{{ form.motif.id_for_label }}" title="Dicter"><i class="fas fa-microphone"></i></button>
+            {% bootstrap_field form.atcds %}<button type="button" class="btn btn-sm btn-danger mb-3 record-button" data-target="{{ form.atcds.id_for_label }}" title="Dicter"><i class="fas fa-microphone"></i></button>
+            <fieldset class="mb-3"><legend class="fs-6 fw-bold">Joindre à la lettre</legend>
+                {% bootstrap_field form.with_treatment %}
+                {% bootstrap_field form.with_analyses %}
+                {% if has_ecg %}{% bootstrap_field form.with_ecg %}{% else %}<p class="small text-muted">Aucun ECG dans le dossier.</p>{% endif %}
+                <p class="small text-muted mb-0">Les éléments sont copiés du dossier à chaque enregistrement de la lettre.</p>
+            </fieldset>
+            {% bootstrap_field form.reply_expected %}
+            <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Enregistrer</button>
+            <a href="{% url 'medical_records:consultation_page' consultation.id %}" class="btn btn-secondary">Annuler</a>
+        </form>
+    </div></div>
 </div>
 {% endblock %}
 {% block scripts %}
-<script>
-    let recognition;
-    let currentTextarea; // Track the currently active textarea element
-
-    if ('webkitSpeechRecognition' in window) {
-        recognition = new webkitSpeechRecognition();
-        recognition.continuous = false; // Stop after each phrase
-        recognition.interimResults = false; // Only return final results
-        recognition.lang = 'fr-FR'; // Adjust language if needed (e.g., 'en-US')
-
-        recognition.onstart = function() {
-            // Find the button associated with the current textarea
-            const activeButton = document.querySelector(`.record-button[data-target="${currentTextarea.id}"]`);
-            if (activeButton) {
-                // Change button appearance to indicate recording
-                activeButton.innerHTML = '<i class="fas fa-microphone-slash"></i>'; // Stop icon
-                activeButton.classList.remove('btn-danger');
-                activeButton.classList.add('btn-warning'); // Use warning color while recording
-                activeButton.title = "Arrêter la dictée"; // Update tooltip
-            }
-            console.log('Speech recognition started for:', currentTextarea.id);
-            recognition.isStarted = true; // Flag that recognition is active
-        };
-
-        recognition.onresult = function(event) {
-            const transcript = event.results[0][0].transcript;
-
-            // Append new text to the existing text in the current textarea
-            if (currentTextarea.value.trim() !== "") {
-                currentTextarea.value += " " + transcript; // Add a space before appending
-            } else {
-                currentTextarea.value = transcript; // If textarea is empty, set the value directly
-            }
-            // Optional: Dispatch an 'input' event if other JS relies on it
-            // currentTextarea.dispatchEvent(new Event('input', { bubbles: true }));
-        };
-
-        recognition.onend = function() {
-            if (currentTextarea) {
-                // Find the button associated with the textarea that just finished
-                const endedButton = document.querySelector(`.record-button[data-target="${currentTextarea.id}"]`);
-                if (endedButton) {
-                    // Restore original button appearance
-                    endedButton.innerHTML = '<i class="fas fa-microphone"></i>'; // Mic icon
-                    endedButton.classList.remove('btn-warning');
-                    endedButton.classList.add('btn-danger');
-                    // Restore original title (fetch from stored attribute)
-                    const originalTitle = endedButton.getAttribute('data-original-title');
-                    endedButton.title = originalTitle || 'Dicter'; // Fallback title
-                }
-                console.log('Speech recognition ended for:', currentTextarea.id);
-            } else {
-                console.log('Speech recognition ended unexpectedly or without a target.');
-            }
-            currentTextarea = null; // Clear the current textarea
-            recognition.isStarted = false; // Flag that recognition is inactive
-        };
-
-        recognition.onerror = function(event) {
-            console.error('Speech recognition error:', event.error);
-            if (currentTextarea) {
-                 // Find the button associated with the textarea that had an error
-                const errorButton = document.querySelector(`.record-button[data-target="${currentTextarea.id}"]`);
-                 if (errorButton) {
-                    // Restore original button appearance on error
-                    errorButton.innerHTML = '<i class="fas fa-microphone"></i>';
-                    errorButton.classList.remove('btn-warning');
-                    errorButton.classList.add('btn-danger');
-                    const originalTitle = errorButton.getAttribute('data-original-title');
-                    errorButton.title = originalTitle || 'Dicter'; // Fallback title
-                 }
-            }
-             currentTextarea = null; // Clear the current textarea
-             recognition.isStarted = false; // Flag that recognition is inactive
-        };
-
-        recognition.isStarted = false; // Initialize flag
-
-    } else {
-        console.warn('Web Speech API is not supported in this browser.');
-        // Disable all record buttons if API is not supported
-        document.querySelectorAll('.record-button').forEach(button => {
-            button.disabled = true;
-            button.title = 'Dictée non disponible dans ce navigateur';
-            button.classList.add('disabled');
-            button.innerHTML = '<i class="fas fa-microphone-slash"></i>'; // Show disabled icon
-         });
-    }
-
-    // Add event listeners to all record buttons
-    document.querySelectorAll('.record-button').forEach(button => {
-        // Store the original title for restoration later
-        button.setAttribute('data-original-title', button.title);
-
-        button.addEventListener('click', function() {
-            if (!recognition) return; // Exit if recognition is not supported
-
-            const targetId = button.getAttribute('data-target'); // Get the ID of the target input/textarea
-            const targetTextareaElement = document.getElementById(targetId);
-
-            if (!targetTextareaElement) {
-                 console.error('Target textarea element not found for ID:', targetId);
-                 return; // Exit if the target element doesn't exist
-             }
-
-            // --- Logic for starting/stopping recognition ---
-            if (recognition.isStarted && currentTextarea === targetTextareaElement) {
-                // If recording is active for THIS field, stop it
-                recognition.stop();
-                console.log('Stopping recognition via button click for:', targetId);
-            }
-            else if (!recognition.isStarted) {
-                // If recording is not active, start it for THIS field
-                currentTextarea = targetTextareaElement; // Set the current target
-                try {
-                    recognition.start();
-                    // Appearance change is handled in onstart
-                } catch (e) {
-                     console.error("Error starting recognition:", e);
-                     // Reset state if starting fails immediately
-                     if (currentTextarea) {
-                         button.innerHTML = '<i class="fas fa-microphone"></i>';
-                         button.classList.remove('btn-warning');
-                         button.classList.add('btn-danger');
-                         button.title = button.getAttribute('data-original-title') || 'Dicter';
-                         currentTextarea = null;
-                     }
-                     recognition.isStarted = false;
-                }
-            }
-             else if (recognition.isStarted && currentTextarea !== targetTextareaElement) {
-                 // If recording is active but for a DIFFERENT field, indicate that
-                 console.warn("Recognition already active for another field. Stop the current one first.");
-                 // Optional: Visual feedback like flashing the active button
-                 const activeButton = document.querySelector(`.record-button[data-target="${currentTextarea.id}"]`);
-                 if(activeButton) {
-                     activeButton.classList.add('border', 'border-dark'); // Add a temporary border
-                     setTimeout(() => { activeButton.classList.remove('border', 'border-dark'); }, 1500); // Remove after 1.5s
-                 }
-             }
-        });
-    });
-</script>
+{{ block.super }}
+<script src="{% static 'js/dictation.js' %}"></script>
 {% endblock %}

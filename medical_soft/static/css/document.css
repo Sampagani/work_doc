@@ -1,0 +1,52 @@
+/* Page d'impression : les réglages à gauche, la feuille à droite. */
+body { background: #e9ecef; display: flex; align-items: flex-start; gap: 24px; padding: 20px; }
+.tools { flex: 0 0 280px; background: #fff; padding: 16px; border-radius: 8px; position: sticky; top: 20px; }
+main { flex: 1; min-width: 0; overflow-x: auto; }
+.sheet { --scale: 1; position: relative; box-sizing: border-box; width: 148mm; min-height: 210mm; margin: 0 auto; padding: 0 15mm 13mm;
+    background: #fff; color: #000; font-family: "Liberation Sans", Arial, sans-serif; font-size: 9.5pt; line-height: 1.35; box-shadow: 0 1px 8px rgba(0, 0, 0, .3); }
+.sheet.A4 { --scale: 1.414; width: 210mm; min-height: 297mm; font-size: 11pt; }
+.sheet.letterhead { padding-left: 20mm; padding-right: 10mm; padding-top: calc(58mm * var(--scale)); }
+.sheet header { display: flex; justify-content: space-between; gap: 5mm; min-height: 32mm; padding: 8mm 0 2mm; margin-bottom: 2mm; border-bottom: 1px solid #000; }
+.clinic { display: flex; gap: 4mm; flex: 58; }
+.clinic img { max-width: 32mm; max-height: 20mm; object-fit: contain; }
+.doctor { flex: 42; }
+.who { display: flex; justify-content: space-between; margin: 3mm 0; }
+.at { position: absolute; white-space: nowrap; font-size: 10.5pt; }
+.at.date { top: calc(32mm * var(--scale)); left: calc(95mm * var(--scale)); }
+.at.name { top: calc(40mm * var(--scale)); left: calc(40mm * var(--scale)); }
+.at.age { top: calc(40mm * var(--scale)); left: calc(125mm * var(--scale)); }
+.sheet h1 { font-size: 1.32em; font-weight: bold; text-align: center; margin: 0; }
+.sheet h2 { font-size: 1em; font-weight: bold; margin: 3mm 0 1mm; break-after: avoid; }
+.sub { text-align: center; margin: 1mm 0 0; }
+.content { margin-top: 5mm; overflow-wrap: anywhere; }
+.content p { margin: 0 0 2mm; }
+.center { text-align: center; }
+.strong { font-weight: bold; }
+.item { margin-bottom: 3.5mm; break-inside: avoid; }
+.item div { display: flex; gap: 2mm; padding-left: 5mm; }
+.item span:nth-child(1) { flex: 42; }
+.item span:nth-child(2) { flex: 33; text-align: center; }
+.item span:nth-child(3) { flex: 25; text-align: right; }
+.sheet table { width: 100%; border-collapse: collapse; font-size: .82em; margin-bottom: 3mm; }
+.sheet th, .sheet td { border: 1px solid #999; padding: 1mm; vertical-align: top; }
+.sheet tr { break-inside: avoid; }
+.foot { display: flex; justify-content: space-between; margin-top: 6mm; break-inside: avoid; }
+.code { flex: 40; font-size: .82em; }
+.sign { flex: 60; text-align: center; min-height: 26mm; }
+.sign img { max-width: 33mm; max-height: 24mm; margin: 1mm; }
+figure { break-before: page; margin: 6mm 0 0; }
+figure img { max-width: 100%; max-height: 165mm; }
+.A4 figure img { max-height: 245mm; }
+.draft::after { content: "APERÇU"; position: absolute; top: 45%; left: 0; right: 0; text-align: center; font-size: 60pt; font-weight: bold;
+    color: rgba(200, 0, 0, .14); transform: rotate(-35deg); pointer-events: none; }
+@media (max-width: 991px) {
+    body { flex-direction: column; padding: 10px; }
+    .tools { position: static; flex: none; width: 100%; }
+    main { width: 100%; }
+}
+@media print {
+    body { display: block; padding: 0; background: none; }
+    .tools { display: none; }
+    main { overflow: visible; }
+    .sheet { box-shadow: none; min-height: 0; margin: 0; }
+}

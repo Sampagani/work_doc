@@ -56,10 +56,10 @@ def timeline(patient, kind=None):
                 for result in order.test_results.all()), 'analyses:analyses_test_detail', order.pk)
     if kind in (None, 'document'):
         for letter in patient.orientation_letters.all():
-            add('document', letter.created_at, "Lettre d'orientation", '',
+            add('document', letter.created_at, "Lettre d'orientation", letter.recipient,
                 'orientations:orientation_letter_detail', letter.pk)
         for certificate in patient.medical_certificates.all():
-            add('document', certificate.created_at, f"Certificat : {certificate.get_certificate_type_display()}", '',
+            add('document', certificate.created_at, f"Certificat : {certificate.label}{' (annulé)' if certificate.cancelled_at else ''}", f"n° {certificate.number}",
                 'orientations:medical_certificate_detail', certificate.pk)
         for record in ConsultationFile.objects.filter(consultation__patient=patient):
             add('document', record.uploaded_at, 'Fichier', record.description or record.file.name.split('/')[-1],

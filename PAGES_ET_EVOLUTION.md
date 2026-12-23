@@ -13,7 +13,8 @@ Le détail technique (champs, relations, règles) est dans [REFERENCE_MEDICAL_SO
 - **Fait, les analyses et les scores (lot 4) :** résultats chiffrés et signalés, courbes, résultats à lire sur l'accueil, scores enregistrés.
 - **Fait, l'agenda et la caisse (lot 5) :** agenda par médecin et par salle, paiements séparés avec reçu, caisse clôturée chaque jour, dépenses, relances, tâches.
 - **Premier écart restant, des bases à charger :** interactions et nomenclature des médicaments ; SCORE2-OP reste désactivé.
-- **Second écart restant, les documents :** pas de vrai PDF, ni de cachet et de signature imprimés sur l'ordonnance.
+- **Fait, les documents (lot 6) :** vrais PDF en A4 ou A5, en-tête, cachet et signature, certificats numérotés, modèles modifiables, carnet de confrères.
+- **Second écart restant, la mise en ligne :** pas de sauvegarde automatique ni d'accès sécurisé depuis l'extérieur.
 
 ## Les 7 lots
 
@@ -24,7 +25,7 @@ Le détail technique (champs, relations, règles) est dans [REFERENCE_MEDICAL_SO
 | **3** ✅ | Dossier et consultation structurés (**programmé**) | 20 | Consultation plus rapide et plus complète |
 | **4** ✅ | Analyses, alertes et scores (**programmé**, sauf SCORE2-OP ; deux bases restent à charger) | 21 | S'appuie sur les données du lot 3 |
 | **5** ✅ | Agenda, caisse et gestion du cabinet (**programmé**) | 31 | Organisation et revenus fiables |
-| **6** | Documents professionnels en PDF | 13 | Image du cabinet, traçabilité |
+| **6** ✅ | Documents professionnels en PDF (**programmé** ; le QR code attend la mise en ligne) | 13 | Image du cabinet, traçabilité |
 | **7** | Mise en ligne, sauvegardes, connexions externes | 7 | À faire quand tout le reste est stable |
 
 Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ signale une fonction déjà programmée.
@@ -78,13 +79,14 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 
 - Réservée à l'administrateur.
 - Rôles : médecin, remplaçant, infirmier, secrétaire, comptable.
+- Le médecin ajoute ensuite, dans son profil, son numéro d'ordre, son cachet et sa signature. Lui seul peut changer ces images.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
 | 1 ✅ | Rôles plus fins : médecin, remplaçant, infirmier, secrétaire, comptable |
-| 6 | Pour un médecin : numéro d'ordre, cachet et signature, repris sur les documents |
+| 6 ✅ | Pour un médecin : numéro d'ordre, cachet et signature, repris sur les documents |
 
 ### Page 4. Liste des comptes
 
@@ -159,6 +161,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 - Onglet des antécédents en modification.
 - Alerte avant d'enregistrer un patient qui existe déjà.
 - Enregistrer, puis consulter ou mettre en attente.
+- Consentements : texte à imprimer, décision datée, document signé, retrait possible.
 
 **Évolution proposée**
 
@@ -168,7 +171,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 | 2 ✅ | Boutons « Enregistrer et consulter » et « Enregistrer et mettre en attente » |
 | 3 ✅ | Groupe sanguin, profession, tabac, contact d'urgence, médecin traitant |
 | 5 ✅ | Assurance : organisme, numéro, taux de prise en charge |
-| 6 | Consentement du patient, daté et conservé |
+| 6 ✅ | Consentement du patient, daté et conservé |
 
 ### Page 8. Fiche patient
 
@@ -237,13 +240,14 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 
 - Cinq onglets : consultations et actes, ordonnances, analyses, constantes, scores, avec des courbes.
 - Page à part pour comparer deux visites, les différences en couleur.
+- Résumé PDF du dossier, avec les parties choisies.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
 | 4 ✅ | Courbes des analyses et des constantes dans le temps |
-| 6 | Résumé PDF du dossier, à remettre à un confrère |
+| 6 ✅ | Résumé PDF du dossier, à remettre à un confrère |
 | 3 ✅ | Comparaison de deux visites côte à côte |
 
 
@@ -423,16 +427,17 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 
 **Aujourd'hui**
 
-- A5, recto et verso, pour papier à en-tête.
-- Date et nom du patient au choix.
+- Aperçu, puis PDF en A4 ou A5, avec en-tête ou pour papier déjà imprimé.
+- Cachet et signature du médecin, date et nom du patient au choix.
+- Code de vérification ; QR code dès que l'adresse Internet de l'application est réglée.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 6 | En-tête, cachet et signature imprimés, sans papier préimprimé |
-| 6 | Format A4 ou A5 au choix, et vrai PDF |
-| 6 | QR code pour vérifier l'authenticité (exige une application en ligne) |
+| 6 ✅ | En-tête, cachet et signature imprimés, sans papier préimprimé |
+| 6 ✅ | Format A4 ou A5 au choix, et vrai PDF |
+| 6 ✅ | QR code pour vérifier l'authenticité (exige une application en ligne) |
 
 
 ## 6. Analyses
@@ -497,14 +502,15 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 
 **Aujourd'hui**
 
-- A5, liste numérotée avec le nom français.
+- PDF en A4 ou A5, liste numérotée avec le nom français.
+- En-tête et renseignements cliniques, repris de la consultation et modifiables.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
 | 2 ✅ | Corriger « None » quand le nom anglais manque, et imprimer en français |
-| 6 | En-tête et renseignements cliniques pour le laboratoire |
+| 6 ✅ | En-tête et renseignements cliniques pour le laboratoire |
 
 
 ## 7. Lettres et certificats
@@ -517,23 +523,28 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 
 - Préremplie avec les antécédents, les allergies et le motif.
 - S'imprime avec sa date.
+- Destinataire choisi dans le carnet de confrères.
+- Traitement, analyses et ECG joints au choix.
+- Réponse du confrère : attendue, reçue, avec son courrier. Une page liste les réponses attendues.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
 | 2 ✅ | Ajouter la date sur l'impression |
-| 6 | Carnet de confrères : nom, spécialité, téléphone |
-| 6 | Choix des éléments à joindre : traitement, analyses, ECG |
-| 6 | Suivi de la réponse du confrère |
+| 6 ✅ | Carnet de confrères : nom, spécialité, téléphone |
+| 6 ✅ | Choix des éléments à joindre : traitement, analyses, ECG |
+| 6 ✅ | Suivi de la réponse du confrère |
 
 ### Page 26. Certificat médical
 
-`/orientations/certificate/create/<id>/ · <id>/ · update/ · delete/ · print/`
+`/orientations/certificate/create/<id>/ · <id>/ · update/ · cancel/ · print/`
 
 **Aujourd'hui**
 
-- Six types, dont l'arrêt de travail avec calcul des jours.
+- Six modèles d'origine, dont l'arrêt de travail avec calcul des jours ; le médecin peut en ajouter et les modifier.
+- Un numéro par an et par certificat. Une seconde impression porte la mention DUPLICATA.
+- Une fois imprimé, il ne se modifie plus : il s'annule avec un motif.
 - Le certificat de maladie chronique imprime la maladie et les traitements.
 
 **Évolution proposée**
@@ -542,22 +553,22 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 |:-:|---|
 | 2 ✅ | Corriger les fautes et le certificat de maladie chronique |
 | 1 ✅ | Création réservée au médecin |
-| 6 | Numéro unique et duplicata identifié |
-| 6 | Éditeur de modèles, sans toucher au code |
+| 6 ✅ | Numéro unique et duplicata identifié |
+| 6 ✅ | Éditeur de modèles, sans toucher au code |
 
-### Page 27. Listes des lettres et des certificats
+### Page 27. Documents du patient
 
-`/orientations/patient/<id>/letters/ · certificates/`
+`/documents/patient/<id>/`
 
 **Aujourd'hui**
 
-- Deux listes séparées pour chaque patient.
+- Lettres, certificats, ordonnances, demandes, fichiers et consentements dans une seule liste, avec filtre et recherche.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 6 | Un seul écran « Documents » : lettres, certificats, ordonnances, fichiers, avec filtre |
+| 6 ✅ | Un seul écran « Documents » : lettres, certificats, ordonnances, fichiers, avec filtre |
 
 
 ## 8. Risque cardiovasculaire
@@ -821,6 +832,7 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 | Protection des données de santé | Vérifier la loi de votre pays avant toute mise en ligne |
 | Factures et reçus | Faire vérifier par votre comptable les mentions obligatoires et les règles fiscales |
 | Signature électronique | Vérifier sa valeur légale pour une ordonnance |
+| Texte du consentement | Le faire valider selon la loi de votre pays |
 | SMS et WhatsApp | Un fournisseur payant et l'accord du patient |
 
 ## 15. Décisions du cabinet

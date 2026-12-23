@@ -39,6 +39,9 @@
                 <input type="checkbox" class="form-check-input" name="urgent" id="urgent" {% if form.urgent.value %}checked{% endif %}>
                 <label class="form-check-label fw-bold" for="urgent">Urgent</label>
             </div>
+            <label class="form-label fw-bold" for="clinical_info">Renseignements cliniques</label>
+            <textarea class="form-control" id="clinical_info" name="clinical_info" rows="3" maxlength="1000">{{ form.clinical_info.value|default_if_none:"" }}</textarea>
+            <p class="small text-muted">Repris de la consultation et imprimés pour le laboratoire : effacez ce qui ne doit pas sortir du cabinet.</p>
             <label class="form-label fw-bold" for="notes">Précisions</label>
             <textarea class="form-control mb-3" id="notes" name="notes" rows="2" maxlength="1000" placeholder="Côté, région, question posée… Imprimé sur la demande.">{{ form.notes.value|default_if_none:"" }}</textarea>
             <button type="submit" class="btn btn-primary"><i class="fas fa-check me-1"></i>Enregistrer la demande</button>

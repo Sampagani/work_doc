@@ -11,6 +11,7 @@ class AnalysesTestForm(forms.Form):
         error_messages={'required': "Cochez au moins une analyse ou un examen."})
     urgent = forms.BooleanField(required=False)
     notes = forms.CharField(required=False, max_length=1000, strip=True)
+    clinical_info = forms.CharField(required=False, max_length=1000, strip=True)
 
 
 def clean_documents(files):

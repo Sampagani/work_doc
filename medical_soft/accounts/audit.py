@@ -27,7 +27,7 @@ VIEW_PK_MODELS = {
 # L'enregistrement réel de l'examen, lui, est noté.
 QUIET_VIEWS = {'medical_records:consultation_draft'}
 # Champs à suivre pour remonter d'un enregistrement à son patient.
-PATHS_TO_PATIENT = ('patient', 'consultation', 'prescription', 'analyses_test', 'invoice')
+PATHS_TO_PATIENT = ('patient', 'consultation', 'prescription', 'analyses_test', 'invoice', 'document')
 
 
 def patient_of(record):
@@ -52,6 +52,8 @@ def _find_by_file(name):
     for model, field in (('medical_records.ConsultationFile', 'file'),
                          ('medical_records.ECG', 'ecg_pdf'),
                          ('analyses.LabDocument', 'file'),
+                         ('orientations.OrientationLetter', 'reply_file'),
+                         ('documents.Consent', 'signed_file'),
                          ('medical_records.Patient', 'profile_image')):
         record = apps.get_model(model)._default_manager.filter(**{field: name}).first()
         if record:
@@ -90,6 +92,14 @@ def find_patient(request, kwargs):
         return _find('riskcalculation.RiskAssessment', kwargs['assessment_id'])
     if 'payment_id' in kwargs:
         return _find('billing.Payment', kwargs['payment_id'])
+    if 'consent_id' in kwargs:
+        return _find('documents.Consent', kwargs['consent_id'])
+    if 'print_id' in kwargs:
+        return _find('documents.DocumentPrint', kwargs['print_id'])
+    if 'record_id' in kwargs:
+        from documents.engine import MODELS
+        model = MODELS.get(kwargs.get('kind'))
+        return _find(model, kwargs['record_id']) if model else None
     if 'pk' in kwargs:
         model = VIEW_PK_MODELS.get(match.view_name) or PK_MODELS.get(match.app_name)
         if match.app_name == 'orientations':

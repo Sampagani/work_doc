@@ -51,6 +51,21 @@
 - **Réglages :** `/appointments/setup/` (motifs, salles, assurances, administrateur), `/appointments/doctor/<numéro>/` (horaires et congés, le médecin ou l'administrateur).
 - **Fichiers :** `billing/services.py`, `billing/reports.py`, `billing/words.py`, `appointments/services.py`, `appointments/agenda.py`, `medical_records/spreadsheet.py`, `static/js/agenda.js`, `static/js/conversation.js`. Tests : `billing/test_lot5.py`.
 
+**Mise à jour du lot 6 :**
+
+- **Impression (`documents`) :** un seul moteur pour les ordonnances, demandes, lettres, certificats, consentements et résumés. `engine.py` décrit le contenu, `pdf.py` fabrique le PDF, `document_page.html` montre l'aperçu et sert de secours. Les anciens modèles d'impression HTML sont remplacés ; les adresses « print » restent les mêmes.
+- **Module à installer :** `reportlab`, dans `requirements.txt`. S'il manque, ou si un texte est en arabe, l'application propose l'impression depuis le navigateur.
+- **Papier déjà imprimé :** en-tête décoché, le nom, l'âge et la date gardent les positions A5 d'avant. En A4, elles sont agrandies en proportion.
+- **Date :** une ordonnance ou une demande imprimée porte la date de sa création, et non plus celle du jour de l'impression.
+- **Exemplaires (`IssuedDocument`, `DocumentPrint`) :** un aperçu n'est pas compté. Chaque PDF demandé reçoit un numéro d'exemplaire ; le rouvrir n'en crée pas un autre. La mention DUPLICATA concerne les certificats.
+- **Certificats :** numéro par an (`2026-0001`). Le texte est copié dans le certificat : changer un modèle ne change aucun certificat déjà écrit. Après l'impression, plus de modification ; l'annulation, avec motif, remplace la suppression.
+- **Anciens certificats :** numérotés par ordre de date. On ne sait pas s'ils ont déjà été imprimés : leur prochaine copie est donc un duplicata.
+- **Cachet et signature (`accounts.Doctor`) :** seul le médecin les ajoute, les change et ouvre les fichiers. Ils ne s'impriment que s'il imprime lui-même, ou s'il a coché l'autorisation pour l'équipe. C'est une image, pas une signature électronique.
+- **Vérification (`/documents/verify/`) :** réservée au cabinet tant que « adresse Internet de l'application » est vide. Ensuite, elle est publique et le QR code s'imprime. Elle montre le type, la date, le médecin et les initiales, jamais le diagnostic ni les médicaments.
+- **Lettres :** `Colleague` est le carnet de confrères. Les éléments joints sont copiés à chaque enregistrement de la lettre. Un ECG en image ajoute une page ; un ECG en PDF est à joindre à part.
+- **Consentements (`Consent`) :** une décision n'est jamais effacée, elle est seulement retirée. Le texte proposé se règle dans « Réglages du cabinet ».
+- **Tests :** `documents/test_lot6.py`.
+
 **Comment lire les constats :**
 
 | Marque | Sens |
@@ -1154,7 +1169,7 @@ Sur une ordonnance spéciale, retirer une ligne déjà enregistrée la supprime 
 | Lettre d'orientation | A5 portrait | Texte type « Cher(e) collègue » |
 | Certificats | A5 portrait | Un modèle par type (6), plus un modèle par défaut |
 
-Les impressions sont conçues pour du **papier à en-tête déjà imprimé** : positions fixes en millimètres et pas de coordonnées du cabinet sur la page. Imprimer à l'échelle 100 %.
+*Remplacé au lot 6, voir la mise à jour en tête du document.* Les impressions étaient conçues pour du **papier à en-tête déjà imprimé** : positions fixes en millimètres et pas de coordonnées du cabinet sur la page. Imprimer à l'échelle 100 %.
 
 Défauts constatés :
 
@@ -1272,13 +1287,13 @@ Toutes demandent un compte médecin, secrétaire ou `is_staff`, **sauf** `/`, `/
 | `/prescriptions/delete-item/<int:item_id>/` | `prescriptions:delete_prescription_item` | `delete_prescription_item` | — | —  |
 | `/prescriptions/special/edit/<int:consultation_id>/` | `prescriptions:special_prescription_form_delete_item` | `special_prescription_form_delete_item` | `prescriptions/prescription_type_form_dell_item.html` | —  |
 | `/prescriptions/<int:pk>/` | `prescriptions:prescription_detail` | `prescription_detail` | `prescriptions/prescription_detail.html` | —  |
-| `/prescriptions/<int:pk>/print/` | `prescriptions:print_prescription_html` | `print_prescription_html` | `prescriptions/prescription_print_a5.html` | —  |
+| `/prescriptions/<int:pk>/print/` | `prescriptions:print_prescription_html` | `print_prescription_html` | `documents/document_page.html` | —  |
 | `/prescriptions/api/medicines/search/` | `prescriptions:search_medicines` | `search_medicines` | — | —  |
 | `/prescriptions/list/<int:consultation_id>/` | `prescriptions:prescription_list` | `prescription_list` | `prescriptions/prescriptions_list.html` | —  |
 | `/prescriptions/<int:pk>/delete/` | `prescriptions:prescription_delete` | `prescription_delete` | `prescriptions/prescription_confirm_delete.html` | is_staff  |
 | `/analyses/create/<int:consultation_id>/` | `analyses:analyses_test_create` | `analyses_test_create` | `analyses/analyses_test_form.html` | —  |
 | `/analyses/<int:pk>/` | `analyses:analyses_test_detail` | `analyses_test_detail` | `analyses/analyses_test_detail.html` | —  |
-| `/analyses/<int:pk>/print/` | `analyses:print_analyses_test` | `print_analyses_test` | `analyses/analyses_test_print.html` | —  |
+| `/analyses/<int:pk>/print/` | `analyses:print_analyses_test` | `print_analyses_test` | `documents/document_page.html` | —  |
 | `/analyses/<int:pk>/update_results/` | `analyses:analyses_test_update_results` | `analyses_test_update_results` | `analyses/analyses_test_results_form.html` | —  |
 | `/analyses/<int:pk>/delete/` | `analyses:analyses_test_delete` | `analyses_test_delete` | — | —  |
 | `/analyses/consultation/<int:consultation_id>/` | `analyses:patient_analyses_list` | `patient_analyses_list` | `analyses/patient_analyses_list.html` | —  |
@@ -1302,7 +1317,7 @@ Toutes demandent un compte médecin, secrétaire ou `is_staff`, **sauf** `/`, `/
 | `/orientations/letter/<int:pk>/` | `orientations:orientation_letter_detail` | `orientation_letter_detail` | `orientations/orientation_letter_detail.html` | —  |
 | `/orientations/letter/<int:pk>/update/` | `orientations:orientation_letter_update` | `orientation_letter_update` | `orientations/orientation_letter_form.html` | —  |
 | `/orientations/letter/<int:pk>/delete/` | `orientations:orientation_letter_delete` | `orientation_letter_delete` | `orientations/orientation_letter_confirm_delete.html` | —  |
-| `/orientations/letter/<int:pk>/print/` | `orientations:orientation_letter_print` | `orientation_letter_print` | `orientations/orientation_letter_print.html` | —  |
+| `/orientations/letter/<int:pk>/print/` | `orientations:orientation_letter_print` | `orientation_letter_print` | `documents/document_page.html` | —  |
 | `/orientations/patient/<int:patient_id>/letters/` | `orientations:patient_orientation_letters` | `patient_orientation_letters` | `orientations/patient_orientation_letters.html` | —  |
 | `/orientations/certificate/create/<int:consultation_id>/` | `orientations:medical_certificate_create` | `medical_certificate_create` | `orientations/medical_certificate_form.html` | —  |
 | `/orientations/certificate/<int:pk>/` | `orientations:medical_certificate_detail` | `medical_certificate_detail` | `orientations/medical_certificate_detail.html` | —  |

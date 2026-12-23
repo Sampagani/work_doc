@@ -33,6 +33,16 @@ class ClinicSettings(models.Model):
         "imprimer l'en-tête du cabinet", default=False,
         help_text="Logo, nom, adresse et téléphone en haut des ordonnances, analyses, lettres et certificats. "
                   "À laisser décoché si votre papier porte déjà un en-tête.")
+    paper_format = models.CharField(
+        "format du papier", max_length=2, choices=[('A5', 'A5'), ('A4', 'A4')], default='A5')
+    public_url = models.URLField(
+        "adresse Internet de l'application", blank=True,
+        help_text="Par exemple https://cabinet.example.dz. Laissez vide tant que l'application n'est pas en ligne : "
+                  "elle sert au QR code qui permet à un pharmacien de vérifier un document.")
+    consent_text = models.TextField(
+        "texte du consentement aux données de santé", blank=True, max_length=5000,
+        help_text="Proposé pour chaque nouveau patient. À faire valider selon la loi de votre pays. "
+                  "Vide : texte fourni par l'application.")
     legal_ids = models.CharField(
         'identifiants à imprimer sur les factures', max_length=255, blank=True,
         help_text="Par exemple : n° d'ordre, NIF, NIS, article d'imposition. Voyez avec votre comptable.")

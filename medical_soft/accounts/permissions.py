@@ -52,7 +52,10 @@ VIEW_ROLES = {
     'dashboard:install_common_tests': PRESCRIBERS,
     'orientations:medical_certificate_create': PRESCRIBERS,
     'orientations:medical_certificate_update': PRESCRIBERS,
-    'orientations:medical_certificate_delete': PRESCRIBERS,
+    'orientations:medical_certificate_cancel': PRESCRIBERS,
+    'orientations:certificate_template_list': PRESCRIBERS,
+    'orientations:certificate_template_add': {DOCTOR},
+    'orientations:certificate_template_edit': {DOCTOR},
 }
 
 # Pages ouvertes à ceux qui voient les revenus (voir can_see_revenue).
@@ -118,5 +121,7 @@ def role_flags(request):
             user.is_authenticated and user.user_type in VIEW_ROLES['medical_records:patient_archive']),
         'can_vaccinate': (
             user.is_authenticated and user.user_type in VIEW_ROLES['medical_records:vaccination_add']),
+        'can_edit_certificate_models': (
+            user.is_authenticated and user.user_type in VIEW_ROLES['orientations:certificate_template_edit']),
         'is_nurse': user.is_authenticated and user.user_type == NURSE,
     }

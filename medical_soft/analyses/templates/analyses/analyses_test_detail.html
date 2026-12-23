@@ -10,6 +10,7 @@
             {% if analyses_test.read_at %}<small class="text-muted">par {{ analyses_test.read_by.get_full_name|default:analyses_test.read_by.username }} le {{ analyses_test.read_at|date:"d/m/Y à H:i" }}</small>{% elif analyses_test.received_at %}<small class="text-muted">reçu le {{ analyses_test.received_at|date:"d/m/Y à H:i" }}</small>{% endif %}</p>
         <p class="mb-1"><strong>Patient :</strong> {{ analyses_test.patient }}</p>
         <p class="mb-1"><strong>Demandé par :</strong> {{ analyses_test.doctor.get_full_name|default:analyses_test.doctor.username }}, le {{ analyses_test.created_at|date:"d/m/Y H:i" }}</p>
+        {% if analyses_test.clinical_info %}<p class="preserve-lines mb-1"><strong>Renseignements cliniques :</strong> {{ analyses_test.clinical_info }}</p>{% endif %}
         {% if analyses_test.notes %}<p class="preserve-lines mb-1"><strong>Précisions :</strong> {{ analyses_test.notes }}</p>{% endif %}
 
         <div class="table-responsive mt-3">
@@ -40,7 +41,7 @@
             <form method="post" action="{% url 'analyses:analyses_test_read' analyses_test.pk %}">{% csrf_token %}<input type="hidden" name="received_at" value="{{ analyses_test.received_at.isoformat }}"><button class="btn btn-success"><i class="fas fa-check-double me-1"></i>Marquer comme lu</button></form>
             {% endif %}
             <a href="{% url 'analyses:analyses_test_update_results' pk=analyses_test.pk %}" class="btn btn-warning"><i class="fas fa-edit me-1"></i>Saisir les résultats</a>
-            <a href="{% url 'analyses:print_analyses_test' pk=analyses_test.pk %}" class="btn btn-primary" target="_blank"><i class="fas fa-print me-1"></i>Imprimer</a>
+            <a href="{% url 'analyses:print_analyses_test' pk=analyses_test.pk %}" class="btn btn-primary"><i class="fas fa-print me-1"></i>Imprimer</a>
             <a href="{% url 'medical_records:consultation_page' consultation_id=analyses_test.consultation.id %}" class="btn btn-secondary"><i class="fas fa-arrow-left me-1"></i>Retour à la consultation</a>
         </div>
     </div></div>

@@ -14,7 +14,8 @@ class ClinicSettingsForm(forms.ModelForm):
 
     class Meta:
         model = ClinicSettings
-        fields = ['name', 'address', 'phone', 'logo', 'print_header', 'legal_ids', 'opening_time', 'closing_time',
+        fields = ['name', 'address', 'phone', 'logo', 'print_header', 'paper_format', 'public_url',
+                  'consent_text', 'legal_ids', 'opening_time', 'closing_time',
                   'closed_weekdays', 'first_weekday', 'appointment_minutes', 'auto_missed',
                   'show_obstetrics']
         widgets = {
