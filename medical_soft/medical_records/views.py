@@ -23,7 +23,7 @@ from .services import (
     EXAMINATION_FIELDS, delete_patient_permanently, patient_contents, set_diagnoses, unsaved_drafts)
 from .spreadsheet import excel_response
 from .validators import validate_medical_file
-from .vitals import abnormal_vitals
+from .vitals import abnormal_vitals, body_mass_index, vitals_rows
 from django.utils import timezone
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
@@ -237,6 +237,7 @@ def patient_detail(request, pk):
         'kidney': kidney_function(patient),
         'balance': patient_balance(patient),
         'tasks': patient.tasks.filter(done_at=None).select_related('assigned_to'),
+        'record_tab': 'summary',
     })
 
 
@@ -536,55 +537,10 @@ class ConsultationView(LoginRequiredMixin, View):
     def get(self, request, consultation_id, vitals_form=None, ecg_form=None):
         consultation = get_object_or_404(Consultation, id=consultation_id)
         patient = consultation.patient
-        today = timezone.now().date()
-
-        consultation_count = patient.patient_consultations.count()
-        previous_consultation = patient.patient_consultations.filter(
-            started_at__lt=consultation.started_at
-        ).order_by('-started_at').first()
-
-        is_first_consultation = previous_consultation is None
-
-        days_since_last_consultation = None
-        if previous_consultation:
-            consultation_date = consultation.started_at.date()
-            previous_date = previous_consultation.started_at.date()
-            days_since_last_consultation = (consultation_date - previous_date).days
-
-        bmi = None
-        bmi_category = None
-        bmi_color_class = None
-
-        try:
-            height_cm = float(patient.height)
-            weight_kg = float(consultation.weight)
-
-            if height_cm > 0 and weight_kg > 0:
-                height_m = height_cm / 100
-                bmi = round(weight_kg / (height_m ** 2), 2)
-
-                if bmi < 18.5:
-                    bmi_category = "Insuffisance pondérale"
-                    bmi_color_class = "bg-primary"
-                elif 18.5 <= bmi < 25:
-                    bmi_category = "Poids normal"
-                    bmi_color_class = "bg-success"
-                elif 25 <= bmi < 30:
-                    bmi_category = "Surpoids"
-                    bmi_color_class = "bg-warning"
-                else:
-                    bmi_category = "Obésité"
-                    bmi_color_class = "bg-danger"
-
-        except (TypeError, ValueError):
-            bmi = None
-            bmi_category = "N/A"
-            bmi_color_class = "bg-secondary"
-
-        except ZeroDivisionError:
-            bmi = None
-            bmi_category = "Taille invalide"
-            bmi_color_class = "bg-secondary"
+        earlier = patient.patient_consultations.filter(started_at__lt=consultation.started_at).order_by('-started_at')
+        previous = earlier.first()
+        flags = abnormal_vitals(consultation)
+        vitals_form = vitals_form or VitalsForm(instance=consultation)
 
         drafts = [] if consultation.is_locked else unsaved_drafts(consultation)
         draft = next((d for d in drafts if d.author_id == request.user.pk), None)
@@ -604,8 +560,10 @@ class ConsultationView(LoginRequiredMixin, View):
                 {'name': template.name, **{name: getattr(template, name) for name in EXAMINATION_FIELDS}}
                 for template in ConsultationTemplate.objects.all()],
             'consultation': consultation,
-            'vitals_form': vitals_form or VitalsForm(instance=consultation),
-            'abnormal_vitals': abnormal_vitals(consultation),
+            'vitals_form': vitals_form,
+            'vitals': vitals_rows(vitals_form, earlier, flags),
+            'abnormal_vitals': flags,
+            'bmi': body_mass_index(consultation),
             'examination_form': examination_form,
             'test_form': TestOrderForm(),
             'act_form': MedicalActForm(),
@@ -616,14 +574,11 @@ class ConsultationView(LoginRequiredMixin, View):
             'kidney': kidney_function(patient),
             'medical_history_form': MedicalHistoryForm(
                 instance=getattr(patient, 'medical_history', None), patient=patient),
-            'today': today,
-            'bmi': bmi,
-            'bmi_category': bmi_category,
-            'bmi_color_class': bmi_color_class,
-            'is_first_consultation': is_first_consultation,
-            'consultation_count': consultation_count,
+            'previous_visit': previous,
+            'visit_number': earlier.count() + 1,
+            'acts': consultation.consultationact_set.select_related('medical_act'),
             'active_tab': 'consultation_page',
-            'days_since_last_consultation': days_since_last_consultation,
+            'record_tab': 'consultation',
         }
         return render(request, self.template_name, context)
 

@@ -578,12 +578,12 @@ class OfficeTests(Lot5Base):
         self.login('accountant')
         self.assertEqual(self.client.post(reverse('messaging:task_toggle', args=[task.pk])).status_code, 404)
         self.login('secretary')
-        self.assertContains(self.client.get(reverse('home')), 'id="home-tasks"')
+        self.assertContains(self.client.get(reverse('home')), 'Marquer comme fait')
         self.assertEqual(self.client.post(reverse('messaging:task_delete', args=[task.pk])).status_code, 403)
         self.client.post(reverse('messaging:task_toggle', args=[task.pk]))
         task.refresh_from_db()
         self.assertEqual(task.done_by, secretary)
-        self.assertNotContains(self.client.get(reverse('home')), 'id="home-tasks"')
+        self.assertNotContains(self.client.get(reverse('home')), 'Marquer comme fait')
 
     def test_permanent_deletion_takes_payments_and_tasks(self):
         add_payment(self.invoice(), 100, 'cash', self.doctor)

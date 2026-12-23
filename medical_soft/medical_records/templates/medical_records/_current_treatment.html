@@ -1,22 +1,21 @@
-<div class="card mb-3" id="current-treatment">
-    <div class="card-header"><strong>Traitement en cours</strong></div>
-    <div class="card-body">
+<section class="panel" id="current-treatment">
+    <div class="panel-head"><h2>Traitement en cours</h2></div>
+    <div class="panel-body">
         {% if alert %}
         <div class="alert {% if ended %}alert-danger{% else %}alert-warning{% endif %} d-flex flex-wrap align-items-center gap-2 py-2">
             <span><i class="fas fa-clock me-1"></i>Traitement au long cours {% if ended %}terminé{% else %}à renouveler avant{% endif %} le {{ alert.treatment_until|date:"d/m/Y" }}.</span>
             {% if can_edit and open_consultation and open_consultation.pk != alert.consultation_id %}
             <form method="post" action="{% url 'prescriptions:prescription_renew' pk=alert.pk %}" onsubmit="this.querySelector('button').disabled = true">{% csrf_token %}
-                <button type="submit" class="btn btn-sm btn-success"><i class="fas fa-rotate me-1"></i>Renouveler</button></form>
+                <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-rotate me-1"></i>Renouveler</button></form>
             {% endif %}
         </div>
         {% endif %}
-        <ul class="list-unstyled mb-0">
+        <ul class="treatment">
             {% for entry in treatment %}
-            <li class="border-bottom py-1"><strong>{{ entry.line.medicine.Nom }}</strong> {{ entry.line.posology }}
-                <small class="text-muted">{% if entry.ends_on %}jusqu'au {{ entry.ends_on|date:"d/m/Y" }}{% endif %}
-                    <a href="{% url 'prescriptions:prescription_detail' pk=entry.prescription.pk %}">ordonnance du {{ entry.prescription.created_at|date:"d/m/Y" }}</a></small></li>
+            <li><strong>{{ entry.line.medicine.Nom }}</strong><span>{{ entry.line.posology }}</span>
+                <small>{% if entry.ends_on %}Jusqu'au {{ entry.ends_on|date:"d/m/Y" }}, {% endif %}<a href="{% url 'prescriptions:prescription_detail' pk=entry.prescription.pk %}">ordonnance du {{ entry.prescription.created_at|date:"d/m/Y" }}</a></small></li>
             {% empty %}<li class="text-muted">Aucun traitement en cours connu.</li>{% endfor %}
         </ul>
         <small class="text-muted">D'après les ordonnances faites dans l'application.</small>
     </div>
-</div>
+</section>

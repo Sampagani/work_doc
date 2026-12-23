@@ -10,7 +10,7 @@
 
 - **Langue :** l'interface est en français. Les libellés anglais cités dans ce document sont les anciens ; les valeurs enregistrées en base n'ont pas changé.
 - **Réglages du cabinet :** modèle `dashboard.ClinicSettings` (une seule ligne), page `/dashboard/settings/`, réservée à l'administrateur. Nom, adresse, téléphone, logo, en-tête imprimé, horaires, jours fermés, premier jour de la semaine, durée d'un rendez-vous (5 à 240 minutes). Ces valeurs remplacent les horaires et la durée écrits en dur (section 3.3).
-- **Accueil :** `dashboard/home.py` choisit les blocs selon le rôle.
+- **Accueil :** `dashboard/home.py` choisit les blocs selon le rôle. Trois niveaux : « Maintenant » (consultation en cours et salle d'attente), « À traiter » (`todo_list`, du plus grave au moins grave), puis les rendez-vous, la recette et les impayés.
 - **Recherche :** `medical_records/search.py`, commune à la liste, à l'agenda et au menu. Elle tient compte des accents ; l'alerte de doublon, elle, les ignore.
 - **Nouvelles adresses :** `/dashboard/settings/` et `/dashboard/medicaltests/update/<id>/`.
 - **Fichiers locaux :** Font Awesome 6.5.1 et Chart.js 4 sont dans `static/`. Aucune page ne charge de fichier depuis Internet.
@@ -892,9 +892,11 @@ Nouveaux réglages de `.env` : `DJANGO_LOGIN_MAX_FAILURES`, `DJANGO_LOGIN_LOCK_M
 
 ### 7.2 Consultation (`medical_records`)
 
-- En-tête : numéro de visite, ancienneté de la précédente, type, suivi à planifier, statut, IMC.
-- Six onglets : constantes, antécédents, examen, actes, ECG, fichiers.
-- Quatre graphiques : tension, température, pouls, poids.
+- En-tête du dossier (voir 9.4), puis type, numéro et date de la visite, lien vers la précédente.
+- Tout sur une page : constantes et examen ouverts ; antécédents, actes, ECG, fichiers et courbes repliés, avec leur nombre.
+- À droite : traitement en cours, courbe de tension, prochain rendez-vous.
+- Sous chaque constante : dernière valeur connue avant cette visite, alerte haute ou basse, IMC sous le poids (catégorie à partir de 18 ans).
+- Une courbe par constante déjà mesurée.
 - Dictée vocale en français dans les zones de texte.
 - Actes avec prix copié au moment de l'ajout.
 - Fin de consultation : statut « terminée » et facture créée automatiquement.
@@ -1087,6 +1089,10 @@ Codes de sens :
 
 Cartes, onglets, tableaux, badges, fenêtres de confirmation, listes déroulantes, boutons avec icône, photos rondes, pagination. Pas de mode sombre.
 
+Classes des nouveaux écrans (accueil, fiche patient, consultation) : `.view` autour de la page, `.panel` pour chaque partie, `.fold` pour une partie repliée, `.lines` pour une liste, `.pill` pour un état.
+
+**En-tête du dossier.** Une page qui donne `record_tab` dans son contexte affiche le nom du patient, « Créer », le bouton principal, le bandeau des allergies et sept onglets : Résumé, Consultation, Dossier complet, Ordonnances, Analyses, Documents, Factures. La liste est dans `dashboard/navigation.py` (`RECORD_TABS`, `record_head`). Si une consultation est ouverte, le bouton propose de la reprendre et jamais d'en commencer une autre, car cela terminerait et facturerait la première.
+
 ### 9.5 Adaptation au téléphone
 
 Essai fait en 390 × 844 pixels ✅ :
@@ -1126,15 +1132,16 @@ Essai fait en 390 × 844 pixels ✅ :
 
 | Zone | Interaction |
 |---|---|
-| Schedule Follow-up | Crée un rendez-vous au délai choisi, au premier créneau libre des heures d'ouverture |
-| End Consultation | Termine, crée la facture, revient à la liste des patients |
-| Vitals | Quatre champs ; tension au format `120/80` |
-| Graphiques | Uniquement les visites où les quatre constantes sont remplies |
-| Medical History | Enregistrement sans rechargement |
-| Examination | Motif, examen, notes, diagnostic, avec micro |
-| Medical Acts | Visible seulement si la consultation est en cours |
-| ECG | PDF et notes |
-| Files | Plusieurs fichiers, une description pour chacun |
+| Terminer la consultation | Demande une confirmation, verrouille, crée la facture |
+| Constantes | Enregistrées avec leur bouton, et aussi avant tout autre enregistrement de la page. Une valeur refusée arrête l'envoi et garde la saisie |
+| Examen | Motif, examen, notes, diagnostic, avec micro et phrases. Brouillon automatique, texte dicté compris |
+| Antécédents, maladies suivies et vaccins | Antécédents enregistrés sans rechargement |
+| Actes | Ajout seulement si la consultation est en cours |
+| ECG | Fichier, mesures et notes |
+| Fichiers | Plusieurs fichiers, une description pour chacun |
+| Prochain rendez-vous | Premier créneau libre après le délai choisi |
+
+Une partie dépliée le reste jusqu'à la fermeture de l'onglet du navigateur. Après un enregistrement, la page revient à la partie concernée. Quitter la page avec une saisie non enregistrée affiche un avertissement. Script : `static/js/consultation.js`.
 
 Actions envoyées au serveur : `save_vitals`, `save_examination`, `order_test`, `add_act`, `save_ecg`, `upload_files`, `end_consultation`, `schedule_appointment`.
 

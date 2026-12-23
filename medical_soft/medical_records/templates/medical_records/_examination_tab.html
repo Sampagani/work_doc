@@ -1,9 +1,7 @@
 {% load static %}
-<div class="card shadow-sm">
-    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
-        <h5 class="card-title mb-0">Examen</h5><small id="draft-status" aria-live="polite"></small>
-    </div>
-    <div class="card-body">
+<section class="panel" id="examination">
+    <div class="panel-head"><h2>Examen</h2><span id="draft-status" aria-live="polite"></span></div>
+    <div class="panel-body">
         {% if can_examine %}
         {% if copied_from %}
         <div class="alert alert-info">Copié de la visite du {{ copied_from.started_at|date:"d/m/Y" }}, <strong>pas encore enregistré</strong>. Relisez et corrigez avant d'enregistrer.</div>
@@ -47,25 +45,25 @@ Diagnostic : {{ other.data.diagnosis|default:"-" }} {{ other.data.codes|join:", 
             <div class="mb-3">
                 <label for="chiefComplaint" class="form-label fw-bold">Motif de consultation</label>
                 <textarea id="chiefComplaint" name="chief_complaint" class="form-control" rows="2">{{ examination_form.chief_complaint.value|default_if_none:"" }}</textarea>
-                <button type="button" class="btn btn-danger btn-sm mt-2 record-button" data-target="chiefComplaint" aria-label="Dicter"><i class="fas fa-microphone"></i></button>
+                <button type="button" class="btn btn-outline-secondary btn-sm mt-2 record-button" data-target="chiefComplaint" aria-label="Dicter"><i class="fas fa-microphone"></i></button>
                 <button type="button" class="btn btn-outline-primary btn-sm mt-2 phrases-button" data-target="chiefComplaint" data-phrases="{% static 'data/chief_complaints.json' %}"><i class="fas fa-list me-1"></i>Phrases</button>
             </div>
             <div class="mb-3">
                 <label for="physicalExamination" class="form-label fw-bold">Examen physique</label>
                 <textarea id="physicalExamination" name="physical_examination" class="form-control" rows="5">{{ examination_form.physical_examination.value|default_if_none:"" }}</textarea>
-                <button type="button" class="btn btn-danger btn-sm mt-2 record-button" data-target="physicalExamination" aria-label="Dicter"><i class="fas fa-microphone"></i></button>
+                <button type="button" class="btn btn-outline-secondary btn-sm mt-2 record-button" data-target="physicalExamination" aria-label="Dicter"><i class="fas fa-microphone"></i></button>
                 <button type="button" class="btn btn-outline-primary btn-sm mt-2 phrases-button" data-target="physicalExamination" data-phrases="{% static 'data/physical_examinations.json' %}"><i class="fas fa-list me-1"></i>Phrases</button>
             </div>
             <div class="mb-3">
                 <label for="clinicalNotes" class="form-label fw-bold">Notes cliniques</label>
                 <textarea id="clinicalNotes" name="clinical_notes" class="form-control" rows="4">{{ examination_form.clinical_notes.value|default_if_none:"" }}</textarea>
-                <button type="button" class="btn btn-danger btn-sm mt-2 record-button" data-target="clinicalNotes" aria-label="Dicter"><i class="fas fa-microphone"></i></button>
+                <button type="button" class="btn btn-outline-secondary btn-sm mt-2 record-button" data-target="clinicalNotes" aria-label="Dicter"><i class="fas fa-microphone"></i></button>
                 <button type="button" class="btn btn-outline-primary btn-sm mt-2 phrases-button" data-target="clinicalNotes" data-phrases="{% static 'data/clinical_notes.json' %}"><i class="fas fa-list me-1"></i>Phrases</button>
             </div>
             <div class="mb-3">
                 <label for="diagnosis" class="form-label fw-bold">Diagnostic</label>
                 <textarea id="diagnosis" name="diagnosis" class="form-control" rows="2">{{ examination_form.diagnosis.value|default_if_none:"" }}</textarea>
-                <button type="button" class="btn btn-danger btn-sm mt-2 record-button" data-target="diagnosis" aria-label="Dicter"><i class="fas fa-microphone"></i></button>
+                <button type="button" class="btn btn-outline-secondary btn-sm mt-2 record-button" data-target="diagnosis" aria-label="Dicter"><i class="fas fa-microphone"></i></button>
                 <button type="button" class="btn btn-outline-primary btn-sm mt-2 phrases-button" data-target="diagnosis" data-phrases="{% static 'data/diagnoses.json' %}"><i class="fas fa-list me-1"></i>Phrases</button>
             </div>
             <div class="mb-3">
@@ -105,4 +103,4 @@ Diagnostic : {{ other.data.diagnosis|default:"-" }} {{ other.data.codes|join:", 
         {% endif %}
         {% endif %}
     </div>
-</div>
+</section>

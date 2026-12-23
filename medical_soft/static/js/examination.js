@@ -39,7 +39,10 @@
         event.preventDefault();
         await saveDraft();
         if (dirty) alert('Enregistrez d\'abord l\'examen : le brouillon n\'a pas pu être gardé.');
-        else other.submit();
+        else {
+            other.dispatchEvent(new CustomEvent('form-leaving', {bubbles: true}));
+            other.submit();
+        }
     });
 
     function append(textarea, text) {
@@ -102,7 +105,7 @@
                     type: 'button', className: 'btn btn-sm btn-outline-secondary text-start', textContent: text});
                 button.addEventListener('click', () => {
                     append(target, text);
-                    button.className = 'btn btn-sm btn-success text-start';
+                    button.className = 'btn btn-sm btn-primary text-start';
                 });
                 return button;
             }));

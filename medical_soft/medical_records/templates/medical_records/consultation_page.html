@@ -1,277 +1,51 @@
-<!-- medical_records/templates/medical_records/consultation_page.html -->
 {% extends 'base.html' %}
-{% load static %}
 {% load django_bootstrap5 patient_safety static %}
 
+{% block title %}Consultation - {{ consultation.patient }}{% endblock %}
+
 {% block content %}
+<div class="view" id="consultation" data-visit="{{ consultation.pk }}"{% if copied_from %} data-open="examination"{% endif %}>
+    <header class="visit-head">
+        <h2>Consultation {{ consultation.get_type_display|lower }} n° {{ visit_number }}</h2>
+        <p>Dr. {{ consultation.doctor.last_name|default:consultation.doctor.username }}, le {{ consultation.started_at|date:"d/m/Y à H:i" }}. {% if previous_visit %}Visite précédente le <a href="{% url 'medical_records:consultation_page' consultation_id=previous_visit.pk %}">{{ previous_visit.started_at|date:"d/m/Y" }}</a>.{% else %}Première visite.{% endif %}</p>
+    </header>
+    {% if locked %}
+    <div class="alert alert-secondary mb-0"><i class="fas fa-lock me-1" aria-hidden="true"></i><strong>Consultation terminée et verrouillée</strong>{% if consultation.ended_at %} le {{ consultation.ended_at|date:"d/m/Y à H:i" }}{% endif %}. Pour corriger, ajoutez une correction signée sous l'examen.</div>
+    {% endif %}
 
-<div class="container-fluid">
-<!-- Consultation Header -->
-    <div class="row mb-4 g-3">
-        <div class="col-12">
-            <h2 class="mb-3">Consultation</h2>
-            {% if locked %}
-            <div class="alert alert-secondary mb-0"><i class="fas fa-lock me-1"></i><strong>Consultation terminée et verrouillée</strong>{% if consultation.ended_at %} le {{ consultation.ended_at|date:"d/m/Y à H:i" }}{% endif %}. Pour corriger, ajoutez une correction signée dans l'onglet « Examen ».</div>
-            {% endif %}
-        </div>
+    <div class="record-columns">
+        <div class="record-main">
+            <section class="panel" id="vitals">
+                <div class="panel-head"><h2>Constantes</h2></div>
+                <form method="post" action="{% url 'medical_records:consultation_page' consultation.id %}" class="panel-body" id="vitals-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="save_vitals">
+                    <fieldset {% if locked %}disabled{% endif %}>
+                        <div class="vitals">
+                            {% for row in vitals %}
+                            <div class="vital{% if row.flag or row.field.errors %} vital-alert{% endif %}">
+                                <label for="{{ row.field.id_for_label }}">{{ row.label }}</label>
+                                <div class="vital-box">{{ row.input }}<span>{{ row.unit }}</span></div>
+                                <small id="{{ row.field.id_for_label }}_hint">{% if row.field.errors %}<strong>{{ row.field.errors|join:" " }}</strong>
+                                    {% elif row.flag == 'high' %}<strong><i class="fas fa-arrow-up" aria-hidden="true"></i> Valeur élevée.</strong>
+                                    {% elif row.flag == 'low' %}<strong><i class="fas fa-arrow-down" aria-hidden="true"></i> Valeur basse.</strong>{% endif %}
+                                    {% if row.name == 'weight' and bmi %}IMC {{ bmi.value }}{% if bmi.category %}, {{ bmi.category }}{% endif %}.{% endif %}
+                                    {% if row.last_at %}Le {{ row.last_at|date:"d/m/Y" }} : {{ row.last }}{% endif %}</small>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <p class="form-problem" id="vitals-problem" role="alert" hidden>Constantes non enregistrées. Corrigez-les ici, puis recommencez.</p>
+                        {% if not locked %}<button type="submit" class="btn btn-primary mt-3">Enregistrer les constantes</button>{% endif %}
+                    </fieldset>
+                </form>
+            </section>
 
-        <!-- Consultation Info Card -->
-        <div class="col-12 col-md-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden">
-                {% if is_first_consultation %}
-                <div class="card-body position-relative tile-mint">
-                    <div class="d-flex align-items-start justify-content-between mb-2">
-                        <div class="bg-white bg-opacity-75 rounded-3 px-3 py-2">
-                            <i class="fas fa-star text-warning me-1"></i>
-                            <span class="fw-bold text-dark">Première visite</span>
-                        </div>
-                    </div>
-                {% else %}
-                <div class="card-body position-relative tile-sky">
-                    <div class="d-flex flex-wrap gap-2 mb-2">
-                        <span class="badge bg-white bg-opacity-75 text-dark px-3 py-2 rounded-pill">
-                            <i class="fas fa-hashtag me-1"></i>
-                            Consultation n° {{ consultation_count }}
-                        </span>
-                        <span class="badge bg-warning text-dark px-3 py-2 rounded-pill">
-                            <i class="fas fa-calendar-day me-1"></i>
-                            il y a {{ days_since_last_consultation }} jour(s)
-                        </span>
-                    </div>
-                {% endif %}
-                    <div class="mt-3">
-                        <span class="badge bg-success bg-opacity-75 text-white px-3 py-2 rounded-pill mb-2">
-                            <i class="fas fa-clipboard-check me-1"></i>
-                            {{ consultation.get_type_display }}
-                        </span>
-                    </div>
-                    <div class="mt-3 pt-3 border-top border-white border-opacity-25">
-                        <p class="mb-0 text-white">
-                            <i class="fas fa-clock me-2"></i>
-                            <strong>{{ consultation.started_at|date:"j F Y" }}</strong>
-                        </p>
-                        <p class="mb-0 text-white small">
-                            <i class="fas fa-stopwatch me-2"></i>
-                            {{ consultation.started_at|date:"H:i" }}
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div>
+            {% include 'medical_records/_examination_tab.html' %}
 
-        <!-- Schedule Follow-up Card -->
-        <div class="col-12 col-md-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm rounded-4">
-                <div class="card-body tile-sand">
-                    <div class="text-center mb-3">
-                        <div class="bg-white rounded-circle d-inline-flex align-items-center justify-content-center mb-2 icon-disc">
-                            <i class="fas fa-calendar-plus fa-lg text-info"></i>
-                        </div>
-                        <h5 class="mb-0 fw-bold text-dark">Prochain rendez-vous</h5>
-                    </div>
-                    <form method="post" action="{% url 'medical_records:consultation_page' consultation.id %}">
-                        {% csrf_token %}
-                        <input type="hidden" name="action" value="schedule_appointment">
-                        <div class="mb-3">
-                            {{ schedule_form.schedule_after }}
-                        </div>
-                        <button type="submit" class="btn btn-info w-100 rounded-pill shadow-sm">
-                            <i class="fas fa-check-circle me-2"></i>Planifier
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </div>
-
-        <!-- Status Card -->
-        <div class="col-12 col-md-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm rounded-4">
-                <div class="card-body text-center tile-peach">
-                    <div class="mb-3">
-                        <div class="bg-white rounded-circle d-inline-flex align-items-center justify-content-center mb-2 icon-disc">
-                            {% if consultation.status == 'in_progress' %}
-                            <i class="fas fa-spinner fa-pulse fa-lg text-primary"></i>
-                            {% else %}
-                            <i class="fas fa-check-circle fa-lg text-success"></i>
-                            {% endif %}
-                        </div>
-                        <h5 class="mb-0 fw-bold text-dark">Statut</h5>
-                    </div>
-                    <div class="mb-3">
-                        <span class="badge {% if consultation.status == 'in_progress' %}bg-primary{% else %}bg-success{% endif %} px-4 py-2 rounded-pill">
-                            {{ consultation.get_status_display }}
-                        </span>
-                    </div>
-                    {% if consultation.status == 'in_progress' and not is_nurse %}
-                        <form method="post" action="{% url 'medical_records:consultation_page' consultation.id %}">
-                            {% csrf_token %}
-                            <input type="hidden" name="action" value="end_consultation">
-                            <button class="btn btn-success w-100 rounded-pill shadow-sm">
-                                <i class="fas fa-check-circle me-2"></i>Terminer la consultation
-                            </button>
-                        </form>
-                    {% else %}
-                        <a href="{% url 'medical_records:patient_list' %}" class="btn btn-secondary w-100 rounded-pill shadow-sm">
-                            <i class="fas fa-arrow-left me-2"></i>Retour à la liste
-                        </a>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-
-        <!-- BMI Card -->
-        <div class="col-12 col-md-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden">
-                <div class="card-body text-center {{ bmi_color_class }} position-relative tile-shade">
-                    <div class="mb-3">
-                        <div class="bg-white bg-opacity-75 rounded-circle d-inline-flex align-items-center justify-content-center mb-2 icon-disc">
-                            <i class="fas fa-weight fa-lg {% if bmi %}text-dark{% else %}text-muted{% endif %}"></i>
-                        </div>
-                        <h5 class="mb-0 fw-bold text-white">IMC</h5>
-                    </div>
-                    {% if bmi %}
-                        <h2 class="display-6 fw-bold text-white mb-2">{{ bmi }}</h2>
-                        <span class="badge bg-white text-dark px-3 py-2 rounded-pill">
-                            {{ bmi_category }}
-                        </span>
-                    {% else %}
-                        <p class="text-white mb-0">
-                            <i class="fas fa-info-circle me-2"></i>
-                            {{ bmi_category }}
-                        </p>
-                        <small class="text-white-50 d-block mt-2">Saisissez le poids pour le calculer</small>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-    </div>            
-
-    <!-- Tabs Navigation -->
-    <ul class="nav nav-pills nav-fill mb-4 record-tabs" id="consultationTabs" role="tablist">
-        <li class="nav-item">
-            <a class="nav-link active" id="vitals-tab" data-bs-toggle="tab" href="#vitals" role="tab">
-                <i class="fas fa-heartbeat"></i>
-                <span class="d-none d-md-inline-block ms-1">Constantes</span>
-            </a>
-        </li>
-         <li class="nav-item">
-            <a class="nav-link" id="medical-history-tab" data-bs-toggle="tab" href="#medical-history" role="tab">
-                <i class="fas fa-notes-medical"></i>
-                <span class="d-none d-md-inline-block ms-1">Antécédents</span>
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" id="examination-tab" data-bs-toggle="tab" href="#examination" role="tab">
-                <i class="fas fa-stethoscope"></i>
-                <span class="d-none d-md-inline-block ms-1">Examen</span>
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" id="acts-tab" data-bs-toggle="tab" href="#acts" role="tab">
-                <i class="fas fa-clipboard-list"></i>
-                <span class="d-none d-md-inline-block ms-1">Actes</span>
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" id="ecg-tab" data-bs-toggle="tab" href="#ecg" role="tab">
-                <i class="fas fa-heartbeat"></i>
-                <span class="d-none d-md-inline-block ms-1">ECG</span>
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" id="files-tab" data-bs-toggle="tab" href="#files" role="tab">
-                <i class="fas fa-file"></i>
-                <span class="d-none d-md-inline-block ms-1">Fichiers</span>
-            </a>
-        </li>
-    </ul>
-
-    <!-- Tabs Content -->
-    <div class="tab-content" id="consultationTabsContent">
-        <!-- Vitals Tab -->
-        <div class="tab-pane fade show active" id="vitals" role="tabpanel">
-            <div class="card shadow-sm mb-4">
-                {% if not consultation.blood_pressure and not consultation.temperature and not consultation.heart_rate and not consultation.weight %}
-                    <div class="card-header bg-warning text-white shadow-soft">
-                        <h5 class="card-title mb-0">Constantes ⚠️</h5>
-                    </div>
-                {% else %}
-                    <div class="card-header bg-primary text-white shadow-soft">
-                        <h5 class="card-title mb-0">Constantes</h5>
-                    </div>
-                {% endif %}
-                <div class="card-body">
-                    <form method="post" action="{% url 'medical_records:consultation_page' consultation.id %}">
-                        {% csrf_token %}
-                        <input type="hidden" name="action" value="save_vitals">
-                        <fieldset {% if locked %}disabled{% endif %}>
-                        <div class="row g-3">
-                            <div class="col-6 col-md-3">
-                                <label class="form-label mb-1" for="{{ vitals_form.blood_pressure.id_for_label }}">Tension</label>
-                                {{ vitals_form.blood_pressure }}
-                                {% include 'medical_records/_vital_state.html' with field=vitals_form.blood_pressure flag=abnormal_vitals.blood_pressure %}
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <label class="form-label mb-1" for="{{ vitals_form.temperature.id_for_label }}">Température</label>
-                                {{ vitals_form.temperature }}
-                                {% include 'medical_records/_vital_state.html' with field=vitals_form.temperature flag=abnormal_vitals.temperature %}
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <label class="form-label mb-1" for="{{ vitals_form.heart_rate.id_for_label }}">Fréquence cardiaque</label>
-                                {{ vitals_form.heart_rate }}
-                                {% include 'medical_records/_vital_state.html' with field=vitals_form.heart_rate flag=abnormal_vitals.heart_rate %}
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <label class="form-label mb-1" for="{{ vitals_form.weight.id_for_label }}">Poids</label>
-                                {{ vitals_form.weight }}
-                                {% include 'medical_records/_vital_state.html' with field=vitals_form.weight flag=abnormal_vitals.weight %}
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <label class="form-label mb-1" for="{{ vitals_form.spo2.id_for_label }}">SpO2</label>
-                                {{ vitals_form.spo2 }}
-                                {% include 'medical_records/_vital_state.html' with field=vitals_form.spo2 flag=abnormal_vitals.spo2 %}
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <label class="form-label mb-1" for="{{ vitals_form.respiratory_rate.id_for_label }}">Fréquence respiratoire</label>
-                                {{ vitals_form.respiratory_rate }}
-                                {% include 'medical_records/_vital_state.html' with field=vitals_form.respiratory_rate flag=abnormal_vitals.respiratory_rate %}
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <label class="form-label mb-1" for="{{ vitals_form.glycemia.id_for_label }}">Glycémie (g/L)</label>
-                                {{ vitals_form.glycemia }}
-                                {% include 'medical_records/_vital_state.html' with field=vitals_form.glycemia flag=abnormal_vitals.glycemia %}
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <label class="form-label mb-1" for="{{ vitals_form.waist.id_for_label }}">Tour de taille</label>
-                                {{ vitals_form.waist }}
-                                {% include 'medical_records/_vital_state.html' with field=vitals_form.waist flag=abnormal_vitals.waist %}
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <label class="form-label mb-1" for="{{ vitals_form.pain.id_for_label }}">Douleur (0 à 10)</label>
-                                {{ vitals_form.pain }}
-                                {% include 'medical_records/_vital_state.html' with field=vitals_form.pain flag=abnormal_vitals.pain %}
-                            </div>
-                        </div>
-                        <div class="row mt-4">
-                            <div class="col-12 text-center">
-                                {% if not locked %}<button type="submit" class="btn btn-primary w-100 w-md-auto">Enregistrer les constantes</button>{% endif %}
-                            </div>
-                        </div>
-                        </fieldset>
-                    </form>
-                </div>                                            
-            </div>
-            <!-- Courbes : créées par le script pour les constantes déjà mesurées -->
-            <div class="row g-4" id="vitals-charts" data-charts="vitals-data"></div>
-        </div>
-         <!-- Medical History Tab -->
-         <div class="tab-pane fade" id="medical-history" role="tabpanel">
-            <div class="card shadow-sm">
-                <div class="card-header bg-success text-white shadow-soft">
-                    <h5 class="card-title mb-0">Antécédents</h5>
-                </div>
-                <div class="card-body">
-                    <form id="medical-history-form" method="post">
+            <details class="panel fold" id="medical-history">
+                <summary>Antécédents, maladies suivies et vaccins</summary>
+                <div class="panel-body">
+                    <form id="medical-history-form" method="post" action="{% url 'medical_records:save_medical_history' pk=consultation.patient.pk %}">
                         {% csrf_token %}
                         <input type="hidden" name="medical_history_form_submitted" value="1">
                         <div class="row">
@@ -279,92 +53,53 @@
                             <div class="{% if field.field.widget.input_type %}col-md-4{% else %}col-12{% endif %}">
                                 {% bootstrap_field field %}
                                 {% if not field.field.widget.input_type %}
-                                <button type="button" class="btn btn-danger btn-sm mb-3 record-button" data-target="{{ field.id_for_label }}" aria-label="Dicter"><i class="fas fa-microphone"></i></button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm mb-3 record-button" data-target="{{ field.id_for_label }}" aria-label="Dicter"><i class="fas fa-microphone"></i></button>
                                 {% endif %}
                             </div>
                         {% endfor %}
                         </div>
                         <button type="submit" class="btn btn-primary">Enregistrer les antécédents</button>
+                        <div id="history-message" class="mt-2" role="status"></div>
                     </form>
-                    <div id="message"></div>
+                    <div class="mt-3">{% problem_editor consultation.patient %}{% vaccination_editor consultation.patient %}</div>
                 </div>
-            </div>
-            <div class="mt-3">{% problem_editor consultation.patient %}{% vaccination_editor consultation.patient %}</div>
-        </div>
+            </details>
 
-        <!-- Examination Tab -->
-        <div class="tab-pane fade" id="examination" role="tabpanel">{% include 'medical_records/_examination_tab.html' %}</div>
-
-        <!-- Medical Acts Tab -->
-         <!-- In the "Medical Acts" Tab -->
-        <div class="tab-pane fade" id="acts" role="tabpanel">
-            <div class="card shadow-sm">
-                <div class="card-header bg-success text-white shadow-soft">
-                    <h5 class="card-title mb-0">Ajouter un acte médical</h5>
-                </div>
-                <div class="card-body">
-                    {% if consultation.status == 'in_progress' %}
-                        <form method="post" action="{% url 'medical_records:consultation_page' consultation.id %}">
-                            {% csrf_token %}
-                            <input type="hidden" name="action" value="add_act">
-                            <div class="form-group">
-                                <label class="form-label">Choisir un acte</label>
-                                {{ act_form.medical_act }}
-                            </div>
-                            <div class="form-group mt-3">
-                                <label class="form-label">Notes</label>
-                                {{ act_form.notes }}
-                            </div>
-                            <button type="submit" class="btn btn-primary mt-3">Ajouter l'acte</button>
-                        </form>
-                    {% else %}
-                        <p class="text-muted">On ne peut pas ajouter d'acte à une consultation terminée.</p>
+            <details class="panel fold" id="acts">
+                <summary>Actes <span>{% if acts %}{{ acts|length }} réalisé{{ acts|length|pluralize }}{% else %}Aucun{% endif %}</span></summary>
+                <div class="panel-body">
+                    {% if acts %}
+                    <ul class="lines mb-3">{% for act in acts %}<li><span>{{ act.medical_act.name }}{% if act.notes %}<small>{{ act.notes }}</small>{% endif %}</span><span>{{ act.price }} DA</span></li>{% endfor %}</ul>
                     {% endif %}
-
-                    <h6 class="mt-4">Actes réalisés</h6>
-                    <table class="table table-hover">
-                        <thead>
-                            <tr>
-                                <th>Acte</th>
-                                <th>Réalisé le</th>
-                                <th>Notes</th>
-                                <th>Prix</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for act in consultation.consultationact_set.all %}
-                            <tr>
-                                <td>{{ act.medical_act.name }}</td>
-                                <td>{{ act.performed_at }}</td>
-                                <td>{{ act.notes }}</td>
-                                <td>{{ act.price }}</td>
-                            </tr>
-                            {% empty %}
-                                <tr>
-                                    <td colspan="4" class="text-muted">Aucun acte réalisé.</td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+                    {% if consultation.status == 'in_progress' %}
+                    <form method="post" action="{% url 'medical_records:consultation_page' consultation.id %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="add_act">
+                        <label class="form-label" for="{{ act_form.medical_act.id_for_label }}">Choisir un acte</label>
+                        {{ act_form.medical_act }}
+                        <label class="form-label mt-3" for="{{ act_form.notes.id_for_label }}">Notes</label>
+                        {{ act_form.notes }}
+                        <button type="submit" class="btn btn-primary mt-3">Ajouter l'acte</button>
+                    </form>
+                    {% else %}<p class="text-muted mb-0">On ne peut pas ajouter d'acte à une consultation terminée.</p>{% endif %}
                 </div>
-            </div>
-        </div>
+            </details>
 
-        <!-- ECG Tab -->
-        <div class="tab-pane fade" id="ecg" role="tabpanel">
-            <div class="card shadow-sm">
-                <div class="card-header bg-success text-white shadow-soft">
-                    <h5 class="card-title mb-0">ECG</h5>
-                </div>
-                <div class="card-body">
+            {% with ecg=consultation.ecgs.first %}
+            <details class="panel fold" id="ecg"{% if ecg_form.errors %} open{% endif %}>
+                <summary>ECG <span>{% if ecg %}Enregistré{% else %}Aucun{% endif %}</span></summary>
+                <div class="panel-body">
+                    {% if ecg %}
+                    {% if ecg.ecg_pdf %}<p><a href="{{ ecg.ecg_pdf.url }}" target="_blank">Voir le tracé</a></p>{% endif %}
+                    {% include 'medical_records/_ecg.html' %}
+                    <p><strong>Notes :</strong> {{ ecg.notes|default:"-" }}</p>
+                    {% endif %}
                     {% if not locked %}
                     <form id="ecg-upload-form" method="post" action="{% url 'medical_records:consultation_page' consultation.id %}" enctype="multipart/form-data">
                         {% csrf_token %}
                         <input type="hidden" name="action" value="save_ecg">
-                        <div class="form-group">
-                            <label for="ecg-upload" class="form-label">Fichier ECG</label>
-                            <input type="file" class="form-control" id="ecg-upload" name="ecg_pdf" accept=".pdf, .jpg, .jpeg, .png"/>
-                        </div>
+                        <label for="ecg-upload" class="form-label">Fichier ECG</label>
+                        <input type="file" class="form-control" id="ecg-upload" name="ecg_pdf" accept=".pdf, .jpg, .jpeg, .png"/>
                         <div class="row g-2 mt-2">
                             {% for field in ecg_form.visible_fields %}{% if field.name != 'notes' %}
                             <div class="col-6 col-lg-3"><label class="form-label small mb-1" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
@@ -372,229 +107,68 @@
                             {% endif %}{% endfor %}
                         </div>
                         <p class="small text-muted mt-1 mb-0">Le QTc est calculé seul, avec la formule de Fridericia, d'après le QT et la fréquence.</p>
-                        <div class="form-group mt-3">
-                            <label class="form-label">Notes</label>
-                            <textarea class="form-control" name="notes" rows="3">{{ ecg_form.notes.value|default_if_none:"" }}</textarea>
-                        </div>
+                        <label class="form-label mt-3" for="ecg-notes">Notes</label>
+                        <textarea class="form-control" id="ecg-notes" name="notes" rows="3">{{ ecg_form.notes.value|default_if_none:"" }}</textarea>
                         <button type="submit" class="btn btn-primary mt-3">Enregistrer l'ECG</button>
                     </form>
-                    {% elif not consultation.ecgs.first %}<p class="text-muted">Aucun ECG. La consultation est terminée : ajoutez un nouveau document dans « Fichiers ».</p>{% endif %}
-                    {% if consultation.ecgs.first %}
-                        <h6 class="mt-4">ECG enregistré</h6>
-                        {% if consultation.ecgs.first.ecg_pdf %}
-                            <p><a href="{{ consultation.ecgs.first.ecg_pdf.url }}" target="_blank">Voir l'ECG</a></p>
-                        {% endif %}
-                        {% include 'medical_records/_ecg.html' with ecg=consultation.ecgs.first %}
-                        <p><strong>Notes :</strong> {{ consultation.ecgs.first.notes|default:"-" }}</p>
-                    {% endif %}
+                    {% elif not ecg %}<p class="text-muted mb-0">La consultation est terminée : ajoutez un nouveau document dans « Fichiers ».</p>{% endif %}
                 </div>
-            </div>
-        </div>
+            </details>
+            {% endwith %}
 
-        <!-- Files Tab -->
-        <div class="tab-pane fade" id="files" role="tabpanel">
-            <div class="card shadow-sm">
-                <div class="card-header bg-success text-white shadow-soft">
-                    <h5 class="card-title mb-0">Autres fichiers</h5>
-                </div>
-                <div class="card-body">
+            {% with files=consultation.files.all %}
+            <details class="panel fold" id="files">
+                <summary>Fichiers <span>{% if files %}{{ files|length }}{% else %}Aucun{% endif %}</span></summary>
+                <div class="panel-body">
+                    {% if files %}
+                    <ul class="lines mb-3">{% for file in files %}<li><a href="{{ file.file.url }}" target="_blank" class="break-long-words">{{ file.description|default:file.file.name }}</a><span class="text-muted">{{ file.uploaded_at|date:"d/m/Y H:i" }}</span></li>{% endfor %}</ul>
+                    {% endif %}
                     <form method="post" action="{% url 'medical_records:consultation_page' consultation.id %}" enctype="multipart/form-data">
                         {% csrf_token %}
                         <input type="hidden" name="action" value="upload_files">
-                        <div class="form-group">
-                            <label for="file-upload" class="form-label">Envoyer les fichiers</label>
-                            <input type="file" class="form-control" id="file-upload" name="files" accept=".pdf,.jpg,.jpeg,.png" multiple>
-                            <small class="text-muted">PDF, JPEG ou PNG.</small>
-                        </div>
-                        {# Container for dynamic description inputs #}
+                        <label for="file-upload" class="form-label">Ajouter des fichiers (PDF, JPEG ou PNG)</label>
+                        <input type="file" class="form-control" id="file-upload" name="files" accept=".pdf,.jpg,.jpeg,.png" multiple>
                         <div id="description-inputs" class="mt-3"></div>
-                        
                         <button type="submit" class="btn btn-primary mt-3">Envoyer les fichiers</button>
                     </form>
-                    <h6 class="mt-4">Fichiers envoyés</h6>
-                    <table class="table table-hover">
-                        <thead>
-                            <tr>
-                                <th>Fichier</th>
-                                <th>Description</th>
-                                <th>Envoyé le</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for file in consultation.files.all %}
-                                <tr>
-                                    <td><a href="{{ file.file.url }}" target="_blank">{{ file.file.name }}</a></td>
-                                    <td>{{ file.description|default:"-" }}</td>
-                                    <td>{{ file.uploaded_at }}</td>
-                                </tr>
-                            {% empty %}
-                                <tr>
-                                    <td colspan="3" class="text-muted">Aucun fichier.</td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
                 </div>
-            </div>
-        </div>
-    </div>
-</div> {# End container-fluid or container #}
+            </details>
+            {% endwith %}
 
+            {% if vitals_data.labels %}
+            <details class="panel fold" id="curves">
+                <summary>Courbes des autres constantes</summary>
+                <div class="panel-body"><div class="row g-3" data-charts="vitals-data" data-without="blood_pressure"></div></div>
+            </details>
+            {% endif %}
+        </div>
+
+        <aside class="record-side">
+            {% current_treatment_card consultation.patient %}
+            <section class="panel" id="pressure-panel" hidden>
+                <div class="panel-head"><h2>Tension</h2></div>
+                <div class="panel-body"><div class="chart-side" data-charts="vitals-data" data-only="blood_pressure"></div></div>
+            </section>
+            <section class="panel" id="next-appointment">
+                <div class="panel-head"><h2>Prochain rendez-vous</h2></div>
+                <form method="post" action="{% url 'medical_records:consultation_page' consultation.id %}" class="panel-body" data-choice>
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="schedule_appointment">
+                    <label for="{{ schedule_form.schedule_after.id_for_label }}" class="form-label">Premier créneau libre dans</label>
+                    {{ schedule_form.schedule_after }}
+                    <button type="submit" class="btn btn-outline-primary w-100 mt-2">Planifier</button>
+                </form>
+            </section>
+        </aside>
+    </div>
+</div>
 {% endblock %}
+
 {% block scripts %}
 {{ vitals_data|json_script:"vitals-data" }}
 <script src="{% static 'js/charts.js' %}"></script>
-<script>
-$(document).ready(function() {
-    // Function to handle form submission
-    function handleMedicalHistoryFormSubmit(e) {
-        e.preventDefault(); // Prevent the default form submission
-
-        var form = $(this); // Get the form that was submitted
-        var url = "{% url 'medical_records:save_medical_history' pk=consultation.patient.pk %}";
-        var formData = form.serialize(); // Serialize form data
-
-        $.ajax({
-            type: 'POST',
-            url: url,
-            data: formData,
-            success: function(response) {
-                if (response.success) {
-                    $('#message').html('<div class="alert alert-success">' + response.message + '</div>');
-                } else {
-                    var errorMessage = response.message;
-                    if (response.errors) {
-                        errorMessage += '<ul>';
-                        for (var field in response.errors) {
-                            errorMessage += '<li>' + response.errors[field].join(', ') + '</li>';
-                        }
-                        errorMessage += '</ul>';
-                    }
-                    $('#message').html('<div class="alert alert-danger">' + errorMessage + '</div>');
-                }
-            },
-            error: function(response) {
-                $('#message').html('<div class="alert alert-danger">L\'enregistrement a échoué. Vérifiez la connexion et recommencez.</div>');
-            }
-        });
-    }
-
-    $('#medical-history-form').on('submit', handleMedicalHistoryFormSubmit);
-});
-</script>
-<script>
-    // Speech Recognition Setup
-    let recognition;
-    let currentTextarea; // Track the currently active textarea
-
-    if ('webkitSpeechRecognition' in window) {
-        recognition = new webkitSpeechRecognition();
-        recognition.continuous = false; // Stop after each phrase
-        recognition.interimResults = false; // Only return final results
-        recognition.lang = 'fr-FR'; // Set language to French
-
-        recognition.onstart = function() {
-            // Change the appearance of the active record button
-            const activeButton = document.querySelector(`.record-button[data-target="${currentTextarea.id}"]`);
-            activeButton.innerHTML = '<i class="fas fa-microphone-slash"></i>';
-            activeButton.classList.remove('btn-danger');
-            activeButton.classList.add('btn-warning'); // Indicate recording state
-        };
-
-        recognition.onresult = function(event) {
-            const transcript = event.results[0][0].transcript;
-
-            // Append new text to the existing text in the current textarea
-            if (currentTextarea.value.trim() !== "") {
-                currentTextarea.value += " " + transcript; // Add a space before appending
-            } else {
-                currentTextarea.value = transcript; // If textarea is empty, set the value directly
-            }
-            currentTextarea.dispatchEvent(new Event('input', {bubbles: true})); // garde aussi le texte dicté en brouillon
-        };
-
-        recognition.onend = function() {
-            // Reset the appearance of the active record button
-            const activeButton = document.querySelector(`.record-button[data-target="${currentTextarea.id}"]`);
-            if (activeButton) { // Check if button still exists
-                activeButton.innerHTML = '<i class="fas fa-microphone"></i>';
-                activeButton.classList.remove('btn-warning');
-                activeButton.classList.add('btn-danger'); // Back to initial state
-            }
-            recognition.isStarted = false; // Reset flag
-        };
-
-        recognition.onerror = function(event) {
-            console.error('Speech recognition error:', event.error);
-            const activeButton = document.querySelector(`.record-button[data-target="${currentTextarea.id}"]`);
-             if (activeButton) {
-                activeButton.innerHTML = '<i class="fas fa-microphone"></i>';
-                activeButton.classList.remove('btn-warning');
-                activeButton.classList.add('btn-danger');
-            }
-            recognition.isStarted = false; // Reset flag
-        };
-        recognition.isStarted = false; // Initialize custom flag
-    } else {
-        console.warn('Web Speech API is not supported in this browser.');
-        document.querySelectorAll('.record-button').forEach(button => button.disabled = true);
-    }
-
-    // Add event listeners to all record buttons
-    document.querySelectorAll('.record-button').forEach(button => {
-        button.addEventListener('click', function() {
-            if (!recognition) return; // API not supported
-
-            const targetId = button.getAttribute('data-target');
-            currentTextarea = document.getElementById(targetId);
-
-            if (recognition.isStarted && currentTextarea === document.activeElement) { // Check if already started for this textarea
-                recognition.stop();
-            } else if (!recognition.isStarted) {
-                recognition.start();
-                recognition.isStarted = true;
-            }
-        });
-    });
-
-    // Handle Enter key press to stop recording for all textareas
-    document.querySelectorAll('textarea').forEach(textarea => {
-        textarea.addEventListener('keydown', function(event) {
-            if (event.key === 'Enter' && recognition && recognition.isStarted && currentTextarea === textarea) {
-                recognition.stop();
-            }
-        });
-    });
-
-    // L'onglet ouvert reste ouvert après un enregistrement.
-    const tabKey = 'onglet-consultation-{{ consultation.pk }}';
-    document.querySelectorAll('#consultationTabs a').forEach(link =>
-        link.addEventListener('shown.bs.tab', () => sessionStorage.setItem(tabKey, link.getAttribute('href'))));
-    const wanted = {% if copied_from %}'#examination'{% else %}location.hash || sessionStorage.getItem(tabKey){% endif %};
-    const wantedTab = [...document.querySelectorAll('#consultationTabs a')].find(link => link.getAttribute('href') === wanted);
-    if (wantedTab) new bootstrap.Tab(wantedTab).show();
-
-    const fileUpload = document.getElementById('file-upload');
-    const descriptionInputsContainer = document.getElementById('description-inputs'); // Corrected ID
-    if (fileUpload && descriptionInputsContainer) { // Check if elements exist
-        fileUpload.addEventListener('change', function() {
-            descriptionInputsContainer.innerHTML = ''; // Clear previous inputs
-            for(let i = 0; i < fileUpload.files.length; i++) {
-                const inputGroup = document.createElement('div');
-                inputGroup.classList.add('input-group', 'mb-2');
-
-                const input = document.createElement('input');
-                input.type = 'text';
-                input.name = 'file_descriptions'; // Ensure this matches view
-                input.placeholder = `Description de ${fileUpload.files[i].name}`;
-                input.classList.add('form-control');
-
-                inputGroup.appendChild(input);
-                descriptionInputsContainer.appendChild(inputGroup);
-            }
-        });
-    }
-</script>
+<script src="{% static 'js/consultation.js' %}"></script>
+<script src="{% static 'js/dictation.js' %}"></script>
 <script src="{% static 'js/code_search.js' %}"></script>
 {% if can_examine %}
 {{ consultation_templates|json_script:"consultation-templates" }}

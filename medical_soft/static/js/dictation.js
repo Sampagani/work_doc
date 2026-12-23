@@ -13,8 +13,7 @@
     let active = null;
 
     const show = (button, on) => {
-        button.classList.toggle('btn-warning', on);
-        button.classList.toggle('btn-danger', !on);
+        button.classList.toggle('recording', on);
         button.title = on ? 'Arrêter la dictée' : 'Dicter';
         button.innerHTML = `<i class="fas fa-microphone${on ? '-slash' : ''}"></i>`;
     };
@@ -24,7 +23,9 @@
     };
     recognition.onresult = event => {
         const field = active && document.getElementById(active.dataset.target);
-        if (field) field.value = [field.value.trim(), event.results[0][0].transcript].filter(Boolean).join(' ');
+        if (!field) return;
+        field.value = [field.value.trim(), event.results[0][0].transcript].filter(Boolean).join(' ');
+        field.dispatchEvent(new Event('input', {bubbles: true})); // le texte dicté est aussi gardé en brouillon
     };
     recognition.onend = stop;
     recognition.onerror = stop;

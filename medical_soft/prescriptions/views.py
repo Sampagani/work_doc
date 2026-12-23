@@ -375,7 +375,7 @@ def prescription_list(request, consultation_id):
         'query': query, 'kind': kind, 'filtered': bool(query or kind),
         # Refaire une ordonnance l'écrit dans la consultation en cours, s'il y en a une.
         'target': consultation.patient.patient_consultations.filter(status='in_progress').first() or consultation,
-        'active_tab': 'prescription_list'})
+        'active_tab': 'prescription_list', 'record_tab': 'prescriptions'})
 
 @login_required
 def prescription_detail(request, pk):

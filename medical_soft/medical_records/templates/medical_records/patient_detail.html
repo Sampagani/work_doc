@@ -1,98 +1,42 @@
 {% extends 'base.html' %}
-{% load django_bootstrap5 patient_safety static %}
+{% load patient_safety static %}
+{% block title %}{{ patient }}{% endblock %}
 {% block content %}
-{% include 'medical_records/_kidney.html' %}
-<div class="container mt-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h2 class="me-auto">Fiche patient</h2>
-        <a href="{% url 'medical_records:patient_timeline' patient_pk=patient.pk %}" class="btn btn-primary"><i class="fas fa-timeline me-1"></i> Dossier complet</a>
-        <a href="{% url 'documents:patient_documents' patient.pk %}" class="btn btn-outline-primary"><i class="fas fa-folder-open me-1"></i> Documents</a>
-        <a href="{% url 'documents:summary_print' patient.pk %}" class="btn btn-outline-primary"><i class="fas fa-file-pdf me-1"></i> Résumé PDF</a>
-        <a href="{% url 'medical_records:compare_consultations' patient_pk=patient.pk %}" class="btn btn-outline-primary"><i class="fas fa-code-compare me-1"></i> Comparer deux visites</a>
-        {# *** NEW: Link to Report Page *** #}
-        <a href="{% url 'medical_records:patient_report' patient_id=patient.pk %}" class="btn btn-info">
-            <i class="fas fa-chart-line me-1"></i> Voir le rapport
-        </a>
-    </div>
-    <div class="row">
-        <div class="col-lg-6">{% problem_editor patient %}</div>
-        <div class="col-lg-6">{% current_treatment_card patient %}</div>
-    </div>
-    <div class="card mb-3" id="patient-account"><div class="card-body py-2 d-flex flex-wrap align-items-center gap-2">
-        <span class="me-auto"><a href="{% url 'billing:patient_invoice_list' patient.pk %}" class="fw-bold {% if balance %}text-danger{% else %}text-success{% endif %}">{% if balance %}Reste à payer : {{ balance|floatformat:2 }} DA{% else %}Compte à jour{% endif %}</a>
-            <small class="d-block text-muted">{% if patient.insurer %}{{ patient.insurer }}{% if patient.insurance_number %}, n° {{ patient.insurance_number }}{% endif %}{% if patient.coverage_rate is not None %}, {{ patient.coverage_rate }} %{% endif %}{% else %}Aucune assurance enregistrée{% endif %}</small></span>
-        {% if not patient.archived_at %}<a href="{% url 'appointments:appointment_add' %}?patient={{ patient.pk }}" class="btn btn-sm btn-outline-success"><i class="fas fa-calendar-plus me-1"></i>Rendez-vous</a>{% endif %}
-        <a href="{% url 'messaging:task_list' %}?patient={{ patient.pk }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-list-check me-1"></i>Ajouter une tâche</a>
-        <a href="{% url 'messaging:start_conversation' %}?patient={{ patient.pk }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-envelope me-1"></i>En parler à un collègue</a>
-    </div>{% if tasks %}<ul class="list-group list-group-flush">{% for task in tasks %}<li class="list-group-item py-1 small{% if task.is_late %} text-danger{% endif %}">À faire le {{ task.due_on|date:"d/m/Y" }} par {{ task.assigned_to.display_name }} : {{ task.title }}</li>{% endfor %}</ul>{% endif %}</div>
-    {% allergy_editor patient %}
-    <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
-        <li class="nav-item" role="presentation">
-            <button class="nav-link active" id="pills-profile-tab" data-bs-toggle="pill" data-bs-target="#pills-profile" type="button" role="tab" aria-controls="pills-profile" aria-selected="true">
-                <i class="fas fa-user"></i> Profil
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link" id="pills-medical-history-tab" data-bs-toggle="pill" data-bs-target="#pills-medical-history" type="button" role="tab" aria-controls="pills-medical-history" aria-selected="false">
-                <i class="fas fa-history"></i> Antécédents
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link" id="pills-vaccinations-tab" data-bs-toggle="pill" data-bs-target="#pills-vaccinations" type="button" role="tab" aria-controls="pills-vaccinations" aria-selected="false">
-                <i class="fas fa-syringe"></i> Vaccins
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link" id="pills-consultation-notes-tab" data-bs-toggle="pill" data-bs-target="#pills-consultation-notes" type="button" role="tab" aria-controls="pills-consultation-notes" aria-selected="false">
-                <i class="fas fa-sticky-note"></i> Consultations
-            </button>
-        </li>
-         <li class="nav-item" role="presentation">
-            <button class="nav-link" id="pills-analyses-results-tab" data-bs-toggle="pill" data-bs-target="#pills-analyses-results" type="button" role="tab" aria-controls="pills-analyses-results" aria-selected="false">
-                <i class="fas fa-chart-bar"></i> Résultats d'analyses
-            </button>
-        </li>
-    </ul>
-    <div class="tab-content" id="pills-tabContent">
-        <div class="tab-pane fade show active" id="pills-profile" role="tabpanel" aria-labelledby="pills-profile-tab">
-            <div class="card">
-                <div class="card-body">
-                    {% if patient.profile_image %}
-                        <img src="{{ patient.profile_image.url }}" alt="Photo du patient" class="img-fluid rounded mb-3 patient-photo">
-                    {% endif %}
-                    <p><strong>Nom :</strong> {{ patient.first_name }} {{ patient.last_name }}</p>
-                    <p><strong>Date de naissance :</strong> {{ patient.date_of_birth }}</p>
-                    <p><strong>Sexe :</strong> {{ patient.get_gender_display }}</p>
-                    <p><strong>Téléphone :</strong> {{ patient.phone_number|default:"-" }}</p>
-                    <p><strong>Adresse :</strong> {{ patient.address|default:"-" }}</p>
-                    <p><strong>Taille :</strong> {{ patient.height|default:"-" }}</p>
-                    <p><strong>Groupe sanguin :</strong> {{ patient.blood_group|default:"-" }}{% if patient.blood_group %} <small class="text-muted">(déclaré)</small>{% endif %}</p>
-                    <p><strong>Profession :</strong> {{ patient.occupation|default:"-" }}</p>
-                    <p><strong>Tabac :</strong> {{ patient.get_smoking_display|default:"-" }}{% if patient.pack_years is not None %}, {{ patient.pack_years }} paquets-années{% endif %}</p>
-                    <p><strong>Contact d'urgence :</strong> {{ patient.emergency_contact_name|default:"-" }} {{ patient.emergency_contact_phone }}</p>
-                    <p><strong>Médecin traitant :</strong> {{ patient.treating_doctor|default:"-" }}</p>
-                    <p><strong>Créé le :</strong> {{ patient.created_at }}</p>
-                    <p><strong>Modifié le :</strong> {{ patient.updated_at }}</p>
-                    <a href="{% url 'medical_records:patient_edit' pk=patient.pk %}" class="btn btn-warning"><i class="fas fa-edit"></i> Modifier le profil</a>
-                    <a href="{% url 'medical_records:patient_list' %}" class="btn btn-secondary ms-2"><i class="fas fa-arrow-left"></i> Retour à la liste</a>
-                    {% if patient.archived_at %}
-                        {% if is_clinic_admin %}
-                        <a href="{% url 'medical_records:patient_delete' pk=patient.pk %}" class="btn btn-outline-danger ms-2">Supprimer définitivement</a>
-                        {% endif %}
-                    {% elif can_archive_patient %}
-                    <form method="post" action="{% url 'medical_records:patient_archive' pk=patient.pk %}" class="d-inline"
-                          onsubmit="return confirm('Archiver ce patient ? Son dossier est conservé et peut être restauré.');">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-outline-secondary ms-2"><i class="fas fa-box-archive"></i> Archiver</button>
-                    </form>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-        <div class="tab-pane fade" id="pills-medical-history" role="tabpanel" aria-labelledby="pills-medical-history-tab">
-            <div class="card">
-                <div class="card-body">
+<div class="view">
+    <div class="record-columns">
+        <div class="record-main">
+            {% if results %}
+            <section class="panel" id="pending-results">
+                <div class="panel-head"><h2>Résultats attendus</h2></div>
+                <form method="post" class="panel-body">
+                    {% csrf_token %}
+                    <input type="hidden" name="analyses_results_form_submitted" value="1">
+                    <div class="field-grid">
+                        {% for result in results %}
+                        <div><label class="form-label" for="test_result_{{ result.pk }}">{{ result.medical_test.name_fr }}</label>
+                            <div class="input-group"><input type="text" class="form-control" id="test_result_{{ result.pk }}" name="test_result_{{ result.pk }}" autocomplete="off">{% if result.medical_test.unit %}<span class="input-group-text">{{ result.medical_test.unit }}</span>{% endif %}</div></div>
+                        {% endfor %}
+                    </div>
+                    <button type="submit" class="btn btn-primary mt-3">Enregistrer les résultats</button>
+                </form>
+            </section>
+            {% endif %}
+
+            {% problem_editor patient %}
+
+            <section class="panel" id="visits">
+                <div class="panel-head"><h2>Consultations</h2>{% if consultations|length > 1 %}<a href="{% url 'medical_records:compare_consultations' patient_pk=patient.pk %}">Comparer deux visites</a>{% endif %}</div>
+                {% if consultations %}
+                <ul class="visits">{% for visit in consultations|slice:":5" %}{% include 'medical_records/_visit_line.html' %}{% endfor %}</ul>
+                {% if consultations|length > 5 %}<details class="todo-more"><summary>Voir les plus anciennes</summary><ul class="visits">{% for visit in consultations|slice:"5:" %}{% include 'medical_records/_visit_line.html' %}{% endfor %}</ul></details>{% endif %}
+                {% else %}<p class="panel-body text-muted">Aucune consultation pour ce patient.</p>{% endif %}
+            </section>
+
+            <section class="panel" id="history">
+                <div class="panel-head"><h2>Antécédents</h2>{% if patient.medical_history %}<a href="{% url 'medical_records:medical_history_edit' patient_pk=patient.pk %}">Modifier</a>{% endif %}</div>
+                <div class="panel-body">
                     {% if patient.medical_history %}
+                    <div class="facts">
                         <p><strong>Maladies graves :</strong> {{ patient.medical_history.serious_conditions|default:"-" }}</p>
                         <p><strong>Maladies passées :</strong> {{ patient.medical_history.past_illnesses|default:"-" }}</p>
                         <p><strong>Chirurgies :</strong> {{ patient.medical_history.surgeries|default:"-" }}</p>
@@ -100,89 +44,57 @@
                         <p><strong>Vaccinations :</strong> {{ patient.medical_history.vaccinations|default:"-" }}</p>
                         <p><strong>Antécédents familiaux :</strong> {{ patient.medical_history.family_history|default:"-" }}</p>
                         {% include 'medical_records/_history_extra.html' with history=patient.medical_history %}
-                        <p><strong>Créé le :</strong> {{ patient.medical_history.created_at }}</p>
-                        <p><strong>Modifié le :</strong> {{ patient.medical_history.updated_at }}</p>
-                        <a href="{% url 'medical_records:medical_history_edit' patient_pk=patient.pk %}" class="btn btn-warning"><i class="fas fa-edit"></i> Modifier les antécédents</a>
-                    {% else %}
-                        <p>Aucun antécédent enregistré pour ce patient.</p>
-                        <a href="{% url 'medical_records:medical_history_add' patient_pk=patient.pk %}" class="btn btn-success"><i class="fas fa-plus"></i> Ajouter des antécédents</a>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-        <div class="tab-pane fade" id="pills-vaccinations" role="tabpanel" aria-labelledby="pills-vaccinations-tab">{% vaccination_editor patient %}</div>
-        <div class="tab-pane fade" id="pills-consultation-notes" role="tabpanel" aria-labelledby="pills-consultation-notes-tab">
-            <div class="card">
-                <div class="card-body">
-                    {% if consultations %}
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle">
-                            <thead class="table-light"><tr><th>Date</th><th>Type</th><th>Médecin</th><th>Motif</th><th>Diagnostic</th><th>Statut</th><th></th></tr></thead>
-                            <tbody>
-                            {% for visit in consultations %}
-                                <tr>
-                                    <td>{{ visit.started_at|date:"d/m/Y H:i" }}</td>
-                                    <td>{{ visit.get_type_display }}</td>
-                                    <td>Dr. {{ visit.doctor.last_name|default:visit.doctor.username }}</td>
-                                    <td>{{ visit.chief_complaint|default:"-"|truncatechars:80 }}</td>
-                                    <td>{{ visit.diagnosis|default:"-"|truncatechars:80 }}</td>
-                                    <td>{{ visit.get_status_display }}</td>
-                                    <td class="text-end"><a href="{% url 'medical_records:consultation_page' consultation_id=visit.pk %}" class="btn btn-sm btn-outline-primary">Voir</a></td>
-                                </tr>
-                            {% endfor %}
-                            </tbody>
-                        </table>
                     </div>
+                    <small class="text-muted">Modifié le {{ patient.medical_history.updated_at|date:"d/m/Y à H:i" }}</small>
                     {% else %}
-                        <p>Aucune consultation pour ce patient.</p>
-                    {% endif %}
-                    {% if can_prescribe and not patient.archived_at %}
-                    <form method="post" action="{% url 'medical_records:start_consultation' pk=patient.pk %}">{% csrf_token %}
-                        <button type="submit" class="btn btn-success"><i class="fas fa-stethoscope"></i> Commencer une consultation</button></form>
+                    <p class="text-muted">Aucun antécédent enregistré.</p>
+                    <a href="{% url 'medical_records:medical_history_add' patient_pk=patient.pk %}" class="btn btn-outline-primary">Ajouter des antécédents</a>
                     {% endif %}
                 </div>
-            </div>
+            </section>
+
+            {% vaccination_editor patient %}
         </div>
-        <div class="tab-pane fade" id="pills-analyses-results" role="tabpanel" aria-labelledby="pills-analyses-results-tab">
-            <div class="card">
-                <div class="card-body">
-                    <h3>Entrez Résultats Dernières Analyses</h3>
-                    {% if results %}
-                        <form method="post">
-                            {% csrf_token %}
-                            <input type="hidden" name="analyses_results_form_submitted" value="1">
-                            <table class="table">
-                                <thead>
-                                    <tr>
-                                        <th>Analyse</th>
-                                        <th>Résultat</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                {% if results %}
-                                    {% for result in results %}
-                                        <tr>
-                                            <td><label for="test_result_{{ result.pk }}">{{ result.medical_test.name_fr }}</label></td>
-                                            <td><div class="input-group"><input type="text" class="form-control" id="test_result_{{ result.pk }}" name="test_result_{{ result.pk }}" autocomplete="off">{% if result.medical_test.unit %}<span class="input-group-text">{{ result.medical_test.unit }}</span>{% endif %}</div></td>
-                                        </tr>
-                                    {% endfor %}
-                                {% else %}
-                                     <tr>
-                                        <td colspan="2">Aucun résultat en attente.</td>
-                                    </tr>
-                                {% endif %}
-                                </tbody>
-                            </table>
-                            {% if results %}
-                                <button type="submit" class="btn btn-primary">Saisir les résultats</button>
-                            {% endif %}
-                        </form>
-                    {% else %}
-                        <p>Aucune analyse en attente de résultat.</p>
+
+        <aside class="record-side">
+            {% current_treatment_card patient %}
+            {% allergy_editor patient %}
+
+            <section class="panel" id="patient-account">
+                <div class="panel-head"><h2>Compte et suivi</h2></div>
+                <div class="panel-body">
+                    <a href="{% url 'billing:patient_invoice_list' patient.pk %}" class="fw-bold {% if balance %}text-danger{% endif %}">{% if balance %}Reste à payer : {{ balance|floatformat:2 }} DA{% else %}Compte à jour{% endif %}</a>
+                    <p class="text-muted mb-0">{% if patient.insurer %}{{ patient.insurer }}{% if patient.insurance_number %}, n° {{ patient.insurance_number }}{% endif %}{% if patient.coverage_rate is not None %}, {{ patient.coverage_rate }} %{% endif %}{% else %}Aucune assurance enregistrée{% endif %}</p>
+                </div>
+                {% if tasks %}<ul class="lines">{% for task in tasks %}<li><span>{{ task.title }}<small>{{ task.assigned_to.display_name }}, pour le {{ task.due_on|date:"d/m/Y" }}</small></span>{% if task.is_late %}<span class="pill pill-warning">En retard</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
+            </section>
+
+            <section class="panel" id="profile">
+                <div class="panel-head"><h2>Coordonnées</h2><a href="{% url 'medical_records:patient_edit' pk=patient.pk %}">Modifier</a></div>
+                <div class="panel-body">
+                    <dl class="profile">
+                        <dt>Téléphone</dt><dd>{{ patient.phone_number|default:"-" }}</dd>
+                        <dt>Adresse</dt><dd>{{ patient.address|default:"-" }}</dd>
+                        <dt>Contact d'urgence</dt><dd>{{ patient.emergency_contact_name|default:"-" }} {{ patient.emergency_contact_phone }}</dd>
+                        <dt>Médecin traitant</dt><dd>{{ patient.treating_doctor|default:"-" }}</dd>
+                        <dt>Profession</dt><dd>{{ patient.occupation|default:"-" }}</dd>
+                        <dt>Taille</dt><dd>{% if patient.height %}{{ patient.height }} cm{% else %}-{% endif %}</dd>
+                        <dt>Groupe sanguin</dt><dd>{{ patient.blood_group|default:"-" }}{% if patient.blood_group %} (déclaré){% endif %}</dd>
+                        <dt>Tabac</dt><dd>{{ patient.get_smoking_display|default:"-" }}{% if patient.pack_years is not None %}, {{ patient.pack_years }} paquets-années{% endif %}</dd>
+                        <dt>Dossier créé</dt><dd>{{ patient.created_at|date:"d/m/Y" }}, modifié le {{ patient.updated_at|date:"d/m/Y" }}</dd>
+                    </dl>
+                    {% if patient.profile_image %}<p><a href="{{ patient.profile_image.url }}" target="_blank">Voir la photo</a></p>{% endif %}
+                </div>
+                <div class="panel-foot panel-links">
+                    <a href="{% url 'documents:summary_print' patient.pk %}">Résumé PDF</a>
+                    <a href="{% url 'medical_records:patient_report' patient_id=patient.pk %}">Rapport</a>
+                    {% if patient.archived_at %}{% if is_clinic_admin %}<a href="{% url 'medical_records:patient_delete' pk=patient.pk %}" class="text-danger">Supprimer définitivement</a>{% endif %}
+                    {% elif can_archive_patient %}
+                    <form method="post" action="{% url 'medical_records:patient_archive' pk=patient.pk %}" onsubmit="return confirm('Archiver ce patient ? Son dossier est conservé et peut être restauré.');">{% csrf_token %}<button type="submit" class="btn btn-link p-0">Archiver</button></form>
                     {% endif %}
                 </div>
-            </div>
-        </div>
+            </section>
+        </aside>
     </div>
 </div>
 {% endblock %}

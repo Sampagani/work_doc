@@ -1,0 +1,6 @@
+<li class="todo-line">
+    <span class="todo-pill"><span class="pill pill-{{ item.level }}">{{ item.pill }}</span></span>
+    <span class="todo-text"><strong>{% if item.patient %}{{ item.patient }}{% else %}{{ item.title }}{% endif %}</strong>{{ item.text }}</span>
+    {% if item.task %}<form method="post" action="{% url 'messaging:task_toggle' item.task.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'home' %}"><button class="btn btn-outline-primary">Marquer comme fait</button></form>
+    {% else %}<a href="{{ item.url }}" class="btn btn-outline-primary">{{ item.action }}</a>{% endif %}
+</li>

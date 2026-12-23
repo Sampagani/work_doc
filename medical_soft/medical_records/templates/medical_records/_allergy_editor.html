@@ -1,6 +1,6 @@
-<div class="card mb-3" id="allergies-list">
-    <div class="card-header"><strong>Allergies</strong></div>
-    <div class="card-body">
+<section class="panel" id="allergies-list">
+    <div class="panel-head"><h2>Allergies</h2></div>
+    <div class="panel-body">
         {% for allergy in allergies %}
         <div class="d-flex flex-wrap align-items-center gap-2 border-bottom py-2">
             <strong>{{ allergy.substance }}</strong>
@@ -22,14 +22,15 @@
         <p class="mt-2 mb-0"><strong>Ancien texte libre :</strong> {{ free_text }}<br>
             <small class="text-muted">Recopiez chaque substance dans la liste ci-dessous. Le texte se corrige dans « Antécédents ».</small></p>
         {% endif %}
-        <form method="post" action="{% url 'medical_records:allergy_add' patient_pk=patient.pk %}" class="row g-2 mt-2">
+        <details class="add-form"><summary>Ajouter une allergie</summary>
+        <form method="post" action="{% url 'medical_records:allergy_add' patient_pk=patient.pk %}" class="field-grid">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ next }}">
-            <div class="col-md-4"><label for="allergy_substance" class="form-label mb-1">Substance</label>{{ form.substance }}</div>
-            <div class="col-md-4"><label for="allergy_reaction" class="form-label mb-1">Réaction</label>{{ form.reaction }}</div>
-            <div class="col-md-2"><label for="allergy_severity" class="form-label mb-1">Gravité</label>{{ form.severity }}</div>
-            <div class="col-md-2 d-flex align-items-end"><button type="submit" class="btn btn-primary w-100">Ajouter</button></div>
-        </form>
+            <div><label for="allergy_substance" class="form-label mb-1">Substance</label>{{ form.substance }}</div>
+            <div><label for="allergy_reaction" class="form-label mb-1">Réaction</label>{{ form.reaction }}</div>
+            <div><label for="allergy_severity" class="form-label mb-1">Gravité</label>{{ form.severity }}</div>
+            <div class="d-flex align-items-end"><button type="submit" class="btn btn-primary w-100">Ajouter</button></div>
+        </form></details>
         {% if can_edit and not allergies and not free_text and not patient.no_known_allergies %}
         <form method="post" action="{% url 'medical_records:declare_no_allergies' patient_pk=patient.pk %}" class="mt-2">
             {% csrf_token %}
@@ -38,4 +39,4 @@
         </form>
         {% endif %}
     </div>
-</div>
+</section>

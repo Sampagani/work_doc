@@ -28,6 +28,7 @@ def patient_timeline(request, patient_pk):
         'page_obj': Paginator(timeline(patient, kind), 30).get_page(request.GET.get('page')),
         'event_types': EVENT_TYPES,
         'active_type': kind,
+        'record_tab': 'timeline',
     })
 
 

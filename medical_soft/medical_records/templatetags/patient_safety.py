@@ -2,10 +2,11 @@ from django import template
 from django.utils import timezone
 
 from accounts.permissions import can_prescribe, is_care_staff
+from dashboard.navigation import record_head
 from medical_records.allergies import NO_ALLERGY_TEXTS, free_text_allergies, normalize
 from medical_records.dossier import due_vaccinations
 from medical_records.forms import AllergyForm, ProblemForm, VaccinationForm
-from medical_records.models import Patient
+from medical_records.models import Consultation, Patient
 from prescriptions.services import current_treatment, treatment_alert
 
 register = template.Library()
@@ -13,7 +14,10 @@ register = template.Library()
 
 @register.inclusion_tag('medical_records/_patient_banner.html', takes_context=True)
 def patient_banner(context):
-    """Bandeau de sécurité affiché en haut de chaque page qui concerne un patient."""
+    """Bandeau de sécurité affiché en haut de chaque page qui concerne un patient.
+
+    Une page du dossier donne « record_tab » : le nom du patient, les actions et les onglets entourent le bandeau.
+    """
     user = context.get('user')
     consultation = context.get('consultation')
     patient = context.get('patient') or getattr(consultation, 'patient', None)
@@ -25,7 +29,11 @@ def patient_banner(context):
     free_text = free_text_allergies(patient)
     declared_none = patient.no_known_allergies or (
         history is not None and normalize(history.allergies) in NO_ALLERGY_TEXTS)
+    tab = context.get('record_tab')
+    visit = consultation if isinstance(consultation, Consultation) else None
     return {
+        'head': record_head(user, patient, tab, visit) if tab else None,
+        'kidney': context.get('kidney') if tab else None,
         'patient': patient,
         'allergies': allergies,
         'free_text': free_text,

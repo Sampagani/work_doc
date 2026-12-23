@@ -250,7 +250,7 @@ def patient_invoice_list(request, patient_id):
         'page_obj': Paginator(invoices, 10).get_page(request.GET.get('page')), 'patient': patient,
         'balance': services.patient_balance(patient), 'totals': {k: v or ZERO for k, v in counted.items()},
         'reminders': patient.debt_reminders.select_related('author'), 'reminder_form': DebtReminderForm(),
-        'active_tab': 'billing'})
+        'active_tab': 'billing', 'record_tab': 'billing'})
 
 
 @login_required

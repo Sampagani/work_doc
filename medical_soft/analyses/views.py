@@ -157,7 +157,7 @@ def patient_analyses_list(request, consultation_id):
         'test_results__medical_test', 'documents').order_by('-created_at')
     return render(request, 'analyses/patient_analyses_list.html', {
         'analyses_tests': orders, 'patient': consultation.patient, 'consultation': consultation,
-        'active_tab': 'analyses_list'})
+        'active_tab': 'analyses_list', 'record_tab': 'analyses'})
 
 
 def _delete_files(documents):

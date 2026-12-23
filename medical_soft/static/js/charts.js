@@ -1,6 +1,6 @@
 // Courbes des constantes, des analyses et des scores. Rien ne vient d'Internet.
 (function () {
-    const colors = ['rgb(255, 99, 132)', 'rgb(54, 162, 235)', 'rgb(200, 140, 0)', 'rgb(60, 150, 0)'];
+    const colors = ['#1450a3', '#b45309', '#0f766e', '#7c3aed'];
     const read = id => {
         const element = document.getElementById(id);
         return element ? JSON.parse(element.textContent) : null;
@@ -8,7 +8,7 @@
 
     function draw(container, id, labels, datasets, unit) {
         const column = document.createElement('div');
-        column.className = 'col-md-6';
+        column.className = container.classList.contains('row') ? 'col-md-6' : '';
         const canvas = document.createElement('canvas');
         canvas.id = id;
         canvas.width = 400;
@@ -17,7 +17,7 @@
         body.className = 'card-body';
         body.append(canvas);
         const card = document.createElement('div');
-        card.className = 'card shadow-sm';
+        card.className = 'card';
         card.append(body);
         column.append(card);
         container.append(column);
@@ -45,7 +45,9 @@
         vitals.forEach(([id, name, label, unit], index) => {
             const values = data[name];
             const known = name === 'blood_pressure' ? values.some(v => v.systolic !== null) : values.some(v => v !== null);
-            if (!known) return;
+            const {only, without} = container.dataset;
+            if (!known || without === name || (only && only !== name)) return;
+            container.closest('section[hidden]')?.removeAttribute('hidden');
             draw(container, id, data.labels, name === 'blood_pressure' ? [
                 line('Systolique', values.map(v => v.systolic), colors[0]),
                 line('Diastolique', values.map(v => v.diastolic), colors[1]),
@@ -65,6 +67,8 @@
     // Un canevas caché a une taille nulle : on dessine quand son onglet s'ouvre.
     function whenVisible(container, callback) {
         const pane = container.closest('.tab-pane');
+        const fold = container.closest('details');
+        if (fold && !fold.open) return fold.addEventListener('toggle', callback, { once: true });
         if (!pane || pane.classList.contains('active')) return callback();
         const link = document.querySelector(`[data-bs-target="#${pane.id}"], a[href="#${pane.id}"]`);
         link.addEventListener('shown.bs.tab', callback, { once: true });

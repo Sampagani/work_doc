@@ -72,3 +72,44 @@ def abnormal_vitals(consultation, limits=None):
         except (ValidationError, InvalidOperation):
             continue
     return {vital: flag for vital, flag in flags.items() if flag}
+
+
+# (champ, nom, unité), dans l'ordre de la page de consultation
+VITAL_FIELDS = [
+    ('blood_pressure', 'Tension', 'mmHg'), ('heart_rate', 'Pouls', '/min'), ('temperature', 'Température', '°C'),
+    ('weight', 'Poids', 'kg'), ('glycemia', 'Glycémie', 'g/L'), ('spo2', 'Saturation (SpO2)', '%'),
+    ('respiratory_rate', 'Fréquence respiratoire', '/min'), ('waist', 'Tour de taille', 'cm'), ('pain', 'Douleur', 'sur 10'),
+]
+
+
+def vitals_rows(form, earlier, flags):
+    """Un champ par constante, avec la dernière valeur connue avant cette visite."""
+    visits = list(earlier.values('started_at', *(name for name, _, _ in VITAL_FIELDS)))
+    rows = []
+    for name, label, unit in VITAL_FIELDS:
+        if name not in form.fields:  # champ absent de l'envoi : le formulaire l'a retiré
+            continue
+        last = next((visit for visit in visits if visit[name] not in (None, '')), None)
+        field = form[name]
+        rows.append({
+            'name': name, 'label': label, 'unit': unit, 'field': field, 'flag': flags.get(name),
+            # La tension s'écrit avec « / », absent du clavier à chiffres du téléphone.
+            'input': field.as_widget(attrs={'aria-describedby': f'{field.id_for_label}_hint', 'autocomplete': 'off',
+                                            **({} if name == 'blood_pressure' else {'inputmode': 'decimal'})}),
+            'last': last and last[name], 'last_at': last and last['started_at']})
+    return rows
+
+
+def body_mass_index(consultation):
+    """{'value', 'category'} ou None. Les catégories sont celles de l'adulte."""
+    try:
+        height, weight = float(consultation.patient.height) / 100, float(parse_number(consultation.weight, 'kg'))
+        value = round(weight / height ** 2, 1)
+    except (TypeError, ValueError, ZeroDivisionError, ValidationError):
+        return None
+    age = consultation.patient.age
+    category = ''
+    if age is not None and age >= ADULT_AGE:
+        category = ('insuffisance pondérale' if value < 18.5 else 'poids normal' if value < 25
+                    else 'surpoids' if value < 30 else 'obésité')
+    return {'value': value, 'category': category}

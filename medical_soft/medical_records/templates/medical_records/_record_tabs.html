@@ -1,0 +1,2 @@
+{% include 'medical_records/_kidney.html' %}
+<nav class="record-tabs" aria-label="Parties du dossier">{% for tab in head.tabs %}<a href="{{ tab.url }}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }}</a>{% endfor %}</nav>

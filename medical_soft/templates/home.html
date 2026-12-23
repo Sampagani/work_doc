@@ -1,197 +1,114 @@
 {% extends 'base.html' %}
-{% load static %}
 
 {% block title %}Accueil{% endblock %}
 
 {% block content %}
-<div class="container-fluid mt-3">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+<div class="view">
+    <header class="view-head">
         <div>
-            <h2 class="mb-0">Bonjour {{ user.first_name|default:user.username }}</h2>
-            <span class="text-muted">{% now "l j F Y" %}</span>
+            <h1>{% now "l j F" as today %}{{ today|capfirst }}</h1>
+            {% if is_care_staff %}<p>{% if today_appointments %}{{ today_appointments|length }} rendez-vous.{% else %}Aucun rendez-vous aujourd'hui.{% endif %} {% if waiting_entries %}{{ waiting_entries|length }} patient{{ waiting_entries|length|pluralize }} en salle d'attente.{% else %}Personne en salle d'attente.{% endif %}</p>{% endif %}
         </div>
         {% if is_care_staff %}
-        <div>
-            <a href="{% url 'medical_records:patient_add' %}" class="btn btn-primary"><i class="fas fa-user-plus me-1"></i>Nouveau patient</a>
-            <a href="{% url 'appointments:appointment_add' %}" class="btn btn-success"><i class="fas fa-calendar-plus me-1"></i>Nouveau rendez-vous</a>
+        <div class="view-actions">
+            <a href="{% url 'medical_records:patient_add' %}" class="btn btn-outline-primary"><i class="fas fa-plus me-2" aria-hidden="true"></i>Patient</a>
+            <a href="{% url 'appointments:appointment_add' %}" class="btn btn-primary"><i class="fas fa-plus me-2" aria-hidden="true"></i>Rendez-vous</a>
         </div>
         {% endif %}
-    </div>
+    </header>
 
-    {% if backup and backup.level != 'ok' %}<div class="alert {% if backup.level == 'danger' %}alert-danger{% else %}alert-warning{% endif %}" id="home-backup"><i class="fas fa-database me-2"></i>{{ backup.text }} <a href="{% url 'system:backups' %}" class="alert-link">Ouvrir les sauvegardes</a></div>{% endif %}
-    {% if lab_messages_count %}<div class="alert alert-warning" id="home-lab"><i class="fas fa-file-import me-2"></i>{{ lab_messages_count }} compte{{ lab_messages_count|pluralize }} rendu{{ lab_messages_count|pluralize }} du laboratoire à rattacher. <a href="{% url 'lab_import:list' %}" class="alert-link">Les voir</a></div>{% endif %}
-    {% if suggest_two_factor %}<div class="alert alert-light border small" id="home-two-factor"><i class="fas fa-mobile-screen me-2"></i>Protégez votre compte avec votre téléphone, surtout si l'application s'ouvre hors du cabinet. <a href="{% url 'accounts:two_factor_setup' %}">Activer</a></div>{% endif %}
+    {% if backup and backup.level != 'ok' %}<div class="alert {% if backup.level == 'danger' %}alert-danger{% else %}alert-warning{% endif %} mb-0" id="home-backup"><i class="fas fa-database me-2" aria-hidden="true"></i>{{ backup.text }} <a href="{% url 'system:backups' %}" class="alert-link">Ouvrir les sauvegardes</a></div>{% endif %}
 
-    <div class="row g-3">
+    {% if is_care_staff %}
+    <section class="now-panel" aria-label="Maintenant">
+        <div class="now-visit" id="home-now">
+            {% if main_visit %}
+            <p>En consultation{% if not can_prescribe %} avec {{ main_visit.doctor.display_name }}{% endif %} depuis {{ main_visit.minutes }} min</p>
+            <div>
+                <h2>{{ main_visit.patient }}</h2>
+                <span>{{ main_visit.patient.get_gender_display }}{% if main_visit.patient.age is not None %}, {{ main_visit.patient.age }} ans{% endif %}.{% if main_visit.chief_complaint %} {{ main_visit.chief_complaint|truncatechars:120 }}{% endif %}</span>
+            </div>
+            {% if main_visit.allergies %}<div class="now-allergy"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i><span>Allergie{{ main_visit.allergies|length|pluralize }} : {{ main_visit.allergies|join:", "|truncatechars:120 }}</span></div>{% endif %}
+            <a href="{% url 'medical_records:consultation_page' consultation_id=main_visit.pk %}" class="btn btn-primary">{% if can_prescribe %}Reprendre la consultation{% else %}Ouvrir la consultation{% endif %}</a>
+            {% else %}
+            <h2>Aucune consultation en cours</h2>
+            {% if next_appointment %}<span>Prochain rendez-vous à {{ next_appointment.start_time|time:"H:i" }} : <a href="{% url 'medical_records:patient_detail' pk=next_appointment.patient_id %}">{{ next_appointment.patient }}</a></span>
+            {% else %}<span>Plus de rendez-vous prévu aujourd'hui.</span>{% endif %}
+            {% endif %}
+            {% if other_visits %}<ul class="now-others">{% for visit in other_visits %}<li><a href="{% url 'medical_records:consultation_page' consultation_id=visit.pk %}">{{ visit.patient }}</a>, avec {{ visit.doctor.display_name }} depuis {{ visit.started_at|date:"H:i" }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+        <div class="now-waiting" id="home-waiting">
+            <h2>Salle d'attente</h2>
+            {% for entry in waiting_entries %}
+            <div class="waiting-line">
+                <span><a href="{% url 'medical_records:patient_detail' pk=entry.patient_id %}">{{ entry.patient }}</a>
+                    {{ entry.wait_label }} d'attente, {% if entry.booked_at %}rendez-vous à {{ entry.booked_at|time:"H:i" }}{% else %}sans rendez-vous{% endif %}
+                    {% if entry.priority %}<span class="pill pill-{% if entry.priority == 2 %}danger{% else %}warning{% endif %}">{{ entry.get_priority_display }}</span>{% endif %}</span>
+                {% if can_prescribe %}<form method="post" action="{% url 'medical_records:start_consultation' pk=entry.patient_id %}">{% csrf_token %}<button type="submit" class="btn {% if forloop.first and not main_visit %}btn-primary{% else %}btn-outline-primary{% endif %}">Commencer</button></form>{% endif %}
+            </div>
+            {% empty %}<p>Personne n'attend.</p>{% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    {% if is_care_staff or todo %}
+    <section class="panel" id="home-todo">
+        <div class="panel-head"><h2>À traiter</h2>{% if todo|length > 1 %}<span>Le plus grave en premier</span>{% endif %}</div>
+        {% if todo %}
+        <ul class="todo">{% for item in todo %}{% include 'includes/todo_line.html' %}{% endfor %}</ul>
+        {% if todo_more %}<details class="todo-more"><summary>Voir les {{ todo_more|length }} suivants</summary><ul class="todo">{% for item in todo_more %}{% include 'includes/todo_line.html' %}{% endfor %}</ul></details>{% endif %}
+        {% if results_count %}<div class="panel-foot"><a href="{% url 'analyses:unread_list' %}">Tous les résultats à lire ({{ results_count }})</a></div>{% endif %}
+        {% else %}<p class="panel-body">Rien ne vous attend.</p>{% endif %}
+    </section>
+    {% endif %}
+
+    <div class="view-grid">
+        {% if is_care_staff %}
+        {# Sur ordinateur, un médecin a déjà « Ma journée » dans le menu. #}
+        <section class="panel{% if can_prescribe %} d-lg-none{% endif %}" id="home-appointments">
+            <div class="panel-head"><h2>Rendez-vous du jour</h2><a href="{% url 'appointments:appointment_list' %}">Ouvrir l'agenda</a></div>
+            <ul class="lines">
+                {% for appointment in today_appointments %}
+                <li><a href="{% url 'appointments:appointment_detail' pk=appointment.pk %}"><time>{{ appointment.start_time|time:"H:i" }}</time> {{ appointment.patient }}</a><span class="text-muted">{{ appointment.get_status_display }}</span></li>
+                {% empty %}<li class="text-muted">Aucun rendez-vous aujourd'hui.</li>{% endfor %}
+            </ul>
+        </section>
+        {% endif %}
+
         {% if revenue %}
-        <div class="col-md-6 col-xl-4" id="home-revenue">
-            <div class="card home-card shadow-sm">
-                <div class="card-header"><i class="fas fa-coins me-2"></i>Recette et consultations</div>
-                <table class="table table-sm mb-0"><thead><tr><th></th><th class="text-end">Encaissé</th><th class="text-end">Consultations</th></tr></thead><tbody>
-                    <tr><td>Aujourd'hui</td><td class="text-end fw-bold text-nowrap">{{ revenue.today_income|floatformat:2 }} DA</td><td class="text-end">{{ revenue.today_visits }}</td></tr>
-                    <tr><td>Ce mois</td><td class="text-end fw-bold text-nowrap">{{ revenue.month_income|floatformat:2 }} DA</td><td class="text-end">{{ revenue.month_visits }}</td></tr>
-                    <tr class="text-muted"><td>Mois précédent, au {{ revenue.same_day|date:"d/m" }}</td><td class="text-end text-nowrap">{{ revenue.previous_income|floatformat:2 }} DA</td><td class="text-end">{{ revenue.previous_visits }}</td></tr>
-                </tbody></table>
-                <div class="card-footer mt-auto d-flex justify-content-between"><a href="{% url 'billing:revenue_report' %}">Voir les revenus</a>{% if revenue.change is not None %}<span class="fw-bold {% if revenue.change < 0 %}text-danger{% else %}text-success{% endif %}">{% if revenue.change > 0 %}+{% endif %}{{ revenue.change }} %</span>{% endif %}</div>
-            </div>
-        </div>
-        {% endif %}
-        {% if my_tasks %}
-        <div class="col-md-6 col-xl-4" id="home-tasks">
-            <div class="card home-card shadow-sm">
-                <div class="card-header d-flex justify-content-between"><span><i class="fas fa-list-check me-2"></i>Mes tâches</span><span class="badge bg-danger">{{ my_tasks|length }}</span></div>
-                <ul class="list-group list-group-flush">
-                    {% for task in my_tasks %}<li class="list-group-item d-flex justify-content-between align-items-center"><span>{{ task.title }}<small class="d-block {% if task.is_late %}text-danger{% else %}text-muted{% endif %}">{% if task.patient %}{{ task.patient.last_name|upper }} {{ task.patient.first_name }}, {% endif %}pour le {{ task.due_on|date:"d/m/Y" }}</small></span>
-                        <form method="post" action="{% url 'messaging:task_toggle' task.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'home' %}"><button class="btn btn-sm btn-outline-success">Fait</button></form></li>{% endfor %}
-                </ul>
-                <div class="card-footer mt-auto"><a href="{% url 'messaging:task_list' %}">Toutes les tâches</a></div>
-            </div>
-        </div>
-        {% endif %}
-        {% if is_care_staff %}
-        <div class="col-md-6 col-xl-4" id="home-appointments">
-            <div class="card home-card shadow-sm">
-                <div class="card-header d-flex justify-content-between">
-                    <span><i class="fas fa-calendar-day me-2"></i>Rendez-vous du jour</span>
-                    <span class="badge bg-primary">{{ today_appointments|length }}</span>
-                </div>
-                <ul class="list-group list-group-flush">
-                    {% for appointment in today_appointments %}
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <a href="{% url 'appointments:appointment_detail' pk=appointment.pk %}" class="text-decoration-none">
-                            <strong>{{ appointment.start_time|time:"H:i" }}</strong> {{ appointment.patient.last_name|upper }} {{ appointment.patient.first_name }}</a>
-                        <span class="badge {{ appointment.color }}">{{ appointment.get_status_display }}</span>
-                    </li>
-                    {% empty %}
-                    <li class="list-group-item text-muted">Aucun rendez-vous aujourd'hui.</li>
-                    {% endfor %}
-                </ul>
-                <div class="card-footer mt-auto"><a href="{% url 'appointments:appointment_list' %}">Ouvrir l'agenda</a></div>
-            </div>
-        </div>
-
-        <div class="col-md-6 col-xl-4" id="home-waiting">
-            <div class="card home-card shadow-sm">
-                <div class="card-header d-flex justify-content-between">
-                    <span><i class="fas fa-clock me-2"></i>Salle d'attente</span>
-                    <span class="badge bg-warning text-dark">{{ waiting_entries|length }}</span>
-                </div>
-                <ul class="list-group list-group-flush">
-                    {% for entry in waiting_entries %}
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <span>
-                            <a href="{% url 'medical_records:patient_detail' pk=entry.patient.pk %}" class="text-decoration-none">{{ entry.patient.last_name|upper }} {{ entry.patient.first_name }}</a>
-                            <small class="text-muted d-block">arrivé à {{ entry.added_at|date:"H:i" }}, depuis {{ entry.wait_label }}{% if entry.priority %} <span class="badge {% if entry.priority == 2 %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ entry.get_priority_display }}</span>{% endif %}</small>
-                        </span>
-                        {% if can_prescribe %}
-                        <form method="post" action="{% url 'medical_records:start_consultation' pk=entry.patient.pk %}">{% csrf_token %}
-                            <button type="submit" class="btn btn-success btn-sm"><i class="fas fa-stethoscope me-1"></i>Commencer</button></form>
-                        {% endif %}
-                    </li>
-                    {% empty %}
-                    <li class="list-group-item text-muted">Personne n'attend.</li>
-                    {% endfor %}
-                </ul>
-                <div class="card-footer mt-auto"><a href="{% url 'medical_records:patient_list' %}">Liste des patients</a></div>
-            </div>
-        </div>
-
-        <div class="col-md-6 col-xl-4" id="home-open">
-            <div class="card home-card shadow-sm">
-                <div class="card-header d-flex justify-content-between">
-                    <span><i class="fas fa-stethoscope me-2"></i>Consultations en cours</span>
-                    <span class="badge bg-success">{{ open_consultations|length }}</span>
-                </div>
-                <ul class="list-group list-group-flush">
-                    {% for item in open_consultations %}
-                    <li class="list-group-item">
-                        <a href="{% url 'medical_records:consultation_page' consultation_id=item.pk %}" class="text-decoration-none">{{ item.patient.last_name|upper }} {{ item.patient.first_name }}</a>
-                        <small class="text-muted d-block">Dr. {{ item.doctor.last_name|default:item.doctor.username }}, depuis le {{ item.started_at|date:"d/m/Y H:i" }}</small>
-                    </li>
-                    {% empty %}
-                    <li class="list-group-item text-muted">Aucune consultation en cours.</li>
-                    {% endfor %}
-                </ul>
-            </div>
-        </div>
-        <div class="col-md-6 col-xl-4" id="home-treatments">
-            <div class="card home-card shadow-sm">
-                <div class="card-header d-flex justify-content-between"><span><i class="fas fa-pills me-2"></i>Traitements à renouveler</span><span class="badge bg-danger">{{ ending_treatments_count }}</span></div>
-                <ul class="list-group list-group-flush">
-                    {% for patient in ending_treatments %}
-                    <li class="list-group-item d-flex justify-content-between"><a href="{% url 'medical_records:patient_detail' pk=patient.pk %}" class="text-decoration-none">{{ patient.last_name|upper }} {{ patient.first_name }}</a><span>{{ patient.treatment_until|date:"d/m/Y" }}</span></li>
-                    {% empty %}<li class="list-group-item text-muted">Aucun traitement ne se termine bientôt.</li>{% endfor %}
-                </ul>
-                <div class="card-footer mt-auto text-muted small">Traitements au long cours, 15 jours avant la fin.</div>
-            </div>
-        </div>
-        <div class="col-md-6 col-xl-4" id="home-vaccines">
-            <div class="card home-card shadow-sm">
-                <div class="card-header d-flex justify-content-between"><span><i class="fas fa-syringe me-2"></i>Rappels de vaccins</span><span class="badge bg-warning text-dark">{{ due_vaccines_count }}</span></div>
-                <ul class="list-group list-group-flush">
-                    {% for vaccination in due_vaccines %}
-                    <li class="list-group-item d-flex justify-content-between"><a href="{% url 'medical_records:patient_detail' pk=vaccination.patient_id %}" class="text-decoration-none">{{ vaccination.patient.last_name|upper }} {{ vaccination.patient.first_name }}<small class="d-block text-muted">{{ vaccination.vaccine }}</small></a><span>{{ vaccination.next_due_on|date:"d/m/Y" }}</span></li>
-                    {% empty %}<li class="list-group-item text-muted">Aucun rappel à faire.</li>{% endfor %}
-                </ul>
-            </div>
-        </div>
-        {% endif %}
-
-        {% if results is not None %}
-        <div class="col-md-6 col-xl-4" id="home-results">
-            <div class="card home-card shadow-sm">
-                <div class="card-header"><i class="fas fa-vials me-2"></i>Résultats à lire{% if results_count %} <span class="badge bg-danger">{{ results_count }}</span>{% endif %}</div>
-                <ul class="list-group list-group-flush">
-                    {% for test in results %}
-                    <li class="list-group-item">
-                        <a href="{% url 'analyses:analyses_test_detail' pk=test.pk %}" class="text-decoration-none">{{ test.patient.last_name|upper }} {{ test.patient.first_name }}</a>
-                        {% if test.has_critical %}<span class="badge bg-danger">Critique</span>{% endif %}{% if test.urgent %} <span class="badge bg-warning text-dark">Urgent</span>{% endif %}
-                        <small class="text-muted d-block">{{ test.get_kind_display }}, reçu le {{ test.received_at|date:"d/m/Y H:i" }}</small>
-                    </li>
-                    {% empty %}
-                    <li class="list-group-item text-muted">Aucun résultat en attente de lecture.</li>
-                    {% endfor %}
-                </ul>
-                <div class="card-footer mt-auto small"><a href="{% url 'analyses:unread_list' %}">Voir tous les résultats à lire</a></div>
-            </div>
-        </div>
+        <section class="panel" id="home-revenue">
+            <div class="panel-head"><h2>Recette</h2><a href="{% url 'billing:revenue_report' %}">Voir les revenus</a></div>
+            <ul class="lines">
+                <li><span>Aujourd'hui<small>{{ revenue.today_visits }} consultation{{ revenue.today_visits|pluralize }}</small></span><strong>{{ revenue.today_income|floatformat:2 }} DA</strong></li>
+                <li><span>Ce mois<small>{{ revenue.month_visits }} consultation{{ revenue.month_visits|pluralize }}</small></span><strong>{{ revenue.month_income|floatformat:2 }} DA</strong></li>
+                <li><span>Mois précédent, au {{ revenue.same_day|date:"d/m" }}<small>{{ revenue.previous_visits }} consultation{{ revenue.previous_visits|pluralize }}{% if revenue.change is not None %}, évolution : {% if revenue.change > 0 %}+{% endif %}{{ revenue.change }} %{% endif %}</small></span><span>{{ revenue.previous_income|floatformat:2 }} DA</span></li>
+            </ul>
+        </section>
         {% endif %}
 
         {% if unpaid_patients is not None %}
-        <div class="col-md-6 col-xl-4" id="home-unpaid">
-            <div class="card home-card shadow-sm">
-                <div class="card-header d-flex justify-content-between">
-                    <span><i class="fas fa-file-invoice-dollar me-2"></i>Impayés</span>
-                    <strong class="text-danger">{{ unpaid_total|floatformat:2 }} DA</strong>
-                </div>
-                <ul class="list-group list-group-flush">
-                    {% for patient in unpaid_patients %}
-                    <li class="list-group-item d-flex justify-content-between">
-                        <a href="{% url 'billing:patient_invoice_list' patient.pk %}" class="text-decoration-none">{{ patient.last_name|upper }} {{ patient.first_name }}</a>
-                        <span>{{ patient.total_unpaid|floatformat:2 }} DA</span>
-                    </li>
-                    {% empty %}
-                    <li class="list-group-item text-muted">Aucun impayé.</li>
-                    {% endfor %}
-                </ul>
-                <div class="card-footer mt-auto"><a href="{% url 'billing:unpaid_invoice_list' %}">Tous les impayés ({{ unpaid_count }} patient{{ unpaid_count|pluralize }})</a></div>
-            </div>
-        </div>
+        <section class="panel" id="home-unpaid">
+            <div class="panel-head"><h2>Impayés</h2><strong>{{ unpaid_total|floatformat:2 }} DA</strong></div>
+            <ul class="lines">
+                {% for patient in unpaid_patients %}<li><a href="{% url 'billing:patient_invoice_list' patient.pk %}">{{ patient }}</a><span>{{ patient.total_unpaid|floatformat:2 }} DA</span></li>
+                {% empty %}<li class="text-muted">Aucun impayé.</li>{% endfor %}
+            </ul>
+            {% if unpaid_count %}<div class="panel-foot"><a href="{% url 'billing:unpaid_invoice_list' %}">Tous les impayés ({{ unpaid_count }} patient{{ unpaid_count|pluralize }})</a></div>{% endif %}
+        </section>
         {% endif %}
 
         {% if admin_stats %}
-        <div class="col-md-6 col-xl-4" id="home-admin">
-            <div class="card home-card shadow-sm">
-                <div class="card-header"><i class="fas fa-shield-halved me-2"></i>Administration</div>
-                <ul class="list-group list-group-flush">
-                    <li class="list-group-item d-flex justify-content-between"><a href="{% url 'accounts:profile_list' %}" class="text-decoration-none">Comptes actifs</a><span>{{ admin_stats.accounts }}</span></li>
-                    <li class="list-group-item d-flex justify-content-between"><span>Connexions échouées depuis 24 h</span><span>{{ admin_stats.login_failures }}</span></li>
-                    <li class="list-group-item d-flex justify-content-between"><a href="{% url 'admin:accounts_accesslog_changelist' %}?action__exact=denied" class="text-decoration-none">Accès refusés depuis 24 h</a><span>{{ admin_stats.denied }}</span></li>
-                </ul>
-                <div class="card-footer mt-auto"><a href="{% url 'dashboard:clinic_settings' %}">Réglages du cabinet</a></div>
-            </div>
-        </div>
+        <section class="panel" id="home-admin">
+            <div class="panel-head"><h2>Administration</h2><a href="{% url 'dashboard:clinic_settings' %}">Réglages</a></div>
+            <ul class="lines">
+                <li><a href="{% url 'accounts:profile_list' %}">Comptes actifs</a><span>{{ admin_stats.accounts }}</span></li>
+                <li><span>Connexions échouées depuis 24 h</span><span>{{ admin_stats.login_failures }}</span></li>
+                <li><a href="{% url 'admin:accounts_accesslog_changelist' %}?action__exact=denied">Accès refusés depuis 24 h</a><span>{{ admin_stats.denied }}</span></li>
+            </ul>
+        </section>
         {% endif %}
     </div>
+
+    {% if suggest_two_factor %}<p class="view-tip" id="home-two-factor"><i class="fas fa-mobile-screen me-2" aria-hidden="true"></i>Protégez votre compte avec votre téléphone, surtout si l'application s'ouvre hors du cabinet. <a href="{% url 'accounts:two_factor_setup' %}">Activer</a></p>{% endif %}
 </div>
 {% endblock %}

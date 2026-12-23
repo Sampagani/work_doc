@@ -577,7 +577,7 @@ class LabTests(Base):
     def test_person_attaches_and_codes_are_remembered(self):
         message = self.waiting(self.hl7())
         page = reverse('lab_import:detail', args=[message.pk])
-        self.assertContains(self.client.get('/'), 'home-lab')
+        self.assertContains(self.client.get('/'), '1 compte rendu du laboratoire')
         self.assertContains(self.client.get(page), 'Proposée d')
         self.client.post(page, {'order': self.order.pk, 'test_0': self.glucose.pk, 'test_1': ''})
         message.refresh_from_db()

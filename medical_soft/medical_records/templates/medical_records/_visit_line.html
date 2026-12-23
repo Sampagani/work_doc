@@ -1,0 +1,5 @@
+<li><a href="{% url 'medical_records:consultation_page' consultation_id=visit.pk %}">
+    <span class="visit-date"><strong>{{ visit.started_at|date:"d/m/Y" }}</strong><small>{{ visit.get_type_display }}, Dr. {{ visit.doctor.last_name|default:visit.doctor.username }}</small></span>
+    <span><strong>{{ visit.chief_complaint|default:"Motif non noté"|truncatechars:120 }}</strong><span>{{ visit.diagnosis|default:"Pas de diagnostic noté"|truncatechars:160 }}</span></span>
+    {% if visit.status == 'in_progress' %}<span class="pill pill-info">En cours</span>{% endif %}
+</a></li>

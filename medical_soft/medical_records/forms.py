@@ -167,11 +167,11 @@ EMPTY_ALLERGIES = {'allergy-TOTAL_FORMS': '0', 'allergy-INITIAL_FORMS': '0'}
 
 class VitalsForm(KeepMissingFieldsMixin, forms.ModelForm):
     # Texte, pour accepter « 98 % » ou « 16 /min » ; clean_* rend un nombre entier.
-    spo2 = forms.CharField(label="SpO2 (%)", required=False, widget=forms.TextInput(attrs={'placeholder': '98 %'}))
+    spo2 = forms.CharField(label="SpO2 (%)", required=False, widget=forms.TextInput(attrs={'placeholder': '98'}))
     respiratory_rate = forms.CharField(
-        label="Fréquence respiratoire", required=False, widget=forms.TextInput(attrs={'placeholder': '16 /min'}))
+        label="Fréquence respiratoire", required=False, widget=forms.TextInput(attrs={'placeholder': '16'}))
     pain = forms.CharField(
-        label="Douleur (0 à 10)", required=False, widget=forms.TextInput(attrs={'placeholder': '0 à 10'}))
+        label="Douleur (0 à 10)", required=False, widget=forms.TextInput(attrs={'placeholder': '0'}))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -183,12 +183,12 @@ class VitalsForm(KeepMissingFieldsMixin, forms.ModelForm):
         fields = ['blood_pressure', 'temperature', 'heart_rate', 'weight',
                   'spo2', 'glycemia', 'respiratory_rate', 'waist', 'pain']
         widgets = {
-            'blood_pressure': forms.TextInput(attrs={'placeholder': '120/80 mmHg'}),
-            'temperature': forms.TextInput(attrs={'placeholder': '37 °C'}),
-            'heart_rate': forms.TextInput(attrs={'placeholder': '70 battements/min'}),
-            'weight': forms.TextInput(attrs={'placeholder': '70 kg'}),
-            'glycemia': forms.TextInput(attrs={'placeholder': '1,00 g/L'}),
-            'waist': forms.TextInput(attrs={'placeholder': '90 cm'}),
+            'blood_pressure': forms.TextInput(attrs={'placeholder': '120/80'}),
+            'temperature': forms.TextInput(attrs={'placeholder': '37'}),
+            'heart_rate': forms.TextInput(attrs={'placeholder': '70'}),
+            'weight': forms.TextInput(attrs={'placeholder': '70'}),
+            'glycemia': forms.TextInput(attrs={'placeholder': '1,00'}),
+            'waist': forms.TextInput(attrs={'placeholder': '90'}),
         }
 
     def clean_blood_pressure(self):
@@ -345,12 +345,13 @@ class TestOrderForm(forms.ModelForm):
         fields = ['test']
 
 class MedicalActForm(forms.ModelForm):
-    medical_act = forms.ModelChoiceField(queryset=MedicalAct.objects.all())
+    medical_act = forms.ModelChoiceField(
+        queryset=MedicalAct.objects.all(), widget=forms.Select(attrs={'class': 'form-select'}))
     class Meta:
         model = ConsultationAct
         fields = ['medical_act', 'notes']
         widgets = {
-            'notes': forms.Textarea(attrs={'rows': 3}),
+            'notes': forms.Textarea(attrs={'rows': 2, 'class': 'form-control'}),
         }
 
 

@@ -327,7 +327,7 @@ class Lot3Tests(TestCase):
         prescription = Prescription.objects.get()
         self.assertEqual(prescription.treatment_until, today + timedelta(days=7))
         self.assertEqual([p.pk for p in ending_treatments()], [self.patient.pk])
-        self.assertContains(self.client.get(reverse('home')), 'FICTIF Zoé')
+        self.assertContains(self.client.get(reverse('home')), 'Traitement au long cours à renouveler avant')
         self.assertContains(self.client.get(self.url('patient_detail', self.patient.pk)), 'à renouveler avant')
         chosen = today + timedelta(days=40)
         self.client.post(submit, self.lines({'medicine': self.bisop.pk}, treatment_until=str(chosen)))

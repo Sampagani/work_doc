@@ -185,7 +185,7 @@ def patient_document_list(request, patient_id):
     return render(request, 'documents/document_list.html', {
         'patient': patient, 'page_obj': Paginator(rows, 25).get_page(request.GET.get('page')),
         'kinds': DOCUMENT_KINDS, 'kind': kind, 'query': query,
-        'consultation': consultations.first(), 'active_tab': 'documents'})
+        'consultation': consultations.first(), 'active_tab': 'documents', 'record_tab': 'documents'})
 
 
 @login_required

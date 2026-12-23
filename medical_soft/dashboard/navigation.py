@@ -8,7 +8,7 @@ from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.permissions import NURSE, can_open, can_prescribe, is_admin, is_care_staff
+from accounts.permissions import NURSE, NURSE_FORBIDDEN_ACTIONS, can_open, can_prescribe, is_admin, is_care_staff
 from analyses.services import unread_orders
 from appointments.models import Appointment
 from appointments.services import Hours
@@ -96,6 +96,17 @@ PATIENT_MENU = [
     ]),
 ]
 
+# Onglets du dossier, sous le nom du patient : (code, nom, page, paramètre). Une page les montre avec « record_tab ».
+RECORD_TABS = [
+    ('summary', 'Résumé', 'medical_records:patient_detail', 'patient'),
+    ('consultation', 'Consultation', 'medical_records:consultation_page', 'consultation'),
+    ('timeline', 'Dossier complet', 'medical_records:patient_timeline', 'patient'),
+    ('prescriptions', 'Ordonnances', 'prescriptions:prescription_list', 'consultation'),
+    ('analyses', 'Analyses', 'analyses:patient_analyses_list', 'consultation'),
+    ('documents', 'Documents', 'documents:patient_documents', 'patient'),
+    ('billing', 'Factures', 'billing:patient_invoice_list', 'patient'),
+]
+
 # Pages que leur vue réserve aux soignants : un administrateur sans rôle de soin y serait renvoyé à l'accueil.
 CARE_ONLY = {
     'medical_records:patient_list', 'medical_records:patient_add', 'appointments:appointment_list',
@@ -156,6 +167,35 @@ def patient_groups(user, consultation, tab):
         if shown:
             groups.append({'title': title, 'folded': folded, 'open': any(link['active'] for link in shown), 'links': shown})
     return groups
+
+
+def record_head(user, patient, tab, visit=None):
+    """Nom du patient, actions et onglets, en haut des pages de son dossier."""
+    open_visit = visit if visit and visit.status == 'in_progress' else patient.patient_consultations.filter(
+        status='in_progress').order_by('-started_at').first()
+    visit = visit or open_visit or patient.patient_consultations.order_by('-started_at').first()
+    tabs = [{'label': label, 'active': code == tab,
+             'url': reverse(view, args=[patient.pk if target == 'patient' else visit.pk])}
+            for code, label, view, target in RECORD_TABS if (target == 'patient' or visit) and _allowed(user, view)]
+    create = []
+    if not patient.archived_at:
+        if open_visit:
+            create = [link for group in patient_groups(user, open_visit, None) if group['title'] == 'Créer'
+                      for link in group['links']]
+        create = [*create, {'label': 'Rendez-vous', 'icon': 'fa-calendar-plus',
+                            'url': f"{reverse('appointments:appointment_add')}?patient={patient.pk}"}]
+    create += [
+        {'label': 'Tâche', 'icon': 'fa-list-check', 'url': f"{reverse('messaging:task_list')}?patient={patient.pk}"},
+        {'label': 'Message à un collègue', 'icon': 'fa-envelope',
+         'url': f"{reverse('messaging:start_conversation')}?patient={patient.pk}"},
+    ]
+    return {
+        'tabs': tabs, 'create': create, 'open_visit': open_visit,
+        'here': tab == 'consultation', 'resume': can_prescribe(user),
+        'can_end': bool(tab == 'consultation' and open_visit and open_visit == visit) and not (
+            user.user_type == NURSE and 'end_consultation' in NURSE_FORBIDDEN_ACTIONS),
+        'can_start': not open_visit and not patient.archived_at and can_prescribe(user),
+    }
 
 
 def _minutes_label(delta):

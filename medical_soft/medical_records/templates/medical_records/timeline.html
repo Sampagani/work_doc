@@ -3,9 +3,8 @@
 {% block title %}Dossier complet - {{ patient }}{% endblock %}
 
 {% block content %}
-<div class="container mt-4">
-    <h2 class="mb-3">Dossier complet de {{ patient }}</h2>
-    <ul class="nav nav-pills mb-3">
+<div class="view">
+    <ul class="nav nav-pills">
         <li class="nav-item"><a class="nav-link {% if not active_type %}active{% endif %}" href="?">Tout</a></li>
         {% for name, label, icon in event_types %}<li class="nav-item"><a class="nav-link {% if active_type == name %}active{% endif %}" href="?type={{ name }}"><i class="fas {{ icon }} me-1"></i>{{ label }}</a></li>{% endfor %}
     </ul>
@@ -20,6 +19,5 @@
         {% empty %}<p class="text-muted">Rien à afficher.</p>{% endfor %}
     </div>
     {% include 'includes/pages.html' %}
-    <a href="{% url 'medical_records:patient_detail' pk=patient.pk %}" class="btn btn-secondary mb-3"><i class="fas fa-arrow-left me-1"></i>Fiche patient</a>
 </div>
 {% endblock %}
