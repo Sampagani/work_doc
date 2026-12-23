@@ -197,7 +197,7 @@ class RoleTests(Base):
         for role, sees_create, sees_revenue in (('doctor', True, True), ('replacement', True, False),
                                                 ('secretary', False, False), ('nurse', False, False)):
             self.client.force_login(self.users[role])
-            page = self.client.get(url).content.decode()
+            page = self.client.get(url).content.decode() + self.client.get(reverse('home')).content.decode()
             self.assertEqual((create in page, revenue in page), (sees_create, sees_revenue), role)
 
     def test_accountant_pages_have_no_clinical_link_or_banner(self):

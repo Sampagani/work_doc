@@ -4,7 +4,7 @@ from pathlib import Path
 
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.utils._os import safe_join
 from django.views.static import serve
 
@@ -14,13 +14,9 @@ from dashboard.home import home_context
 from django.contrib.auth.decorators import login_required
 
 def home(request):
-    """
-    Renders the home page.
-    """
-    if request.user.is_authenticated:
-        return render(request, 'home.html', home_context(request.user))
-    else:
-        return render(request, 'home.html', {'show_auth_links': True})
+    if not request.user.is_authenticated:
+        return redirect('accounts:login')
+    return render(request, 'home.html', home_context(request.user))
 
 
 # Photos des comptes et des patients, affichées aussi sur les factures, et logo du cabinet.

@@ -1,31 +1,21 @@
-<!-- accounts/templates/accounts/login.html -->
-{% load static django_bootstrap5 %}
-{% load crispy_forms_tags %}
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Se connecter</title>
-    <link href="{% static 'bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
-    <link href="{% static 'css/tokens.css' %}" rel="stylesheet">
-    <link href="{% static 'css/layout.css' %}" rel="stylesheet">
-    <link href="{% static 'css/components.css' %}" rel="stylesheet">
-    {% include 'includes/pwa.html' %}
-    {% block head %}{% endblock %}
-</head>
-<body class="auth-page">
-    <div class="auth-card">
-        <h2>Se connecter</h2>
-        {% if expired %}<div class="alert alert-info">Vous avez été déconnecté après une période sans activité.</div>{% endif %}
-        <form method="post">
-            {% csrf_token %}
-            <input type="hidden" name="next" value="{{ next }}">
-            {% bootstrap_form form %}
-            <button type="submit" class="btn btn-primary w-100">Se connecter</button>
-        </form>
+{% extends 'auth_base.html' %}
+{% block content %}
+<h1>Se connecter</h1>
+{% if expired %}<div class="alert alert-info">Vous avez été déconnecté après une période sans activité.</div>{% endif %}
+{% for text in form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ text }}</div>{% endfor %}
+<form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <label for="id_username" class="form-label">Nom d'utilisateur</label>
+    <input type="text" name="username" id="id_username" class="form-control{% if form.username.errors %} is-invalid{% endif %}" value="{{ form.username.value|default:'' }}" maxlength="150" autocomplete="username" autocapitalize="none" spellcheck="false" required{% if not form.username.value %} autofocus{% endif %}>
+    {% for text in form.username.errors %}<div class="invalid-feedback">{{ text }}</div>{% endfor %}
+    <label for="id_password" class="form-label">Mot de passe</label>
+    <div class="password-field">
+        <input type="password" name="password" id="id_password" class="form-control{% if form.password.errors %} is-invalid{% endif %}" autocomplete="current-password" required{% if form.username.value %} autofocus{% endif %}>
+        <button type="button" id="password-show" aria-controls="id_password" hidden>Afficher</button>
     </div>
-    {% block scripts %}{% endblock %}
-    <script src="{% static 'bootstrap/js/bootstrap.bundle.min.js' %}"></script>
-</body>
-</html>
+    {% for text in form.password.errors %}<div class="text-danger small">{{ text }}</div>{% endfor %}
+    <button type="submit" class="btn btn-primary btn-large">Se connecter</button>
+</form>
+<p class="text-muted">Mot de passe oublié ? L'administrateur du cabinet peut vous en donner un nouveau.</p>
+{% endblock %}

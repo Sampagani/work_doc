@@ -1,183 +1,59 @@
-<!-- templates/includes/sidebar.html -->
-{% load static %}
-<div class="sidebar d-flex flex-column" id="sidebar"> <!-- Main sidebar container -->
-
-    {% if consultation %}
-        <!-- Patient Profile Card (Shows only when consultation context is available) -->
-        <div class="patient-card" id="patientCard">
-            <a href="{% url 'medical_records:patient_detail' pk=consultation.patient.pk %}" class="text-decoration-none text-white">
-                <div class="d-flex flex-column align-items-center">
-                    {% include 'includes/avatar.html' with person=consultation.patient extra='avatar-xl mb-3' %}
-                    <div class="w-100 d-flex justify-content-between align-items-center px-2">
-                        <span class="fw-medium">{{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }}</span>
-                        {% if consultation.patient.age is not None %}
-                            <span class="badge bg-warning text-dark">{{ consultation.patient.age }} ans</span>
-                        {% endif %}
-                    </div>
-                     <div class="mt-2 w-100 d-flex justify-content-between text-muted small">
-                         <span>Dossier n° {{ consultation.patient.pk }}</span>
-                         <span class="{% if consultation.status == 'in_progress' %}text-success{% elif consultation.status == 'completed' %}text-secondary{% else %}text-warning{% endif %}">{{ consultation.get_status_display }}</span>
-                     </div>
-                </div>
-            </a>
-        </div>
-    {% endif %}
-
-    <!-- Navigation Links -->
-    <div class="sidebar-scroll flex-grow-1" id="sidebar-scroll"> {# Scrollable container #}
-        <ul class="nav flex-column px-2">
-            {# Include the actual menu items from a separate file for better organization #}
-            {% include 'includes/sidebar_menu_items.html' %}
-        </ul>
+{# Menu de gauche. Son contenu est décrit dans dashboard/navigation.py. #}
+<aside class="sidebar" id="sidebar" aria-label="Menu">
+    <div class="sidebar-top">
+        <a href="{% url 'home' %}" class="sidebar-clinic" title="{{ clinic.name }}">{{ clinic.name|default:"Medical Soft" }}</a>
+        <button type="button" class="sidebar-close" id="sidebar-close" aria-label="Fermer le menu"><i class="fas fa-xmark" aria-hidden="true"></i></button>
     </div>
+    {% if is_care_staff %}{% include 'includes/global_search.html' %}{% endif %}
 
-    <!-- User Profile Footer -->
-    <div class="sidebar-footer mt-auto" id="sidebar-footer">
-        {% if user.is_authenticated %}
-        <div class="user-dropdown">
-            <button class="btn w-100 text-start p-0 border-0 bg-transparent text-white" id="userDropdownButton">
-                <div class="d-flex align-items-center">
-                    {% include 'includes/avatar.html' with person=user extra='me-3' %}
-                    <div class="flex-grow-1">
-                        <div class="fw-medium">{{ user.first_name|default:user.username }}</div>
-                        <div class="small text-muted">{{ user.get_user_type_display|default:"Utilisateur" }}</div>
+    <div class="sidebar-scroll" id="sidebar-scroll">
+        {% if consultation %}
+        <nav class="menu-tiles" aria-label="Menu principal">
+            {% for section in sections %}<a href="{{ section.url }}"><i class="fas {{ section.icon }}" aria-hidden="true"></i>{{ section.short }}{% if section.code == 'messages' %}{% include 'includes/menu_count.html' with count=unread_messages live=True %}{% else %}{% include 'includes/menu_count.html' with count=section.count %}{% endif %}</a>{% endfor %}
+        </nav>
+        <a href="{% url 'medical_records:patient_detail' pk=consultation.patient_id %}" class="menu-patient">
+            {% include 'includes/avatar.html' with person=consultation.patient %}
+            <span><strong>{{ consultation.patient }}</strong>{% if consultation.patient.age is not None %}{{ consultation.patient.age }} ans, d{% else %}D{% endif %}ossier {{ consultation.patient_id }}<br>Consultation : {{ consultation.get_status_display|lower }}</span>
+        </a>
+        <nav aria-label="Menu du patient">
+            {% for group in groups %}
+            {% if group.folded %}<details class="menu-group"{% if group.open %} open{% endif %}><summary>{{ group.title }}</summary>{% else %}<div class="menu-group"><h2>{{ group.title }}</h2>{% endif %}
+                <ul>{% for link in group.links %}<li><a href="{{ link.url }}" class="menu-link menu-link-small"{% if link.active %} aria-current="page"{% endif %}><i class="fas {{ link.icon }}" aria-hidden="true"></i>{{ link.label }}</a></li>{% endfor %}</ul>
+            {% if group.folded %}</details>{% else %}</div>{% endif %}
+            {% endfor %}
+        </nav>
+        {% else %}
+        <nav aria-label="Menu principal">
+            <ul>
+                {% for section in sections %}
+                <li>
+                    <div class="menu-row{% if section.active %} menu-row-active{% endif %}">
+                        <a href="{{ section.url }}" class="menu-link"{% if section.active %} aria-current="true"{% endif %}><i class="fas {{ section.icon }}" aria-hidden="true"></i>{{ section.label }}{% if section.code == 'messages' %}{% include 'includes/menu_count.html' with count=unread_messages live=True %}{% else %}{% include 'includes/menu_count.html' with count=section.count %}{% endif %}</a>
+                        {% if section.pages|length > 1 %}<button type="button" class="menu-toggle" aria-expanded="{{ section.active|yesno:'true,false' }}" aria-controls="menu-{{ section.code }}" aria-label="Pages de la partie {{ section.label }}"><i class="fas fa-chevron-down" aria-hidden="true"></i></button>{% endif %}
                     </div>
-                    <i class="fas fa-chevron-down text-muted small"></i>
-                </div>
-            </button>
-            <!-- Dropdown Menu -->
-            <div class="user-dropdown-menu" id="userDropdownMenu">
-                <a href="{% url 'accounts:profile_detail' pk=user.pk %}" class="user-dropdown-item">
-                    <i class="fas fa-user me-2"></i> Mon profil
-                </a>
-                <a href="{% url 'accounts:profile_edit' pk=user.pk %}" class="user-dropdown-item">
-                    <i class="fas fa-cog me-2"></i> Modifier mon profil
-                </a>
-                <a href="{% url 'accounts:password_change' %}" class="user-dropdown-item">
-                    <i class="fas fa-key me-2"></i> Mot de passe
-                </a>
-                <div class="user-dropdown-divider"></div>
-                 <form method="post" action="{% url 'logout' %}" class="d-inline">
-                     {% csrf_token %}
-                     <button type="submit" class="user-dropdown-item text-danger border-0 bg-transparent w-100 text-start">
-                         <i class="fas fa-sign-out-alt me-2"></i> Se déconnecter
-                     </button>
-                 </form>
-            </div>
-        </div>
+                    {% if section.pages|length > 1 %}<ul class="menu-pages" id="menu-{{ section.code }}"{% if not section.active %} hidden{% endif %}>
+                        {% for page in section.pages %}<li><a href="{{ page.url }}"{% if page.active %} aria-current="page"{% endif %}>{{ page.label }}</a></li>{% endfor %}
+                    </ul>{% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+        </nav>
+        {% if day %}
+        <section class="my-day" id="my-day" aria-labelledby="my-day-title">
+            <h2 id="my-day-title">{% if user.user_type == 'doctor' or user.user_type == 'replacement' %}Ma journée{% else %}La journée{% endif %}</h2>
+            {% if day.lines %}
+            <ol>
+                {% for line in day.lines %}<li><a href="{{ line.url }}" class="day-line day-{{ line.state }}"><time>{{ line.time|time:"H:i" }}</time><span class="day-dot"></span><span class="day-text">{% if line.patient %}{{ line.patient }}{% if line.detail %}<small>{{ line.detail }}</small>{% endif %}{% else %}{{ line.detail }}{% endif %}</span></a></li>{% endfor %}
+            </ol>
+            {% if day.more %}<a href="{% url 'appointments:appointment_list' %}" class="my-day-more">Voir toute la journée</a>{% endif %}
+            {% else %}<p>Aucun rendez-vous aujourd'hui.</p>{% endif %}
+        </section>
+        {% endif %}
         {% endif %}
     </div>
-</div>
 
-<!-- JavaScript -->
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    const sidebar = document.getElementById('sidebar');
-    const mobileSidebarToggle = document.getElementById('mobileSidebarToggle'); // From navbar
-    const userDropdownButton = document.getElementById('userDropdownButton');
-    const userDropdownMenu = document.getElementById('userDropdownMenu');
-    const scrollableSidebar = document.getElementById('sidebar-scroll');
-    const storageKey = 'sidebarScrollPosition';
-    let backdrop = null; // Variable to hold the backdrop element
-
-    // --- Mobile Sidebar Toggle ---
-    if (mobileSidebarToggle && sidebar) {
-        mobileSidebarToggle.addEventListener('click', function() {
-            const isShown = sidebar.classList.toggle('show');
-            document.body.classList.toggle('mobile-sidebar-open', isShown);
-            toggleBackdrop(isShown);
-        });
-    }
-
-    // --- Backdrop Management ---
-    function toggleBackdrop(show) {
-        if (show) {
-            if (!backdrop) {
-                backdrop = document.createElement('div');
-                backdrop.className = 'sidebar-backdrop';
-                backdrop.addEventListener('click', closeMobileSidebar);
-                document.body.appendChild(backdrop);
-            }
-            // Timeout to allow CSS transition to apply
-            setTimeout(() => {
-                if (backdrop) backdrop.classList.add('show');
-            }, 10);
-        } else {
-            if (backdrop) {
-                backdrop.classList.remove('show');
-                // Remove backdrop from DOM after transition
-                setTimeout(() => {
-                    if (backdrop && !backdrop.classList.contains('show')) {
-                        backdrop.remove();
-                        backdrop = null;
-                    }
-                }, 300); // Match CSS transition duration
-            }
-        }
-    }
-
-    function closeMobileSidebar() {
-        if (sidebar && sidebar.classList.contains('show')) {
-            sidebar.classList.remove('show');
-            document.body.classList.remove('mobile-sidebar-open');
-            toggleBackdrop(false);
-        }
-    }
-
-    // --- User Dropdown Toggle ---
-    if (userDropdownButton && userDropdownMenu) {
-        userDropdownButton.addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            const isShown = userDropdownMenu.classList.toggle('show');
-            const chevron = this.querySelector('i.fa-chevron-down');
-            if (chevron) {
-                 chevron.style.transform = isShown ? 'rotate(180deg)' : 'rotate(0deg)';
-                 chevron.style.transition = 'transform 0.2s ease';
-            }
-        });
-
-        document.addEventListener('click', function(e) {
-            if (userDropdownButton && userDropdownMenu && userDropdownMenu.classList.contains('show')) {
-                if (!userDropdownButton.contains(e.target) && !userDropdownMenu.contains(e.target)) {
-                    userDropdownMenu.classList.remove('show');
-                    const chevron = userDropdownButton.querySelector('i.fa-chevron-down');
-                     if (chevron) {
-                         chevron.style.transform = 'rotate(0deg)';
-                     }
-                }
-            }
-        });
-    }
-
-    // --- Scroll Position Persistence ---
-    if (scrollableSidebar) {
-        const savedScrollPos = sessionStorage.getItem(storageKey);
-        if (savedScrollPos !== null) {
-            setTimeout(() => {
-                scrollableSidebar.scrollTop = parseInt(savedScrollPos, 10);
-            }, 50);
-        }
-
-        scrollableSidebar.addEventListener('click', function(event) {
-            const link = event.target.closest('a.nav-link');
-            const mainNavList = scrollableSidebar.querySelector('ul.nav');
-            if (link && mainNavList && mainNavList.contains(link)) {
-                sessionStorage.setItem(storageKey, scrollableSidebar.scrollTop);
-            }
-        });
-    }
-
-    // --- Active Link Highlighting in Dropdowns (if any) ---
-    const activeDropdownItem = document.querySelector('.sidebar .dropdown-item.active');
-    if (activeDropdownItem) {
-        const parentDropdown = activeDropdownItem.closest('.dropdown');
-        if (parentDropdown) {
-            const toggle = parentDropdown.querySelector('.dropdown-toggle');
-            if (toggle) {
-                toggle.classList.add('active-parent');
-            }
-        }
-    }
-});
-</script>
+    <div class="sidebar-user">
+        <a href="{% url 'accounts:profile_detail' pk=user.pk %}" title="Mon profil">{% include 'includes/avatar.html' with person=user %}<span><strong>{{ user.display_name }}</strong>Mon profil</span></a>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Se déconnecter</button></form>
+    </div>
+</aside>

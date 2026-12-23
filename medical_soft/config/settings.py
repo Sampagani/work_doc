@@ -217,7 +217,7 @@ LOGGING = {
 
 # Application installable (voir progressive_web_app/views.py)
 PWA_APP_NAME = "Medical Soft"
-PWA_APP_THEME_COLOR = "#212529"
+PWA_APP_THEME_COLOR = "#0f2c55"
 
 # Sauvegardes chiffrées. Un autre dossier se choisit dans la page « Sauvegardes ».
 BACKUP_FOLDER = BASE_DIR / 'sauvegardes'

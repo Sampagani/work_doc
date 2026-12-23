@@ -1,6 +1,7 @@
-{% extends 'accounts/two_factor_base.html' %}
+{% extends 'auth_base.html' %}
+{% block title %}Double authentification{% endblock %}
 {% block content %}
-<h1 class="h4">Double authentification</h1>
+<h1>Double authentification</h1>
 <p class="alert alert-success">Active depuis le {{ device.confirmed_at|date:"d/m/Y" }}. Codes de secours restants : {{ device.recovery_codes|length }}.</p>
 <form method="post" action="{% url 'accounts:two_factor_codes' %}">{% csrf_token %}
     <input type="password" name="password" class="form-control mb-2" required autocomplete="current-password" aria-label="Votre mot de passe" placeholder="Votre mot de passe">

@@ -1,0 +1,16 @@
+{# Panneau à côté de la connexion : la journée du cabinet. #}
+{% load static %}<section class="clinic-day" id="clinic-day" data-start="{{ start }}" data-end="{{ end }}" data-minutes="{{ minutes }}">
+    <div class="clinic-day-name">{{ clinic.name|default:"Medical Soft" }}</div>
+    <div class="clinic-day-body">
+        <div class="clinic-day-text">
+            <p class="clinic-day-date">{{ weekday }} <br>{{ day }}</p>
+            <p>{{ text }}</p>
+        </div>
+        <div class="clinic-clock" aria-hidden="true">
+            {% if open_from %}<span class="clock-open" style="top: {{ open_from }}%; bottom: {{ open_to }}%"></span>{% endif %}
+            {% for tick in ticks %}<span class="clock-tick{% if tick.open %} clock-tick-open{% endif %}" style="top: {{ tick.at }}%">{{ tick.label }}</span>{% endfor %}
+            <span class="clock-now" id="clock-now" style="top: {{ now_at|default:0 }}%"{% if not now_at %} hidden{% endif %}><span class="clock-dot"></span><span id="clock-time">{{ now }}</span></span>
+        </div>
+    </div>
+</section>
+<script src="{% static 'js/login.js' %}" defer></script>

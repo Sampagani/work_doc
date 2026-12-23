@@ -1,6 +1,6 @@
-<form class="global-search d-flex my-2 my-lg-0" role="search" action="{% url 'medical_records:patient_list' %}" id="global-search">
-    <input type="search" name="q" class="form-control form-control-sm" placeholder="Chercher un patient…" aria-label="Chercher un patient" autocomplete="off">
-    <div class="global-search-results list-group shadow" id="global-search-results"></div>
+<form class="global-search" role="search" action="{% url 'medical_records:patient_list' %}" id="global-search">
+    <input type="search" name="q" class="form-control" placeholder="Nom, téléphone, n°" aria-label="Chercher un patient" autocomplete="off">
+    <div class="global-search-results list-group" id="global-search-results"></div>
 </form>
 <script>
 (function () {

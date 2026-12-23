@@ -1,0 +1,19 @@
+{# Connexion et double authentification : la journée du cabinet d'un côté, la saisie de l'autre. #}
+{% load navigation %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Se connecter{% endblock %}</title>
+    {% include 'includes/head_styles.html' %}
+    {% include 'includes/pwa.html' %}
+</head>
+<body class="auth-page">
+    {% clinic_day %}
+    <main class="auth-main"><div class="auth-form">
+        {% for message in messages %}<div class="alert alert-{{ message.tags }}">{{ message }}</div>{% endfor %}
+        {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+        {% block content %}{% endblock %}
+    </div></main>
+</body>
+</html>

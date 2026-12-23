@@ -1,14 +1,33 @@
 /* 3. Éléments réutilisés sur plusieurs pages. */
 
-/* Bandeau de sécurité du patient : reste visible pendant le défilement, juste sous le menu. */
-.patient-banner { position: sticky; top: var(--bar-height); z-index: 1010; margin-bottom: 1rem; }
+/* Bootstrap aux couleurs du cabinet */
+a { color: var(--color-action); }
+a:hover { color: var(--color-action-strong); }
+.text-muted { color: var(--color-text-muted) !important; }
+.text-primary { color: var(--color-action) !important; }
+.bg-primary { background-color: var(--color-action) !important; }
+.btn { border-radius: var(--radius); }
+.btn-primary, .btn-outline-primary:hover, .btn-outline-primary.active, .btn-check:checked + .btn-outline-primary { border-color: var(--color-action); background: var(--color-action); color: var(--color-on-dark); }
+.btn-primary:hover, .btn-primary:focus, .btn-primary:active, .btn-primary:disabled { border-color: var(--color-action-strong); background: var(--color-action-strong); color: var(--color-on-dark); }
+.btn-outline-primary { border-color: var(--color-action); color: var(--color-action); }
+.btn-link { color: var(--color-action); }
+.form-control, .form-select { border-radius: var(--radius); }
+.form-control, .form-select, .form-check-input { border-color: var(--color-field); color: var(--color-text); }
+.form-control:focus, .form-select:focus, .form-check-input:focus { border-color: var(--color-action); box-shadow: 0 0 0 .2rem var(--color-border); }
+.form-check-input:checked { border-color: var(--color-action); background-color: var(--color-action); }
+.nav-link { color: var(--color-action); }
+.nav-pills .nav-link.active, .page-item.active .page-link, .dropdown-item.active, .dropdown-item:active, .list-group-item.active { border-color: var(--color-action); background-color: var(--color-action); color: var(--color-on-dark); }
+.page-link { color: var(--color-action); }
+
+/* Bandeau de sécurité du patient : reste visible pendant le défilement, en haut de l'écran. */
+.patient-banner { position: sticky; top: 0; z-index: 1010; margin-bottom: 1rem; }
 .patient-banner-alert { padding: .6rem 1rem; border-radius: var(--radius); background: var(--color-danger); color: var(--color-on-dark); }
 .patient-banner-item { display: inline-block; margin-left: .5rem; padding: 0 .5rem; border-radius: .25rem; background: var(--color-surface); color: var(--color-danger-text); font-weight: 600; }
 .patient-banner-unknown { padding: .5rem 1rem; border-radius: var(--radius); background: var(--color-warning-soft); color: var(--color-warning-text); }
 .patient-banner-note { padding: .25rem 1rem; border-radius: var(--radius); background: var(--color-surface-soft); font-size: .9rem; }
 
 /* Portrait : la vraie photo, sinon les initiales. Jamais la photo d'une autre personne. */
-.avatar { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 45px; height: 45px; overflow: hidden; border-radius: 50%; background: var(--color-surface-strong); color: var(--color-text); font-size: 1rem; font-weight: 600; line-height: 1; object-fit: cover; }
+.avatar { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 45px; height: 45px; overflow: hidden; border-radius: 50%; background: var(--color-menu-text); color: var(--color-menu); font-size: 1rem; font-weight: 600; line-height: 1; object-fit: cover; }
 .avatar-sm { width: 35px; height: 35px; font-size: .8rem; }
 .avatar-lg { width: 60px; height: 60px; font-size: 1.3rem; }
 .avatar-xl { width: 80px; height: 80px; font-size: 1.7rem; }
@@ -17,13 +36,13 @@
 /* Messages de l'application, en bas : ils ne cachent jamais le bandeau des allergies. */
 .alert { margin-bottom: .5rem; }
 .messages-container { position: fixed; right: 15px; bottom: 15px; z-index: 1050; max-width: 400px; }
-@media (max-width: 991.98px) { .messages-container { left: 15px; max-width: none; } }
-.session-warning { position: fixed; top: 4rem; left: 50%; z-index: 2000; max-width: 24rem; transform: translateX(-50%); }
+@media (max-width: 991.98px) { .messages-container { bottom: calc(var(--phone-menu-height) + env(safe-area-inset-bottom) + .5rem); left: 15px; max-width: none; } }
+.session-warning { position: fixed; top: 1rem; left: 50%; z-index: 2000; max-width: 24rem; transform: translateX(-50%); }
 
 /* Titres et en-têtes de couleur */
 .page-heading { padding: 10px; border-radius: 5px; background: var(--color-action); color: var(--color-on-dark); }
 .table-head { background: var(--color-action); color: var(--color-on-dark); }
-.date-head { background: var(--color-bar); color: var(--color-on-dark); }
+.date-head { background: var(--color-menu); color: var(--color-on-dark); }
 .shadow-soft { box-shadow: var(--shadow-soft); }
 
 /* Cartes */

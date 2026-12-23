@@ -1,52 +1,55 @@
-/* 1. Valeurs communes : couleurs, tailles, arrondis. Changez une couleur ici, elle change partout. */
+/* 1. Valeurs communes : police, couleurs, tailles. Changez une couleur ici, elle change partout. */
+
+/* Atkinson Hyperlegible Next (licence libre, static/fonts) : 0 et O, 1 et l restent différents. */
+@font-face { font-family: 'Atkinson'; font-weight: 200 800; font-display: swap; src: url(../fonts/atkinson-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Atkinson'; font-weight: 200 800; font-display: swap; src: url(../fonts/atkinson-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
 :root {
+    --font: 'Atkinson', 'Segoe UI', system-ui, sans-serif;
+
     /* Structure */
-    --bar-height: 3.5rem;
-    --sidebar-width: 280px;
-    --radius: .375rem;
+    --sidebar-width: 17rem;
+    --phone-menu-height: 3.75rem;
+    --radius: .5rem;
     --radius-large: .625rem;
 
     /* Fond, texte, traits */
-    --color-page: #fbfce6;
+    --color-page: #edf2f7;
     --color-surface: #fff;
-    --color-surface-soft: #f8f9fa;
-    --color-surface-strong: #e9ecef;
-    --color-text: #212529;
-    --color-text-muted: #6c757d;
-    --color-border: #dee2e6;
+    --color-surface-soft: #f5f8fb;
+    --color-surface-strong: #dfe7f0;
+    --color-text: #10233f;
+    --color-text-muted: #4a5d78;
+    --color-border: #cbd7e4;
+    --color-field: #7b8faa;
 
-    /* Menu du haut et barre latérale */
-    --color-bar: #212529;
-    --color-bar-soft: #343a40;
-    --color-bar-line: #495057;
-    --color-bar-text: #adb5bd;
-    --color-bar-end: #5a9bd5;
+    /* Menu et connexion */
+    --color-menu: #0f2c55;
+    --color-menu-line: #355687;
+    --color-menu-hover: #1b3d6e;
+    --color-menu-active: #1f5db8;
+    --color-menu-text: #dce7f5;
+    --color-menu-muted: #a9bdd8;
+    --color-menu-open: #9cc3f5;
 
     /* Actions */
-    --color-action: #0d6efd;
+    --color-action: #1450a3;
+    --color-action-strong: #0f2c55;
+    --color-selected: #e1ecfa;
     --color-on-dark: #fff;
 
+    /* L'heure actuelle et les compteurs, rien d'autre */
+    --color-now: #f2b233;
+
     /* États : le rouge « danger » est celui des allergies */
-    --color-danger: #b02a37;
+    --color-danger: #a61b1b;
     --color-danger-text: #842029;
     --color-warning: #ffc107;
-    --color-warning-soft: #fff3cd;
-    --color-warning-text: #664d03;
-    --color-notice: #dc3545;
+    --color-warning-soft: #fff0cc;
+    --color-warning-text: #6b4200;
 
     /* Agenda */
     --color-agenda-head: #08805c;
-
-    /* Icônes de la barre latérale */
-    --icon-blue: #0dcaf0;
-    --icon-purple: #6f42c1;
-    --icon-green: #198754;
-    --icon-red: #dc3545;
-    --icon-yellow: #ffc107;
-    --icon-indigo: #6610f2;
-    --icon-pink: #d63384;
-    --icon-teal: #20c997;
-    --icon-orange: #fd7e14;
 
     /* Cartes de la consultation */
     --tile-mint: linear-gradient(135deg, #a8e6cf 0%, #7dd3c0 100%);

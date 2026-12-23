@@ -11,7 +11,7 @@
 - **Langue :** l'interface est en français. Les libellés anglais cités dans ce document sont les anciens ; les valeurs enregistrées en base n'ont pas changé.
 - **Réglages du cabinet :** modèle `dashboard.ClinicSettings` (une seule ligne), page `/dashboard/settings/`, réservée à l'administrateur. Nom, adresse, téléphone, logo, en-tête imprimé, horaires, jours fermés, premier jour de la semaine, durée d'un rendez-vous (5 à 240 minutes). Ces valeurs remplacent les horaires et la durée écrits en dur (section 3.3).
 - **Accueil :** `dashboard/home.py` choisit les blocs selon le rôle.
-- **Recherche :** `medical_records/search.py`, commune à la liste, à l'agenda et à la barre du haut. Elle tient compte des accents ; l'alerte de doublon, elle, les ignore.
+- **Recherche :** `medical_records/search.py`, commune à la liste, à l'agenda et au menu. Elle tient compte des accents ; l'alerte de doublon, elle, les ignore.
 - **Nouvelles adresses :** `/dashboard/settings/` et `/dashboard/medicaltests/update/<id>/`.
 - **Fichiers locaux :** Font Awesome 6.5.1 et Chart.js 4 sont dans `static/`. Aucune page ne charge de fichier depuis Internet.
 
@@ -956,7 +956,7 @@ Depuis le lot 4, chaque résultat est enregistré dans le dossier. CHA₂DS₂-V
 ### 7.9 Messagerie (`messaging`)
 
 - Conversations à deux entre utilisateurs.
-- Recherche d'un destinataire, compteur de messages non lus dans la barre du haut.
+- Recherche d'un destinataire, compteur de messages non lus dans le menu.
 - Indicateur « envoyé » ou « lu ».
 - Nouveaux messages affichés sans recharger la page ; patient lié à un message ; tâches.
 
@@ -1033,36 +1033,40 @@ stateDiagram-v2
 
 | Zone | Contenu |
 |---|---|
-| Barre du haut | Home, Patients, Appointments, Billing, Dashboard, Messages, Log Out |
-| Barre de gauche (280 px) | **Hors consultation** : 4 liens. **En consultation** : carte du patient et tous les outils de la consultation |
-| Bas de la barre de gauche | Utilisateur, son rôle, Profile, Settings, Sign Out |
-| Centre | Messages de confirmation, puis la page |
+| Menu de gauche, ordinateur | Nom du cabinet, recherche d'un patient, parties du menu avec leurs pages, « Ma journée », compte connecté |
+| Menu du bas, téléphone et tablette (moins de 992 px) | Quatre parties et « Plus », qui ouvre le menu de gauche |
+| Centre | Bandeau des allergies, puis la page. Il n'y a plus de barre en haut |
+| Connexion et double authentification | Date, horaires et heure du cabinet à côté de la saisie. Aucune donnée de patient |
 
-La page d'accueil est à part : elle a la barre de gauche mais **pas la barre du haut** ✅.
+Le menu est décrit dans `dashboard/navigation.py`. Chacun n'y voit que les pages que `accounts/permissions.py` lui ouvre.
 
-### 9.2 Menu en contexte de consultation
+**Ma journée** : rendez-vous du jour, patients qui attendent (même sans rendez-vous), consultation en cours, temps libre entre deux rendez-vous. Un médecin voit les siens et ceux sans médecin ; l'infirmier et le secrétariat voient tout. Huit lignes au plus. Elle est calculée à l'ouverture de chaque page.
 
-Consultation · Consultation History · E-Prescription · Special E-Prescription · Prescriptions List · Create Analyses Test · Analyses List · Orient · Orientation Letters · Certificate · Medical Certificates · SCORE2 · SCORE2-OP · SCORE2-Diabetes · Patient Report
+### 9.2 Menu pendant une consultation
+
+Le menu principal est réduit à des icônes nommées, puis viennent le patient et quatre groupes : Dossier, Créer, Historique et rapport (replié), Calculs de risque (replié). Un groupe replié s'ouvre quand sa page est affichée.
 
 ### 9.3 Organisation du style
 
 | Fichier de `static/css` | Contenu |
 |---|---|
-| `tokens.css` | Couleurs, hauteur du menu, arrondis, ombres. Une couleur se change ici |
-| `layout.css` | Page, menu du haut, barre latérale, largeurs, connexion |
-| `components.css` | Bandeau des allergies, portraits, messages, cartes, tableaux |
+| `tokens.css` | Police, couleurs, tailles, arrondis, ombres. Une couleur se change ici |
+| `layout.css` | Page, menu de gauche, menu du téléphone, largeurs, connexion |
+| `components.css` | Couleurs de Bootstrap, bandeau des allergies, portraits, messages, cartes, tableaux |
 | `pages.css` | Ce qui ne sert qu'à une page (agenda, consultation, messagerie…) |
 | `document.css`, `invoice.css` | Documents et factures imprimés |
 
-Une page n'écrit ni bloc `<style>` ni couleur : `dashboard/test_design.py` le vérifie. Le menu du haut garde une seule ligne, car le bandeau des allergies se colle dessous. Un patient sans photo est montré par ses initiales (`includes/avatar.html`).
+Une page n'écrit ni bloc `<style>` ni couleur : `dashboard/test_design.py` le vérifie. Le bandeau des allergies se colle en haut de l'écran. La police est Atkinson Hyperlegible Next (licence libre, `static/fonts`), choisie car 0 et O, 1 et l y restent différents. Un patient sans photo est montré par ses initiales (`includes/avatar.html`).
 
 ### 9.3 bis Couleurs
 
 | Couleur | Code | Usage |
 |---|---|---|
-| Crème | `#fbfce6` | Fond des pages |
-| Anthracite | `#212529`, `#343a40` | Barre latérale, départ du dégradé du haut |
-| Bleu | `#0d6efd` | Boutons principaux, onglet actif, en-têtes |
+| Fond | `#edf2f7` | Fond des pages |
+| Nuit | `#0f2c55` | Menu et connexion |
+| Bleu | `#1450a3` | Boutons principaux, liens, onglet actif |
+| Ambre | `#f2b233` | L'heure actuelle et les compteurs, rien d'autre |
+| Rouge foncé | `#a61b1b` | Allergies |
 | Vert | `#198754` | Valider, démarrer, terminer |
 | Jaune | `#ffc107` | Liste d'attente, modifier, alerte |
 | Rouge | `#dc3545` | Supprimer, retard, micro |
@@ -1093,8 +1097,7 @@ Essai fait en 390 × 844 pixels ✅ :
 | Rendez-vous | **Déborde** : la page fait 463 pixels de large, les statuts sont coupés |
 | Patients, factures | Tableaux à faire défiler sur le côté, actions cachées à droite |
 | Ordonnance | 7 colonnes de saisie, difficile au doigt |
-| Barre du haut | Deux boutons « menu » identiques, à gauche et à droite |
-| Accueil | Pas de bouton pour ouvrir le menu |
+| Menu | En bas de l'écran, au pouce. Essayé de 320 à 1920 pixels |
 
 💡 L'application est pensée pour l'ordinateur et reste utilisable en dépannage sur téléphone.
 

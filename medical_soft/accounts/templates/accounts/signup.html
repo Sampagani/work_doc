@@ -1,29 +1,16 @@
-<!-- accounts/templates/accounts/signup.html -->
-{% load static django_bootstrap5 %}
-{% load crispy_forms_tags %}
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Créer un compte</title>
-    <link href="{% static 'bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
-    <link href="{% static 'css/tokens.css' %}" rel="stylesheet">
-    <link href="{% static 'css/layout.css' %}" rel="stylesheet">
-    <link href="{% static 'css/components.css' %}" rel="stylesheet">
-    {% block head %}{% endblock %}
-</head>
-<body class="auth-page">
-    <div class="auth-card">
-        <h2>Créer un compte</h2>
-        <form method="post">
-            {% csrf_token %}
-            {% bootstrap_form form %}
-            <button type="submit" class="btn btn-primary w-100">Créer un compte</button>
-        </form>
-        <p class="mt-3 text-center"><a href="{% url 'accounts:profile_list' %}">Retour à la liste</a></p>
-    </div>
-    {% block scripts %}{% endblock %}
-    <script src="{% static 'bootstrap/js/bootstrap.bundle.min.js' %}"></script>
-</body>
-</html>
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block title %}Créer un compte{% endblock %}
+
+{% block content %}
+<div class="container mt-4 width-sm">
+    <h2>Créer un compte</h2>
+    <form method="post">
+        {% csrf_token %}
+        {% bootstrap_form form %}
+        <button type="submit" class="btn btn-primary">Créer un compte</button>
+        <a href="{% url 'accounts:profile_list' %}" class="btn btn-secondary">Retour à la liste</a>
+    </form>
+</div>
+{% endblock %}

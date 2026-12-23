@@ -2,16 +2,16 @@
 from django.test import TestCase
 from .models import Prescription, PrescriptionItem
 from medical_records.models import Patient, Medicine, Consultation
-from django.contrib.auth.models import User
+from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 class PrescriptionModelTest(TestCase):
     def setUp(self):
         # Create a user
-        self.user = User.objects.create_user(username='testuser', password='testpassword')
+        self.user = get_user_model().objects.create_user(username='testuser', password='testpassword')
 
         # Create a patient
-        self.patient = Patient.objects.create(first_name='John', last_name='Doe')
+        self.patient = Patient.objects.create(first_name='John', last_name='Doe', date_of_birth='1970-01-01', gender='male')
 
         # Create a consultation
         self.consultation = Consultation.objects.create(patient=self.patient, doctor=self.user, started_at=timezone.now())
@@ -36,9 +36,9 @@ class PrescriptionModelTest(TestCase):
             medicine=self.medicine,
             dosage=1.0,
             form='comprime',
-            frequency='OD',
-            quantity='day',
+            frequency='jour',
+            quantity=1,
             instructions='Take with food'
         )
         self.assertIsInstance(prescription_item, PrescriptionItem)
-        self.assertEqual(prescription_item.__str__(), "Aspirin - Once daily")
+        self.assertEqual(prescription_item.__str__(), "Aspirin - jour")

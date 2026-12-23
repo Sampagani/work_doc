@@ -73,10 +73,8 @@ class AccessControlTests(TestCase):
         self.assertNotEqual(self.consultation.status, 'completed')
 
     def test_public_pages(self):
-        for name in ('home', 'accounts:login'):
-            response = self.client.get(reverse(name))
-            self.assertEqual(response.status_code, 200)
-            self.assertNotContains(response, reverse('accounts:signup'))
+        self.assertRedirects(self.client.get(reverse('home')), reverse('accounts:login'))
+        self.assertNotContains(self.client.get(reverse('accounts:login')), reverse('accounts:signup'))
 
     def test_login_and_logout(self):
         self.client.post(reverse('accounts:login'), {'username': 'doctor', 'password': 'Zx9!kkqpw'})
