@@ -7,7 +7,7 @@
         {% if can_restore %}
         <form method="post" action="{% url 'medical_records:patient_restore' pk=patient.pk %}" class="d-inline">
             {% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-secondary">Restaurer</button>
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Restaurer</button>
         </form>
         {% endif %}
     </div>

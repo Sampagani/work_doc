@@ -2,25 +2,24 @@
 {% load django_bootstrap5 static %}
 {% block title %}{% if form_type == 'Create' %}Créer{% else %}Modifier{% endif %} un certificat médical{% endblock %}
 {% block content %}
-<div class="container-fluid pt-3">
-    <h2>{% if form_type == 'Create' %}Créer un certificat médical{% else %}Modifier le certificat n° {{ certificate.number }}{% endif %}</h2>
-    <p><strong>Patient :</strong> {{ patient.last_name|upper }} {{ patient.first_name }}. <strong>Consultation du</strong> {{ consultation.started_at|date:"d/m/Y" }}</p>
-    <div class="card shadow-sm"><div class="card-body">
+<div class="view width-xxl">
+    <header class="view-head"><div><h1>{% if form_type == 'Create' %}Créer un certificat médical{% else %}Modifier le certificat n° {{ certificate.number }}{% endif %}</h1><p>{{ patient.last_name|upper }} {{ patient.first_name }}, consultation du {{ consultation.started_at|date:"d/m/Y" }}</p></div></header>
+    <div class="panel"><div class="panel-body">
         <form method="post">
             {% csrf_token %}
             {% bootstrap_form_errors form type='non_fields' %}
             {% bootstrap_field form.template %}
-            <div data-field="diagnosis" hidden>{% bootstrap_field form.diagnosis %}<button type="button" class="btn btn-sm btn-danger mb-3 record-button" data-target="{{ form.diagnosis.id_for_label }}" title="Dicter"><i class="fas fa-microphone"></i></button></div>
-            <div data-field="notes" hidden>{% bootstrap_field form.notes %}<button type="button" class="btn btn-sm btn-danger mb-3 record-button" data-target="{{ form.notes.id_for_label }}" title="Dicter"><i class="fas fa-microphone"></i></button></div>
+            <div data-field="diagnosis" hidden>{% bootstrap_field form.diagnosis %}<button type="button" class="btn btn-outline-secondary mb-3 record-button" data-target="{{ form.diagnosis.id_for_label }}" title="Dicter"><i class="fas fa-microphone me-2"></i>Dicter</button></div>
+            <div data-field="notes" hidden>{% bootstrap_field form.notes %}<button type="button" class="btn btn-outline-secondary mb-3 record-button" data-target="{{ form.notes.id_for_label }}" title="Dicter"><i class="fas fa-microphone me-2"></i>Dicter</button></div>
             <div data-field="sick_leave_start_date" hidden>{% bootstrap_field form.sick_leave_start_date %}</div>
             <div data-field="sick_leave_end_date" hidden>{% bootstrap_field form.sick_leave_end_date %}</div>
-            <div data-field="sick_leave_reason" hidden>{% bootstrap_field form.sick_leave_reason %}<button type="button" class="btn btn-sm btn-danger mb-3 record-button" data-target="{{ form.sick_leave_reason.id_for_label }}" title="Dicter"><i class="fas fa-microphone"></i></button></div>
-            <div data-field="chronic_illness_pathology" hidden>{% bootstrap_field form.chronic_illness_pathology %}<button type="button" class="btn btn-sm btn-danger mb-3 record-button" data-target="{{ form.chronic_illness_pathology.id_for_label }}" title="Dicter"><i class="fas fa-microphone"></i></button></div>
-            <div data-field="chronic_illness_treatments" hidden>{% bootstrap_field form.chronic_illness_treatments %}<button type="button" class="btn btn-sm btn-danger mb-3 record-button" data-target="{{ form.chronic_illness_treatments.id_for_label }}" title="Dicter"><i class="fas fa-microphone"></i></button></div>
-            <p class="text-muted small" id="no-field" hidden>Ce modèle n'a besoin d'aucune autre information.</p>
-            <p class="text-muted small">L'aperçu s'ouvre après l'enregistrement. Le certificat reste modifiable jusqu'à la première impression.</p>
-            <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Enregistrer et voir l'aperçu</button>
-            <a href="{% if certificate %}{% url 'orientations:medical_certificate_detail' certificate.pk %}{% else %}{% url 'medical_records:consultation_page' consultation.pk %}{% endif %}" class="btn btn-secondary">Annuler</a>
+            <div data-field="sick_leave_reason" hidden>{% bootstrap_field form.sick_leave_reason %}<button type="button" class="btn btn-outline-secondary mb-3 record-button" data-target="{{ form.sick_leave_reason.id_for_label }}" title="Dicter"><i class="fas fa-microphone me-2"></i>Dicter</button></div>
+            <div data-field="chronic_illness_pathology" hidden>{% bootstrap_field form.chronic_illness_pathology %}<button type="button" class="btn btn-outline-secondary mb-3 record-button" data-target="{{ form.chronic_illness_pathology.id_for_label }}" title="Dicter"><i class="fas fa-microphone me-2"></i>Dicter</button></div>
+            <div data-field="chronic_illness_treatments" hidden>{% bootstrap_field form.chronic_illness_treatments %}<button type="button" class="btn btn-outline-secondary mb-3 record-button" data-target="{{ form.chronic_illness_treatments.id_for_label }}" title="Dicter"><i class="fas fa-microphone me-2"></i>Dicter</button></div>
+            <p class="text-muted" id="no-field" hidden>Ce modèle n'a besoin d'aucune autre information.</p>
+            <p class="text-muted">L'aperçu s'ouvre après l'enregistrement. Le certificat reste modifiable jusqu'à la première impression.</p>
+            <div class="view-actions"><button type="submit" class="btn btn-primary">Enregistrer et voir l'aperçu</button>
+            <a href="{% if certificate %}{% url 'orientations:medical_certificate_detail' certificate.pk %}{% else %}{% url 'medical_records:consultation_page' consultation.pk %}{% endif %}" class="btn btn-outline-secondary">Annuler</a></div>
         </form>
     </div></div>
 </div>

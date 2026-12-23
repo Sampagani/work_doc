@@ -57,13 +57,13 @@
             }
             const badge = row.querySelector('.change-badge');
             badge.textContent = !old ? 'Ajouté' : changed ? 'Modifié' : '';
-            badge.className = 'change-badge badge ' + (!old ? 'bg-success' : 'bg-warning text-dark');
+            badge.className = 'change-badge pill ' + (!old ? 'pill-success' : 'pill-warning');
         }
         removed.replaceChildren(...[...before.values()].map(line => {
             const box = document.createElement('div');
             box.className = 'border border-danger rounded p-2 mb-2 d-flex align-items-center gap-2';
             const badge = document.createElement('span');
-            badge.className = 'badge bg-danger';
+            badge.className = 'pill pill-alert';
             badge.textContent = 'Retiré';
             const name = document.createElement('del');
             name.textContent = line.medicine_search;

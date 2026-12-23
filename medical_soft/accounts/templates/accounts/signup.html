@@ -4,13 +4,13 @@
 {% block title %}Créer un compte{% endblock %}
 
 {% block content %}
-<div class="container mt-4 width-sm">
-    <h2>Créer un compte</h2>
-    <form method="post">
+<div class="view width-sm">
+    <header class="view-head"><div><h1>Créer un compte</h1></div></header>
+    <form method="post" class="panel panel-form">
         {% csrf_token %}
         {% bootstrap_form form %}
         <button type="submit" class="btn btn-primary">Créer un compte</button>
-        <a href="{% url 'accounts:profile_list' %}" class="btn btn-secondary">Retour à la liste</a>
+        <a href="{% url 'accounts:profile_list' %}" class="btn btn-outline-secondary">Retour à la liste</a>
     </form>
 </div>
 {% endblock %}

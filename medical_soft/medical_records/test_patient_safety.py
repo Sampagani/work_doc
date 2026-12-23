@@ -350,8 +350,8 @@ class SafetyTests(TestCase):
         self.assertIn(f'action="{self.url("start_consultation")}"', page)
         self.assertNotIn(f'href="{self.url("start_consultation")}"', page)
         page = self.client.get(reverse('appointments:appointment_list')).content.decode()
-        self.assertIn('/status/missed/" class="d-inline">', page)
-        self.assertNotIn('/status/missed/">', page)
+        self.assertRegex(page, r'<form method="post" action="[^"]*/status/missed/">')
+        self.assertNotRegex(page, r'href="[^"]*/status/missed/')
 
     def test_new_patient_goes_straight_to_consultation(self):
         data = {'first_name': 'Direct', 'last_name': 'Fictif', 'date_of_birth': '1990-01-01',

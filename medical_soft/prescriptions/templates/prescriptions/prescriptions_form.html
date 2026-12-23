@@ -4,30 +4,22 @@
 {% block title %}Nouvelle ordonnance - {{ consultation.patient.first_name }} {{ consultation.patient.last_name }}{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-    <h2 class="mb-4">Nouvelle ordonnance de {{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }}</h2>
-    <div class="card shadow-sm">
-        <div class="card-header bg-success text-white">
-            <h5 class="mb-0"><i class="fas fa-prescription-bottle-alt me-2"></i>Ordonnance</h5>
+<div class="view">
+    <header class="view-head"><div><h1>Nouvelle ordonnance</h1><p>{{ consultation.patient }}, consultation du {{ consultation.started_at|date:"d/m/Y à H:i" }}</p></div></header>
+    <form method="post" class="panel panel-form" action="{% url 'prescriptions:create_prescription' %}?consultation_id={{ consultation.id }}" id="prescription-form">
+        {% csrf_token %}
+        {% include 'prescriptions/_allergy_alert.html' %}
+        {% include 'prescriptions/_safety_alert.html' %}
+        <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" name="type" id="type_special" {% if type_special %}checked{% endif %}>
+            <label class="form-check-label fw-bold" for="type_special">Ordonnance spéciale (traitement au long cours)</label>
         </div>
-        <div class="card-body">
-            <p><strong>Date de la consultation :</strong> {{ consultation.started_at|date:"d/m/Y H:i" }}</p>
-            <form method="post" action="{% url 'prescriptions:create_prescription' %}?consultation_id={{ consultation.id }}" id="prescription-form">
-                {% csrf_token %}
-                {% include 'prescriptions/_allergy_alert.html' %}
-                {% include 'prescriptions/_safety_alert.html' %}
-                <div class="form-check mb-3">
-                    <input class="form-check-input" type="checkbox" name="type" id="type_special" {% if type_special %}checked{% endif %}>
-                    <label class="form-check-label fw-bold" for="type_special">Ordonnance spéciale (traitement au long cours)</label>
-                </div>
-                {% include 'prescriptions/_items_editor.html' %}
-                <div class="mt-4">
-                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i> Enregistrer l'ordonnance</button>
-                    <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-secondary ms-2">Annuler</a>
-                </div>
-            </form>
+        {% include 'prescriptions/_items_editor.html' %}
+        <div class="view-actions mt-4">
+            <button type="submit" class="btn btn-primary">Enregistrer l'ordonnance</button>
+            <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-outline-secondary">Annuler</a>
         </div>
-    </div>
+    </form>
 </div>
 {% endblock %}
 

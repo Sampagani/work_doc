@@ -1,89 +1,52 @@
 {% extends 'base.html' %}
-{% load static %}
-{% load django_bootstrap5 %}
-
 {% block title %}Profil de {{ profile.username }}{% endblock %}
 
 {% block content %}
-<div class="container mt-4">
-    <h2>Profil : {{ profile.get_full_name|default:profile.username }}</h2>
-
-    <div class="card mb-4">
-        <div class="row g-0">
-            <div class="col-md-3 text-center p-3">
-                {% include 'includes/avatar.html' with person=profile extra='avatar-xxl mb-3' %}
-                <h4>{{ profile.username }}</h4>
-                <span class="badge bg-info">{{ profile.get_user_type_display }}</span>
-            </div>
-            <div class="col-md-9">
-                <div class="card-body">
-                    <h5 class="card-title">Informations</h5>
-                    <hr>
-                    <dl class="row">
-                        <dt class="col-sm-3">Nom complet</dt>
-                        <dd class="col-sm-9">{{ profile.get_full_name|default:"-" }}</dd>
-
-                        <dt class="col-sm-3">E-mail</dt>
-                        <dd class="col-sm-9">{{ profile.email|default:"-" }}</dd>
-
-                        <dt class="col-sm-3">Téléphone</dt>
-                        <dd class="col-sm-9">{{ profile.phone_number|default:"-" }}</dd>
-
-                        <dt class="col-sm-3">Adresse</dt>
-                        <dd class="col-sm-9">{{ profile.address|default:"-" }}</dd>
-
-                        <dt class="col-sm-3">Créé le</dt>
-                        <dd class="col-sm-9">{{ profile.date_joined|date:"d/m/Y" }}</dd>
-
-                        <dt class="col-sm-3">Dernière connexion</dt>
-                        <dd class="col-sm-9">{{ profile.last_login|date:"d/m/Y H:i"|default:"Jamais" }}</dd>
-                    </dl>
-
-                    {% if doctor_profile %}
-                        <h5 class="card-title mt-4">Médecin</h5>
-                        <hr>
-                        <dl class="row">
-                            <dt class="col-sm-3">Spécialité</dt>
-                            <dd class="col-sm-9">{{ doctor_profile.speciality|default:"-" }}</dd>
-                            <dt class="col-sm-3">Numéro d'ordre</dt>
-                            <dd class="col-sm-9">{{ doctor_profile.order_number|default:"-" }}</dd>
-                            <dt class="col-sm-3">Cachet et signature</dt>
-                            <dd class="col-sm-9">{% if doctor_profile.stamp_image %}Cachet enregistré{% else %}Pas de cachet{% endif %}, {% if doctor_profile.signature_image %}signature enregistrée{% else %}pas de signature{% endif %}{% if profile.pk == request.user.pk and not doctor_profile.signature_image %}. Ajoutez-les avec « Modifier le profil ».{% endif %}</dd>
-                        </dl>
-                    {% endif %}
-
-                    {# Add similar section for Secretary if needed #}
-                    {# {% if secretary_profile %} ... {% endif %} #}
-
-                    <div class="mt-4">
-                        {% if profile.pk == request.user.pk or request.user.is_staff or request.user.is_superuser %}
-                        <a href="{% url 'accounts:profile_edit' pk=profile.pk %}" class="btn btn-warning me-2">
-                            <i class="fas fa-edit me-1"></i> Modifier le profil
-                        </a>
-                        {% if profile.user_type == 'doctor' or profile.user_type == 'replacement' %}<a href="{% url 'appointments:doctor_schedule' profile.pk %}" class="btn btn-outline-success me-2"><i class="fas fa-clock me-1"></i> Horaires et congés</a>{% endif %}
-                        {% if profile.pk == request.user.pk %}
-                        <a href="{% url 'accounts:password_change' %}" class="btn btn-outline-primary me-2">
-                            <i class="fas fa-key me-1"></i> Changer mon mot de passe
-                        </a>
-                        <a href="{% url 'accounts:two_factor_setup' %}" class="btn btn-outline-primary me-2">
-                            <i class="fas fa-mobile-screen me-1"></i> Double authentification
-                        </a>
-                        {% elif has_two_factor %}
-                        <form method="post" action="{% url 'accounts:two_factor_reset' profile.pk %}" class="d-inline" onsubmit="return confirm('Retirer le téléphone associé à ce compte ?')">{% csrf_token %}<button class="btn btn-outline-danger me-2">Téléphone perdu</button></form>
-                        {% endif %}
-                        {% endif %}
-                        <a href="{% url 'accounts:profile_list' %}" class="btn btn-secondary">
-                            <i class="fas fa-arrow-left me-1"></i> Retour à la liste
-                        </a>
-                        {% if profile.pk != request.user.pk %}{% if request.user.is_staff or request.user.is_superuser %}
-                        <a href="{% url 'accounts:profile_delete' pk=profile.pk %}" class="btn btn-danger float-end">
-                            <i class="fas fa-trash-alt me-1"></i> Supprimer le compte
-                        </a>
-                        {% endif %}{% endif %}
-                    </div>
-                </div>
-            </div>
+<div class="view">
+    <header class="view-head">
+        <div class="person">{% include 'includes/avatar.html' with person=profile extra='avatar-xl' %}
+            <span><h1>{{ profile.get_full_name|default:profile.username }}</h1><p>{{ profile.get_user_type_display }}, compte « {{ profile.username }} »</p></span></div>
+        <div class="view-actions">
+            <a href="{% url 'accounts:profile_list' %}" class="btn btn-outline-secondary">Retour à la liste</a>
+            {% if profile.pk == request.user.pk or request.user.is_staff or request.user.is_superuser %}<a href="{% url 'accounts:profile_edit' pk=profile.pk %}" class="btn btn-primary">Modifier le profil</a>{% endif %}
         </div>
+    </header>
+    <div class="view-grid">
+        <section class="panel">
+            <div class="panel-head"><h2>Informations</h2></div>
+            <dl class="profile panel-body">
+                <dt>E-mail</dt><dd>{{ profile.email|default:"-" }}</dd>
+                <dt>Téléphone</dt><dd>{{ profile.phone_number|default:"-" }}</dd>
+                <dt>Adresse</dt><dd>{{ profile.address|default:"-" }}</dd>
+                <dt>Créé le</dt><dd>{{ profile.date_joined|date:"d/m/Y" }}</dd>
+                <dt>Dernière connexion</dt><dd>{{ profile.last_login|date:"d/m/Y H:i"|default:"Jamais" }}</dd>
+            </dl>
+        </section>
+        {% if doctor_profile %}
+        <section class="panel">
+            <div class="panel-head"><h2>Médecin</h2></div>
+            <dl class="profile panel-body">
+                <dt>Spécialité</dt><dd>{{ doctor_profile.speciality|default:"-" }}</dd>
+                <dt>Numéro d'ordre</dt><dd>{{ doctor_profile.order_number|default:"-" }}</dd>
+                <dt>Cachet et signature</dt><dd>{% if doctor_profile.stamp_image %}Cachet enregistré{% else %}Pas de cachet{% endif %}, {% if doctor_profile.signature_image %}signature enregistrée{% else %}pas de signature{% endif %}{% if profile.pk == request.user.pk and not doctor_profile.signature_image %}. Ajoutez-les avec « Modifier le profil ».{% endif %}</dd>
+            </dl>
+        </section>
+        {% endif %}
+        {% if profile.pk == request.user.pk or request.user.is_staff or request.user.is_superuser %}
+        <section class="panel">
+            <div class="panel-head"><h2>Gérer le compte</h2></div>
+            <div class="panel-body view-actions">
+                {% if profile.user_type == 'doctor' or profile.user_type == 'replacement' %}<a href="{% url 'appointments:doctor_schedule' profile.pk %}" class="btn btn-outline-primary">Horaires et congés</a>{% endif %}
+                {% if profile.pk == request.user.pk %}
+                <a href="{% url 'accounts:password_change' %}" class="btn btn-outline-primary">Changer mon mot de passe</a>
+                <a href="{% url 'accounts:two_factor_setup' %}" class="btn btn-outline-primary">Double authentification</a>
+                {% else %}
+                {% if has_two_factor %}<form method="post" action="{% url 'accounts:two_factor_reset' profile.pk %}" onsubmit="return confirm('Retirer le téléphone associé à ce compte ?')">{% csrf_token %}<button class="btn btn-outline-danger">Téléphone perdu</button></form>{% endif %}
+                {% if request.user.is_staff or request.user.is_superuser %}<a href="{% url 'accounts:profile_delete' pk=profile.pk %}" class="btn btn-outline-danger">Supprimer le compte</a>{% endif %}
+                {% endif %}
+            </div>
+        </section>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

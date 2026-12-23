@@ -1,13 +1,13 @@
 /* 4. Ce qui ne sert qu'à une seule page. */
 
-/* Liste des patients */
-.patient-table th:nth-child(1) { width: 45%; }
-.patient-table th:nth-child(2) { width: 25%; }
-.patient-table th:nth-child(3) { width: 20%; }
-.patient-table th:nth-child(4) { width: 10%; }
-.patient-row:hover { background: var(--color-surface-soft); }
-.patient-filter-chips .btn { padding: .375rem .75rem; font-size: .875rem; }
-.patient-filter-chips .btn.active { border-color: var(--color-action); background: var(--color-action); color: var(--color-on-dark); }
+/* Liste des patients : la salle d'attente */
+.waiting-room { border: 2px solid var(--color-action); }
+.waiting-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1px; margin: 0; padding: 0; overflow: hidden; border-radius: 0 0 var(--radius) var(--radius); background: var(--color-surface-strong); list-style: none; }
+.waiting-cards li { display: flex; flex-direction: column; gap: .75rem; padding: 1rem 1.25rem; background: var(--color-surface); }
+.waiting-cards .waiting-urgent { box-shadow: inset 5px 0 0 var(--color-danger); }
+.person { display: flex; align-items: center; gap: .85rem; min-width: 0; }
+.person > span { min-width: 0; overflow-wrap: anywhere; }
+.person small { display: block; color: var(--color-text-muted); }
 
 /* Accueil */
 .now-panel { display: flex; flex-wrap: wrap; overflow: hidden; border: 2px solid var(--color-action); border-radius: .875rem; background: var(--color-surface); }
@@ -106,19 +106,12 @@
 .chart-side .card-body { padding: 0; }
 @media (max-width: 575.98px) { .vitals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; } .main-page-content-wrapper .vital-box .form-control { padding-left: .6rem; font-size: 1.1rem; } .vital-box { padding-right: .5rem; } }
 
-/* Historique des consultations */
-.consultation-note-item:hover { box-shadow: var(--shadow-raised) !important; } /* plus fort que .shadow-sm de Bootstrap */
-.consultation-note-preview, .consultation-card .card-header { font-size: .9rem; }
-.consultation-card .card-body p { margin-bottom: .5rem; }
-.consultation-card h5 { margin-bottom: .75rem; font-size: 1.1rem; }
-.consultation-card .list-unstyled li { margin-bottom: .3rem; }
-@media (min-width: 992px) { .border-end-lg { border-right: 1px solid var(--color-border); } }
-
 /* Comparaison de deux consultations */
 .compare-table th:first-child { width: 18%; }
 @media (max-width: 767.98px) {
     .main-page-content-wrapper .compare-table { display: table; table-layout: fixed; }
-    .compare-table td, .compare-table th { overflow-wrap: anywhere; font-size: .85rem; }
+    .compare-table th:first-child { width: 7rem; padding-right: .25rem; hyphens: auto; }
+    .compare-table td, .compare-table th { font-size: .85rem; }
 }
 
 /* Ligne de temps du dossier */
@@ -127,35 +120,93 @@
 .timeline-icon { position: absolute; left: -2.1rem; display: flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--color-action); color: var(--color-on-dark); font-size: .8rem; }
 
 /* Messagerie */
-.list-group-item-primary-subtle { border-left: 4px solid var(--color-action); }
-.message-container { max-height: 65vh; overflow-y: auto; }
-.message-bubble { max-width: 70%; overflow-wrap: anywhere; }
-.message-time { font-size: .75rem; }
+.conversation { display: flex; align-items: center; gap: .85rem; width: 100%; }
+.conversation > span:nth-child(2) { flex: 1; }
+.conversation-new { box-shadow: inset 5px 0 0 var(--color-action); }
+.conversation-new p, .conversation p { margin: 0; }
+.message-container { max-height: 60vh; padding: 1.25rem; overflow-y: auto; }
+.message-bubble { max-width: min(70%, 40rem); padding: .6rem .9rem; border-radius: var(--radius-large); background: var(--color-surface-strong); overflow-wrap: anywhere; }
+.message-mine { background: var(--color-action); color: var(--color-on-dark); }
+.message-time { font-size: .875rem; }
 .message-form textarea { resize: vertical; }
+@media (max-width: 575.98px) { .message-bubble { max-width: 88%; } }
 
 /* Modèles de certificat */
-.template-text { flex: 1 1 260px; }
+
+/* Facture : le reste à payer */
+.invoice-due { padding: 1rem 1.25rem; border-radius: var(--radius-large) var(--radius-large) 0 0; background: var(--color-selected); }
+.invoice-due strong { display: block; font-size: 1.85rem; font-weight: 800; line-height: 1.2; }
 
 /* Agenda : jour, semaine, mois. */
-.agenda-bar { background: var(--color-surface-strong); }
-.agenda-scroll { overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
-.agenda { display: grid; grid-template-columns: 3.2rem repeat(var(--columns), minmax(120px, 1fr)); }
-.agenda-title { background: var(--color-agenda-head); color: var(--color-on-dark); text-align: center; padding: .35rem .2rem; font-size: .85rem; border-left: 1px solid rgba(255, 255, 255, .3); }
-.agenda-title a { color: var(--color-on-dark); text-decoration: none; }
-.agenda-today { background: var(--color-action); }
-.agenda-corner { background: var(--color-agenda-head); }
+.agenda-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; }
+.agenda-bar h2 { flex: 1 1 14rem; margin: 0; font-size: 1.35rem; font-weight: 700; }
+.agenda-bar h2::first-letter { text-transform: uppercase; }
+.agenda-scroll { overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius-large); background: var(--color-surface); }
+.agenda { display: grid; grid-template-columns: 3.6rem repeat(var(--columns), minmax(8.5rem, 1fr)); }
+.agenda-title, .agenda-corner { border-bottom: 1px solid var(--color-border); background: var(--color-surface); }
+.agenda-title { padding: .6rem .3rem; border-left: 1px solid var(--color-border); font-weight: 700; text-align: center; }
+.agenda-title a { color: var(--color-text); text-decoration: none; }
+.agenda-title a:hover { text-decoration: underline; }
+.agenda-title small { color: var(--color-text-muted); font-weight: 400; }
+.agenda-title:first-child { border-left: 0; }
+.agenda-title::first-letter { text-transform: uppercase; }
+.agenda-today, .agenda-today a { color: var(--color-action); }
+.agenda-today { box-shadow: inset 0 -3px 0 var(--color-action); }
 .agenda-hours, .agenda .agenda-column { position: relative; height: var(--body); }
-.agenda-hours span { position: absolute; right: .3rem; font-size: .72rem; color: var(--color-text-muted); }
-.agenda .agenda-column { background: var(--color-surface-strong); border-left: 1px solid var(--color-border); cursor: copy; }
-.agenda-open { position: absolute; left: 0; right: 0; background: var(--color-surface); }
-.agenda-line { position: absolute; left: 0; right: 0; border-top: 1px solid var(--color-border); pointer-events: none; }
-.agenda-item { position: absolute; overflow: hidden; padding: 1px 4px; border-radius: 4px; border: 1px solid var(--color-surface); color: var(--color-on-dark); font-size: .74rem; line-height: 1.25; text-decoration: none; }
+.agenda-hours span { position: absolute; right: .5rem; color: var(--color-text-muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.agenda .agenda-column { border-left: 1px solid var(--color-border); background: var(--color-page); cursor: copy; }
+.agenda-open { position: absolute; right: 0; left: 0; background: var(--color-surface); }
+.agenda-line { position: absolute; right: 0; left: 0; border-top: 1px solid var(--color-surface-strong); pointer-events: none; }
+.agenda-now { position: absolute; right: 0; left: 0; z-index: 2; border-top: 3px solid var(--color-now); pointer-events: none; }
+.agenda-now::before { content: ''; position: absolute; top: -.45rem; left: -.35rem; width: .7rem; height: .7rem; border-radius: 50%; background: var(--color-now); }
+.agenda-item, .month-item { overflow: hidden; border-left: 4px solid; border-radius: .25rem; font-size: .875rem; line-height: 1.3; text-decoration: none; }
+.agenda-item { position: absolute; padding: 1px .4rem; white-space: nowrap; text-overflow: ellipsis; box-shadow: 0 0 0 1px var(--color-surface); }
+.agenda-item:hover, .month-item:hover { z-index: 3; text-decoration: underline; }
 .agenda-item[draggable="true"], .month-item[draggable="true"] { cursor: grab; }
 .agenda-drop { outline: 3px solid var(--color-action); outline-offset: -3px; }
 .agenda-moving { opacity: .5; }
-.month { display: grid; grid-template-columns: repeat(7, minmax(95px, 1fr)); }
-.month-day { min-height: 105px; border: 1px solid var(--color-surface-strong); padding: 2px 4px; }
-.month-other { background: var(--color-surface-soft); opacity: .7; }
-.month-closed { background: var(--color-surface-strong); }
-.month-number { text-decoration: none; font-size: .8rem; }
-.month-item { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-radius: 3px; padding: 0 3px; margin-bottom: 2px; color: var(--color-on-dark); font-size: .72rem; text-decoration: none; }
+.month { display: grid; grid-template-columns: repeat(7, minmax(7rem, 1fr)); }
+.month-day { min-width: 0; min-height: 7rem; padding: .3rem; border: solid var(--color-surface-strong); border-width: 1px 0 0 1px; }
+.month-day:nth-child(7n + 1) { border-left: 0; }
+.month-other { background: var(--color-surface-soft); }
+.month-other .month-number { color: var(--color-text-muted); font-weight: 400; }
+.month-closed { background: var(--color-page); }
+.month-number { display: inline-block; min-width: 1.75rem; padding: 0 .3rem; border-radius: 1rem; color: var(--color-text); font-weight: 700; text-align: center; text-decoration: none; }
+.month-number[aria-current] { background: var(--color-action); color: var(--color-on-dark); }
+.month-item { display: block; margin-top: 3px; padding: 0 .3rem; text-overflow: ellipsis; white-space: nowrap; }
+.month-more { display: block; margin-top: 3px; font-size: .875rem; }
+.agenda-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+
+/* Le menu « Statut » sort du tableau : ce tableau ne défile pas. */
+@media (min-width: 768px) { #next-appointments { overflow: visible; } }
+
+/* État d'un rendez-vous : même couleur dans l'agenda, les listes et la fiche. L'ambre, c'est maintenant. */
+.status-scheduled { border-color: var(--color-action); background: var(--color-selected); color: var(--color-action-strong); }
+.status-confirmed { border-color: var(--color-action-strong); background: var(--color-action); color: var(--color-on-dark); }
+.status-arrived { border-color: var(--color-warning-line); background: var(--color-warning-soft); color: var(--color-warning-text); }
+.status-in_consultation { border-color: var(--color-menu); background: var(--color-now); color: var(--color-menu); }
+.status-completed { border-color: var(--color-success-text); background: var(--color-success-soft); color: var(--color-success-text); }
+.status-missed { border-color: var(--color-danger); background: var(--color-danger-soft); color: var(--color-danger-text); }
+.status-cancelled { border-color: var(--color-field); background: var(--color-surface-strong); color: var(--color-text-muted); }
+.agenda-item.status-cancelled, .month-item.status-cancelled { text-decoration: line-through; }
+.agenda-item:hover.status-confirmed, .month-item:hover.status-confirmed { color: var(--color-on-dark); }
+.agenda-item:hover:not(.status-confirmed), .month-item:hover:not(.status-confirmed) { color: var(--color-text); }
+.slots { margin: 0 0 1rem; padding: .85rem 1rem 1rem; border-radius: var(--radius); background: var(--color-surface-soft); }
+.slots legend { float: left; width: 100%; margin-bottom: .6rem; font-size: 1rem; font-weight: 700; }
+.slots #free-slots { clear: both; }
+.contact-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem 1.5rem; }
+.row-cancel summary { color: var(--color-action); }
+
+/* Historique : une visite se déplie */
+.visit > summary { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; padding: 1rem 1.25rem; cursor: pointer; }
+.visit > summary::-webkit-details-marker { display: none; }
+.visit > summary small { display: block; color: var(--color-text-muted); }
+.visit > summary .visit-text { flex: 1 1 16rem; }
+.visit > summary:hover { background: var(--color-surface-soft); }
+.visit[open] > summary { border-bottom: 1px solid var(--color-surface-strong); }
+.visit > .panel-body { padding-top: 1.25rem; }
+.plain { margin: 0; padding: 0; list-style: none; }
+.plain li + li { margin-top: .3rem; }
+.certificate-text { padding: 1.5rem; border: 1px solid var(--color-border); border-radius: var(--radius); overflow-wrap: anywhere; }
+.favorite { flex: none; color: var(--color-text-muted); }
+.favorite-on { color: var(--color-warning-line); }

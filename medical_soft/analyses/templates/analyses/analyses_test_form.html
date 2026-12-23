@@ -4,16 +4,15 @@
 {% block title %}Demande d'analyses ou d'imagerie{% endblock %}
 
 {% block content %}
-<div class="container-fluid pt-3">
-    <h2>Demande d'analyses ou d'imagerie</h2>
-    <p><strong>Patient :</strong> {{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }}</p>
-    <form method="post" class="card" id="order-form">
+<div class="view">
+    <header class="view-head"><div><h1>Demande d'analyses ou d'imagerie</h1><p>{{ consultation.patient }}</p></div></header>
+    <form method="post" class="panel" id="order-form">
         {% csrf_token %}
-        <div class="card-body">
+        <div class="panel-body">
             {% for error in form.medical_tests.errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
             {% if panels %}
-            <div class="mb-3"><strong class="d-block mb-1">Bilans</strong>
-                {% for panel in panels %}<button type="button" class="btn btn-outline-primary btn-sm mb-1 panel-button" data-tests="{{ panel.tests|join:',' }}">{{ panel.name }}</button> {% endfor %}
+            <div class="mb-3"><strong class="d-block mb-2">Bilans</strong>
+                {% for panel in panels %}<button type="button" class="btn btn-outline-primary mb-1 panel-button" data-tests="{{ panel.tests|join:',' }}">{{ panel.name }}</button> {% endfor %}
             </div>
             {% elif can_prescribe %}
             <div class="alert alert-info">Les bilans groupés ne sont pas encore installés : <a href="{% url 'dashboard:medicaltest_list' %}">ouvrir le catalogue des analyses</a>.</div>
@@ -21,7 +20,7 @@
             <input type="search" id="test-search" class="form-control mb-3" placeholder="Chercher une analyse ou un examen…" autocomplete="off" aria-label="Chercher une analyse ou un examen">
             <div id="test-groups" class="border rounded p-3 mb-3">
                 {% for label, tests in groups %}
-                <fieldset class="test-group mb-3"><legend class="h6 border-bottom pb-1">{{ label }}</legend>
+                <fieldset class="test-group mb-3"><legend class="fs-6 fw-bold">{{ label }}</legend>
                     <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-1">
                         {% for test in tests %}
                         <div class="col test-choice"><div class="form-check">
@@ -41,11 +40,11 @@
             </div>
             <label class="form-label fw-bold" for="clinical_info">Renseignements cliniques</label>
             <textarea class="form-control" id="clinical_info" name="clinical_info" rows="3" maxlength="1000">{{ form.clinical_info.value|default_if_none:"" }}</textarea>
-            <p class="small text-muted">Repris de la consultation et imprimés pour le laboratoire : effacez ce qui ne doit pas sortir du cabinet.</p>
+            <p class="text-muted">Repris de la consultation et imprimés pour le laboratoire : effacez ce qui ne doit pas sortir du cabinet.</p>
             <label class="form-label fw-bold" for="notes">Précisions</label>
             <textarea class="form-control mb-3" id="notes" name="notes" rows="2" maxlength="1000" placeholder="Côté, région, question posée… Imprimé sur la demande.">{{ form.notes.value|default_if_none:"" }}</textarea>
-            <button type="submit" class="btn btn-primary"><i class="fas fa-check me-1"></i>Enregistrer la demande</button>
-            <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-secondary ms-2">Annuler</a>
+            <div class="view-actions"><button type="submit" class="btn btn-primary">Enregistrer la demande</button>
+            <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-outline-secondary">Annuler</a></div>
         </div>
     </form>
 </div>

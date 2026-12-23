@@ -153,9 +153,13 @@ body { background: var(--color-page); color: var(--color-text); font-family: var
 }
 @media print { .clinic-day { display: none; } }
 
-/* Téléphone et tablette : un tableau trop large défile seul, la page ne déborde pas. */
-@media (max-width: 991.98px) {
+/* Téléphone, tablette et petit ordinateur : un tableau trop large défile seul, la page ne déborde pas. */
+@media (max-width: 1279.98px) {
     .main-page-content-wrapper table { display: block; max-width: 100%; overflow-x: auto; }
+    .main-page-content-wrapper .table { display: table; }
+    :has(> .table) { overflow-x: auto; }
+}
+@media (max-width: 991.98px) {
     .main-page-content-wrapper img { max-width: 100%; }
 }
 @media (max-width: 575.98px) {

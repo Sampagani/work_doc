@@ -1,22 +1,18 @@
 {% extends 'base.html' %}
+{% block title %}Supprimer un dossier{% endblock %}
 {% block content %}
-<div class="container mt-4">
-    <div class="card border-danger">
-        <div class="card-header bg-danger text-white"><h4 class="mb-0">Supprimer définitivement ce dossier</h4></div>
-        <div class="card-body">
-            <p>Le dossier de <strong>{{ patient }}</strong>, né(e) le {{ patient.date_of_birth|date:"d/m/Y" }}, sera effacé avec :</p>
-            {% if contents %}
-            <ul>{% for label, count in contents %}<li>{{ count }} {{ label }}</li>{% endfor %}</ul>
-            {% else %}<p>aucun document.</p>{% endif %}
-            <p class="text-danger"><strong>Il n'y a pas de retour en arrière.</strong> La loi impose de conserver les dossiers médicaux pendant une durée fixée par votre pays : vérifiez-la avant de continuer. Dans le doute, laissez le dossier archivé.</p>
-            <form method="post">
-                {% csrf_token %}
-                <label for="patient_name" class="form-label">Pour confirmer, tapez le prénom et le nom du patient :</label>
-                <input type="text" id="patient_name" name="patient_name" class="form-control mb-3" autocomplete="off" required>
-                <button type="submit" class="btn btn-danger">Supprimer définitivement</button>
-                <a href="{% url 'medical_records:patient_detail' pk=patient.pk %}" class="btn btn-secondary">Annuler</a>
-            </form>
-        </div>
-    </div>
+<div class="view width-lg">
+    <header class="view-head"><div><h1>Supprimer définitivement ce dossier</h1></div></header>
+    <form method="post" class="panel panel-form">
+        {% csrf_token %}
+        <p>Le dossier de <strong>{{ patient }}</strong>, né(e) le {{ patient.date_of_birth|date:"d/m/Y" }}, sera effacé avec :</p>
+        {% if contents %}
+        <ul>{% for label, count in contents %}<li>{{ count }} {{ label }}</li>{% endfor %}</ul>
+        {% else %}<p>aucun document.</p>{% endif %}
+        <p class="text-danger"><strong>Il n'y a pas de retour en arrière.</strong> La loi impose de conserver les dossiers médicaux pendant une durée fixée par votre pays : vérifiez-la avant de continuer. Dans le doute, laissez le dossier archivé.</p>
+        <label for="patient_name" class="form-label">Pour confirmer, tapez le prénom et le nom du patient :</label>
+        <input type="text" id="patient_name" name="patient_name" class="form-control mb-3" autocomplete="off" required>
+        <div class="view-actions"><button type="submit" class="btn btn-danger">Supprimer définitivement</button><a href="{% url 'medical_records:patient_detail' pk=patient.pk %}" class="btn btn-outline-secondary">Annuler</a></div>
+    </form>
 </div>
 {% endblock %}

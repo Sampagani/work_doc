@@ -35,6 +35,23 @@
             .catch(() => fail("Le rendez-vous n'a pas été déplacé. Vérifiez la connexion."));
     }
 
+    // L'heure actuelle, dans la colonne du jour.
+    function showNow() {
+        const time = new Date(), top = (time.getHours() * 60 + time.getMinutes() - first) * scale;
+        agenda.querySelectorAll('.agenda-now').forEach(line => line.remove());
+        agenda.querySelectorAll(`.agenda-column[data-date="${agenda.dataset.today}"]`).forEach(column => {
+            if (top < 0 || top > column.clientHeight) return;
+            const line = document.createElement('div');
+            line.className = 'agenda-now';
+            line.style.top = `${top}px`;
+            column.append(line);
+        });
+    }
+    if (hasHours) {
+        showNow();
+        setInterval(showNow, 60000);
+    }
+
     agenda.addEventListener('dragstart', event => {
         const item = event.target.closest('[data-move]');
         if (!item) return;

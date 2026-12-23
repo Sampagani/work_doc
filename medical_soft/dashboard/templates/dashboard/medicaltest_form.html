@@ -1,41 +1,25 @@
 {% extends 'base.html' %}
-{% load static %}
 {% load django_bootstrap5 %}
+{% block title %}{{ form_title|default:"Ajouter une analyse" }}{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-     <div class="row justify-content-center">
-         <!-- Main Content Area -->
-         <div class="col-md-9">
-             <h2 class="text-center mb-4 page-heading">
-                 <i class="fas fa-vial me-2"></i> {{ form_title|default:"Ajouter une analyse" }}
-             </h2>
-             <div class="card">
-                 <div class="card-body">
-                     <form method="post">
-                         {% csrf_token %}
-                         {% bootstrap_form form %}
-                         <h5>Bornes selon le sexe et l'âge</h5>
-                         <p class="small text-muted">Dans l'unité ci-dessus. Au-delà des bornes normales, le résultat est signalé « bas » ou « élevé » ; au-delà des bornes critiques, « critique ».</p>
-                         {{ ranges.management_form }}
-                         {% for error in ranges.non_form_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
-                         {% for row in ranges %}
-                         <fieldset class="border rounded p-2 mb-2">{% for hidden in row.hidden_fields %}{{ hidden }}{% endfor %}
-                             {% for error in row.non_field_errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-                             <div class="row g-2 align-items-end">{% for field in row.visible_fields %}{% if field.name != 'DELETE' %}<div class="col-6 col-lg-3"><label class="form-label small mb-1" for="{{ field.id_for_label }}">{{ field.label|capfirst }}</label>{{ field }}{% for error in field.errors %}<small class="text-danger">{{ error }}</small>{% endfor %}</div>{% endif %}{% endfor %}
-                             {% if row.instance.pk %}<div class="col-6 col-lg-3"><label class="small">{{ row.DELETE }} Retirer ces bornes</label></div>{% endif %}</div>
-                         </fieldset>
-                         {% endfor %}
-                         <button type="submit" class="btn btn-primary">
-                             <i class="fas fa-save me-1"></i> Enregistrer
-                         </button>
-                         <a href="{% url 'dashboard:medicaltest_list' %}" class="btn btn-secondary">
-                             <i class="fas fa-times me-1"></i> Annuler
-                         </a>
-                     </form>
-                 </div>
-             </div>
-         </div>
-     </div>
- </div>
+<div class="view width-xxl">
+    <header class="view-head"><div><h1>{{ form_title|default:"Ajouter une analyse" }}</h1></div></header>
+    <form method="post" class="panel panel-form">
+        {% csrf_token %}
+        {% bootstrap_form form %}
+        <h2 class="form-section">Bornes selon le sexe et l'âge</h2>
+        <p class="text-muted">Dans l'unité ci-dessus. Au-delà des bornes normales, le résultat est signalé « bas » ou « élevé » ; au-delà des bornes critiques, « critique ».</p>
+        {{ ranges.management_form }}
+        {% for error in ranges.non_form_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+        {% for row in ranges %}
+        <fieldset class="border rounded p-3 mb-3">{% for hidden in row.hidden_fields %}{{ hidden }}{% endfor %}
+            {% for error in row.non_field_errors %}<div class="text-danger">{{ error }}</div>{% endfor %}
+            <div class="row g-2 align-items-end">{% for field in row.visible_fields %}{% if field.name != 'DELETE' %}<div class="col-6 col-lg-3"><label class="form-label mb-1" for="{{ field.id_for_label }}">{{ field.label|capfirst }}</label>{{ field }}{% for error in field.errors %}<small class="text-danger">{{ error }}</small>{% endfor %}</div>{% endif %}{% endfor %}
+            {% if row.instance.pk %}<div class="col-6 col-lg-3"><label>{{ row.DELETE }} Retirer ces bornes</label></div>{% endif %}</div>
+        </fieldset>
+        {% endfor %}
+        <div class="view-actions"><button type="submit" class="btn btn-primary">Enregistrer</button><a href="{% url 'dashboard:medicaltest_list' %}" class="btn btn-outline-secondary">Annuler</a></div>
+    </form>
+</div>
 {% endblock %}

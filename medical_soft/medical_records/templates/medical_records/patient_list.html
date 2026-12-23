@@ -1,292 +1,76 @@
 {% extends 'base.html' %}
-{% load django_bootstrap5 %}
-{% load static %}
+{% block title %}{% if show_archived %}Patients archivés{% else %}Patients{% endif %}{% endblock %}
 
 {% block content %}
-<div class="container-fluid mt-3">
-    <!-- Waiting List -->
+<div class="view">
+    <header class="view-head">
+        <div><h1>{% if show_archived %}Patients archivés{% else %}Patients{% endif %}</h1>
+            <p>{{ counts.all }} dossiers, <strong id="recent-count">{{ counts.recent }}</strong> vus depuis moins de 30 jours, <strong id="overdue-count">{{ counts.overdue }}</strong> non vus depuis 90 jours.</p></div>
+        <div class="view-actions">
+            {% if show_archived %}<a href="{% url 'medical_records:patient_list' %}" class="btn btn-outline-secondary">Patients actifs</a>
+            {% else %}<a href="{% url 'medical_records:patient_list' %}?archived=1" class="btn btn-outline-secondary">Archives</a>{% endif %}
+            {% if can_export_patients %}<a href="{% url 'medical_records:patient_export' %}{% querystring page=None %}" class="btn btn-outline-secondary">Excel</a>{% endif %}
+            <a href="{% url 'medical_records:patient_add' %}" class="btn btn-primary">Nouveau patient</a>
+        </div>
+    </header>
+
     {% if waiting_list %}
-    <div class="card mb-4 border-warning shadow-sm">
-        <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
-            <h4 class="mb-0"><i class="fas fa-clock me-2"></i>Salle d'attente ({{ waiting_list|length }})</h4>
-            <span class="badge bg-dark">En ce moment</span>
-        </div>
-        <div class="card-body p-2">
-            <div class="row g-2">
-                {% for entry in waiting_list %}
-                <div class="col-12 col-md-6 col-lg-4">
-                    <div class="card h-100 {% if entry.priority == 2 %}border-danger border-3{% else %}border-warning{% endif %} hover-shadow">
-                        <div class="card-body p-3">
-                            <div class="d-flex align-items-center mb-2">
-                                {% include 'includes/avatar.html' with person=entry.patient extra='me-3' %}
-                                <div class="flex-grow-1">
-                                    <h6 class="mb-1 fw-bold">{{ entry.patient.last_name|upper }} {{ entry.patient.first_name }}</h6>
-                                    <small class="text-muted">
-                                        <i class="fas fa-birthday-cake me-1"></i>{{ entry.patient.age }} ans
-                                        {% if entry.patient.days_since_last_visit is not None %}
-                                            {% if entry.patient.days_since_last_visit < 90 %}
-                                                <span class="badge bg-success ms-2">{{ entry.patient.days_since_last_visit }} j</span>
-                                            {% else %}
-                                                <span class="badge bg-danger ms-2">{{ entry.patient.days_since_last_visit }} j</span>
-                                            {% endif %}
-                                        {% else %}
-                                            <span class="badge bg-info ms-2">Nouveau</span>
-                                        {% endif %}
-                                    </small>
-                                </div>
-                            </div>
-                            <div class="d-flex justify-content-between align-items-center small">
-                                <span>Arrivé à <strong>{{ entry.added_at|date:"H:i" }}</strong>, attend depuis <strong{% if entry.minutes_waiting >= 60 %} class="text-danger"{% endif %}>{{ entry.wait_label }}</strong></span>
-                                <form method="post" action="{% url 'medical_records:waiting_priority' pk=entry.patient.pk %}">{% csrf_token %}<select name="priority" class="form-select form-select-sm w-auto {% if entry.priority == 2 %}bg-danger text-white{% elif entry.priority == 1 %}bg-warning{% endif %}" aria-label="Priorité" onchange="this.form.submit()">{% for value, label in entry.PRIORITY_CHOICES %}<option value="{{ value }}" class="bg-white text-dark"{% if value == entry.priority %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></form>
-                            </div>
-                            <div class="d-flex gap-2 mt-2">
-                                {% if can_prescribe %}<form method="post" action="{% url 'medical_records:start_consultation' pk=entry.patient.pk %}" class="flex-fill">{% csrf_token %}<button type="submit" class="btn btn-success btn-sm w-100">
-                                    <i class="fas fa-stethoscope me-1"></i>Commencer
-                                </button></form>{% endif %}
-                                <form method="post" action="{% url 'medical_records:remove_from_waiting_list' pk=entry.patient.pk %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-outline-danger btn-sm" title="Retirer de la liste d'attente">
-                                    <i class="fas fa-times"></i>
-                                </button></form>
-                            </div>
-                        </div>
-                    </div>
+    <section class="panel waiting-room" id="waiting-room">
+        <div class="panel-head"><h2>Salle d'attente ({{ waiting_list|length }})</h2></div>
+        <ul class="waiting-cards">
+            {% for entry in waiting_list %}
+            <li{% if entry.priority == 2 %} class="waiting-urgent"{% endif %}>
+                <div class="person">{% include 'includes/avatar.html' with person=entry.patient %}
+                    <span><a href="{% url 'medical_records:patient_detail' pk=entry.patient.pk %}" class="row-name">{{ entry.patient.last_name|upper }} {{ entry.patient.first_name }}</a>
+                        <small>{{ entry.patient.age }} ans, {% if entry.patient.days_since_last_visit is None %}nouveau patient{% elif entry.patient.days_since_last_visit == 0 %}déjà vu aujourd'hui{% else %}vu il y a {{ entry.patient.days_since_last_visit }} j{% endif %}</small></span></div>
+                <div>Arrivé à {{ entry.added_at|date:"H:i" }}, attend depuis <strong{% if entry.minutes_waiting >= 60 %} class="text-danger"{% endif %}>{{ entry.wait_label }}</strong></div>
+                <div class="view-actions">
+                    {% if can_prescribe %}<form method="post" action="{% url 'medical_records:start_consultation' pk=entry.patient.pk %}">{% csrf_token %}<button type="submit" class="btn btn-outline-primary">Commencer</button></form>{% endif %}
+                    <form method="post" action="{% url 'medical_records:waiting_priority' pk=entry.patient.pk %}">{% csrf_token %}<select name="priority" class="form-select" aria-label="Priorité" onchange="this.form.submit()">{% for value, label in entry.PRIORITY_CHOICES %}<option value="{{ value }}"{% if value == entry.priority %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></form>
+                    <form method="post" action="{% url 'medical_records:remove_from_waiting_list' pk=entry.patient.pk %}">{% csrf_token %}<button type="submit" class="btn btn-outline-secondary" title="Retirer de la liste d'attente">Retirer</button></form>
                 </div>
-                {% endfor %}
-            </div>
-        </div>
-    </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
     {% endif %}
 
-    <!-- Dashboard Insights -->
-    <div class="row g-3 mb-4">
-        <div class="col-md-3 col-sm-6">
-            <div class="stat-pill shadow-sm">
-                <small>Patients</small>
-                <strong>{{ counts.all }}</strong>
-            </div>
-        </div>
-        <div class="col-md-3 col-sm-6">
-            <div class="stat-pill shadow-sm">
-                <small>Salle d'attente</small>
-                <strong>{{ counts.waiting }}</strong>
-            </div>
-        </div>
-        <div class="col-md-3 col-sm-6">
-            <div class="stat-pill shadow-sm">
-                <small>Vus depuis moins de 30 jours</small>
-                <strong id="recent-count">{{ counts.recent }}</strong>
-            </div>
-        </div>
-        <div class="col-md-3 col-sm-6">
-            <div class="stat-pill shadow-sm">
-                <small>Non vus depuis 90 jours</small>
-                <strong id="overdue-count">{{ counts.overdue }}</strong>
-            </div>
-        </div>
-    </div>
+    <form method="get" class="input-group">
+        {% if show_archived %}<input type="hidden" name="archived" value="1">{% endif %}{% if active_filter != 'all' %}<input type="hidden" name="f" value="{{ active_filter }}">{% endif %}
+        <input type="search" name="q" class="form-control" placeholder="Nom, téléphone, date de naissance (JJ/MM/AAAA) ou n° de dossier" aria-label="Nom, téléphone, date de naissance ou numéro de dossier" value="{{ query }}" autofocus>
+        <button type="submit" class="btn btn-outline-primary">Chercher</button>
+        {% if query %}<a href="{% url 'medical_records:patient_list' %}" class="btn btn-outline-secondary">Effacer</a>{% endif %}
+    </form>
+    <nav class="choices" aria-label="Filtres">
+        {% for name, label, count in filter_choices %}<a href="?f={{ name }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if show_archived %}&amp;archived=1{% endif %}"{% if name == active_filter %} aria-current="true"{% endif %}>{{ label }} ({{ count }})</a>{% endfor %}
+    </nav>
 
-    <!-- Patient List Card -->
-    <div class="card shadow-sm">
-        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <div class="d-flex align-items-center gap-3">
-                <h4 class="mb-0"><i class="fas fa-users me-2"></i>{% if show_archived %}Patients archivés{% else %}Liste des patients{% endif %}</h4>
-                <span class="badge bg-light text-dark">{{ page_obj.number }}/{{ page_obj.paginator.num_pages }}</span>
-            </div>
-            {% if show_archived %}
-            <a href="{% url 'medical_records:patient_list' %}" class="btn btn-outline-light btn-sm ms-auto">Patients actifs</a>
-            {% else %}
-            <a href="{% url 'medical_records:patient_list' %}?archived=1" class="btn btn-outline-light btn-sm ms-auto">Archives</a>
-            {% endif %}
-            {% if can_export_patients %}<a href="{% url 'medical_records:patient_export' %}{% querystring page=None %}" class="btn btn-outline-light btn-sm"><i class="fas fa-file-excel me-1"></i>Excel</a>{% endif %}
-            <a href="{% url 'medical_records:patient_add' %}" class="btn btn-light btn-sm">
-                <i class="fas fa-user-plus me-1"></i>Nouveau patient
-            </a>
-        </div>
-        <div class="card-body p-3">
-            <!-- Search -->
-            <form method="get" class="mb-3">
-                {% if show_archived %}<input type="hidden" name="archived" value="1">{% endif %}{% if active_filter != 'all' %}<input type="hidden" name="f" value="{{ active_filter }}">{% endif %}
-                <div class="input-group">
-                    <span class="input-group-text bg-light"><i class="fas fa-search"></i></span>
-                    <input type="text" name="q" class="form-control" placeholder="Nom, téléphone, date de naissance (JJ/MM/AAAA) ou n° de dossier" value="{{ query }}" autofocus>
-                    <button type="submit" class="btn btn-primary">Chercher</button>
-                    {% if query %}
-                        <a href="{% url 'medical_records:patient_list' %}" class="btn btn-outline-secondary">Effacer</a>
-                    {% endif %}
-                </div>
-            </form>
-
-            <!-- Quick Filters -->
-            <div class="btn-group patient-filter-chips mb-3 flex-wrap" role="group" aria-label="Filtres">
-                {% for name, label, count in filter_choices %}
-                <a href="?f={{ name }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if show_archived %}&archived=1{% endif %}" class="btn btn-outline-secondary {% if name == active_filter %}active{% endif %}">{{ label }} ({{ count }})</a>
+    {% if page_obj.object_list %}
+    <section class="panel">
+        <table class="table responsive-table">
+            <thead><tr><th>Patient</th><th>Téléphone</th><th>Dernière visite</th><th></th></tr></thead>
+            <tbody>
+                {% for patient in page_obj %}
+                <tr>
+                    <td><div class="person">{% include 'includes/avatar.html' with person=patient %}
+                        <span><a href="{% url 'medical_records:patient_detail' pk=patient.pk %}" class="row-name">{{ patient.last_name|upper }} {{ patient.first_name }}</a>
+                            <small>{{ patient.get_gender_display }}, {{ patient.age }} ans. Dossier {{ patient.pk }}</small></span></div></td>
+                    <td data-label="Téléphone" class="text-nowrap">{% if patient.phone_number %}<a href="tel:{{ patient.phone_number }}">{{ patient.phone_number }}</a>{% else %}<span class="text-muted">Pas de téléphone</span>{% endif %}</td>
+                    <td data-label="Dernière visite">{% if patient.last_visit %}<span>{{ patient.last_visit|date:"d/m/Y" }}
+                        {% if patient.days_since_last_visit >= 90 %}<span class="pill pill-warning">il y a {{ patient.days_since_last_visit }} j</span>{% else %}<small class="text-muted text-nowrap">{% if patient.days_since_last_visit == 0 %}aujourd'hui{% else %}il y a {{ patient.days_since_last_visit }} j{% endif %}</small>{% endif %}</span>{% else %}<span class="text-muted">Jamais</span>{% endif %}</td>
+                    <td><div class="row-actions">
+                        {% if not patient.waiting_list_entry and not patient.archived_at %}<form method="post" action="{% url 'medical_records:add_to_waiting_list' pk=patient.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-primary" title="Mettre en salle d'attente">En attente</button></form>{% endif %}
+                        <a href="{% url 'appointments:appointment_add' %}?patient={{ patient.pk }}" class="btn btn-sm btn-outline-secondary" title="Prendre rendez-vous">Rendez-vous</a>
+                        <a href="{% url 'medical_records:patient_edit' pk=patient.pk %}" class="btn btn-sm btn-outline-secondary">Modifier</a>
+                    </div></td>
+                </tr>
                 {% endfor %}
-            </div>
-
-            {% if page_obj %}
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0 patient-table">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Patient</th>
-                                <th>Contact</th>
-                                <th class="text-center">Dernière visite</th>
-                                <th class="text-end">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for patient in page_obj %}
-                                <tr class="patient-row">
-                                    <td>
-                                        <div class="d-flex align-items-center">
-                                            {% include 'includes/avatar.html' with person=patient extra='me-3' %}
-                                            <div>
-                                                <div class="fw-bold">{{ patient.last_name|upper }} {{ patient.first_name }}</div>
-                                                <div class="d-flex gap-2 align-items-center mt-1">
-                                                    <small class="text-muted">
-                                                        {% if patient.gender == 'male' %}
-                                                            <i class="fas fa-mars text-primary me-1"></i>Homme
-                                                        {% elif patient.gender == 'female' %}
-                                                            <i class="fas fa-venus text-danger me-1"></i>Femme
-                                                        {% else %}
-                                                            <i class="fas fa-genderless text-secondary me-1"></i>Autre
-                                                        {% endif %}
-                                                    </small>
-                                                    <!-- Age Badge with Color Coding -->
-                                                    {% if patient.age < 18 %}
-                                                        <span class="badge bg-info text-dark">{{ patient.age }} ans</span>
-                                                    {% elif patient.age < 60 %}
-                                                        <span class="badge bg-success">{{ patient.age }} ans</span>
-                                                    {% else %}
-                                                        <span class="badge bg-warning text-dark">{{ patient.age }} ans</span>
-                                                    {% endif %}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        {% if patient.phone_number %}
-                                            <i class="fas fa-phone me-1 text-muted"></i><small>{{ patient.phone_number }}</small>
-                                        {% else %}
-                                            <span class="text-muted fst-italic small">Pas de téléphone</span>
-                                        {% endif %}
-                                    </td>
-                                    <td class="text-center">
-                                        {% if patient.last_visit %}
-                                            <small class="fw-semibold d-block text-muted">{{ patient.last_visit|date:"d/m/Y" }}</small>
-                                            <span class="badge
-                                                {% if patient.days_since_last_visit == 0 %}bg-info
-                                                {% elif patient.days_since_last_visit < 7 %}bg-success
-                                                {% elif patient.days_since_last_visit < 30 %}bg-primary
-                                                {% elif patient.days_since_last_visit < 90 %}bg-warning text-dark
-                                                {% else %}bg-danger{% endif %}">
-                                                {% if patient.days_since_last_visit == 0 %}Aujourd'hui{% else %}il y a {{ patient.days_since_last_visit }} j{% endif %}
-                                            </span>
-                                        {% else %}
-                                            <span class="badge bg-secondary">Jamais</span>
-                                        {% endif %}
-                                    </td>
-                                    <td>
-                                        <!-- Desktop Actions -->
-                                        <div class="d-none d-lg-flex gap-1 justify-content-end">
-                                            <a href="{% url 'medical_records:patient_detail' pk=patient.pk %}" class="btn btn-sm btn-outline-info" title="Voir">
-                                                <i class="fas fa-eye"></i>
-                                            </a>
-                                            <a href="{% url 'medical_records:patient_edit' pk=patient.pk %}" class="btn btn-sm btn-outline-warning" title="Modifier">
-                                                <i class="fas fa-edit"></i>
-                                            </a>
-                                            {% if not patient.waiting_list_entry and not patient.archived_at %}
-                                                <form method="post" action="{% url 'medical_records:add_to_waiting_list' pk=patient.pk %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-secondary" title="Mettre en salle d'attente">
-                                                    <i class="fas fa-clock"></i>
-                                                </button></form>
-                                            {% endif %}
-                                            <a href="{% url 'appointments:appointment_add' %}?patient={{ patient.pk }}" class="btn btn-sm btn-outline-success" title="Prendre rendez-vous">
-                                                <i class="fas fa-calendar-plus"></i>
-                                            </a>
-                                        </div>
-                                        
-                                        <!-- Mobile Dropdown -->
-                                        <div class="dropdown d-lg-none">
-                                            <button class="btn btn-sm btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                                <i class="fas fa-ellipsis-v"></i>
-                                            </button>
-                                            <ul class="dropdown-menu dropdown-menu-end">
-                                                <li>
-                                                    <a class="dropdown-item" href="{% url 'medical_records:patient_detail' pk=patient.pk %}">
-                                                        <i class="fas fa-eye me-2 text-info"></i>Voir
-                                                    </a>
-                                                </li>
-                                                <li>
-                                                    <a class="dropdown-item" href="{% url 'medical_records:patient_edit' pk=patient.pk %}">
-                                                        <i class="fas fa-edit me-2 text-warning"></i>Modifier
-                                                    </a>
-                                                </li>
-                                                {% if not patient.waiting_list_entry and not patient.archived_at %}
-                                                    <li>
-                                                        <form method="post" action="{% url 'medical_records:add_to_waiting_list' pk=patient.pk %}" class="d-inline">{% csrf_token %}<button type="submit" class="dropdown-item">
-                                                            <i class="fas fa-clock me-2 text-secondary"></i>Mettre en salle d'attente
-                                                        </button></form>
-                                                    </li>
-                                                {% endif %}
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li>
-                                                    <a class="dropdown-item" href="{% url 'appointments:appointment_add' %}?patient={{ patient.pk }}">
-                                                        <i class="fas fa-calendar-plus me-2 text-success"></i>Nouveau rendez-vous
-                                                    </a>
-                                                </li>
-                                            </ul>
-                                        </div>
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- Enhanced Pagination -->
-                {% if page_obj.has_other_pages %}
-                <nav aria-label="Pages" class="mt-3">
-                    <ul class="pagination justify-content-center mb-0">
-                        {% if page_obj.has_previous %}
-                            <li class="page-item">
-                                <a class="page-link" href="?page=1{% if query %}&q={{ query|urlencode }}{% endif %}{% if show_archived %}&archived=1{% endif %}{% if active_filter != 'all' %}&f={{ active_filter }}{% endif %}">
-                                    <i class="fas fa-angle-double-left"></i>
-                                </a>
-                            </li>
-                            <li class="page-item">
-                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if show_archived %}&archived=1{% endif %}{% if active_filter != 'all' %}&f={{ active_filter }}{% endif %}">
-                                    <i class="fas fa-angle-left"></i>
-                                </a>
-                            </li>
-                        {% endif %}
-
-                        <li class="page-item active">
-                            <span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-                        </li>
-
-                        {% if page_obj.has_next %}
-                            <li class="page-item">
-                                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if show_archived %}&archived=1{% endif %}{% if active_filter != 'all' %}&f={{ active_filter }}{% endif %}">
-                                    <i class="fas fa-angle-right"></i>
-                                </a>
-                            </li>
-                            <li class="page-item">
-                                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if show_archived %}&archived=1{% endif %}{% if active_filter != 'all' %}&f={{ active_filter }}{% endif %}">
-                                    <i class="fas fa-angle-double-right"></i>
-                                </a>
-                            </li>
-                        {% endif %}
-                    </ul>
-                </nav>
-                {% endif %}
-            {% else %}
-                <div class="alert alert-info text-center">
-                    <i class="fas fa-info-circle me-2"></i>Aucun patient trouvé. 
-                    <a href="{% url 'medical_records:patient_add' %}" class="alert-link">Ajouter un patient</a>
-                </div>
-            {% endif %}
-        </div>
-    </div>
+            </tbody>
+        </table>
+    </section>
+    {% include 'includes/pages.html' %}
+    {% else %}
+    <p class="panel panel-form">Aucun patient trouvé. <a href="{% url 'medical_records:patient_add' %}">Ajouter un patient</a></p>
+    {% endif %}
 </div>
-
-
 {% endblock %}

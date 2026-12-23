@@ -3,37 +3,30 @@
 {% block title %}Résultats du laboratoire{% endblock %}
 
 {% block content %}
-<div class="container mt-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h2 class="mb-0"><i class="fas fa-file-import me-2"></i>Résultats du laboratoire</h2>
-        {% if is_clinic_admin %}<a href="{% url 'lab_import:codes' %}" class="btn btn-outline-secondary">Codes associés</a>{% endif %}
-    </div>
-    <form method="post" enctype="multipart/form-data" class="card card-body mb-4">{% csrf_token %}
+<div class="view">
+    <header class="view-head"><div><h1>Résultats du laboratoire</h1></div>
+        <div class="view-actions">{% if is_clinic_admin %}<a href="{% url 'lab_import:codes' %}" class="btn btn-outline-secondary">Codes associés</a>{% endif %}</div>
+    </header>
+    <form method="post" enctype="multipart/form-data" class="panel panel-form">{% csrf_token %}
         <label class="form-label" for="files">Fichiers HL7 ou FHIR envoyés par le laboratoire</label>
         <div class="d-flex flex-wrap gap-2"><input type="file" name="files" id="files" class="form-control width-xs" multiple required accept=".hl7,.oru,.txt,.json,.dat"><button class="btn btn-primary">Envoyer</button></div>
         <small class="text-muted mt-1">Un PDF seul se joint dans la page de la demande, avec « Saisir les résultats ».</small>
     </form>
     {% if unreadable %}<div class="alert alert-danger">Fichiers illisibles dans le dossier du laboratoire : {{ unreadable|join:", " }}. Prévenez le laboratoire.</div>{% endif %}
 
-    <h4>À rattacher</h4>
-    <div class="list-group mb-4" id="lab-waiting">
+    <section class="panel" id="lab-waiting"><div class="panel-head"><h2>À rattacher</h2></div><ul class="lines lines-links">
         {% for item in waiting %}
-        <a href="{% url 'lab_import:detail' item.pk %}" class="list-group-item list-group-item-action">
-            <div class="d-flex justify-content-between flex-wrap"><strong>{{ item.patient_label|default:"Patient non précisé" }}</strong><span>{% if item.has_critical %}<span class="badge bg-danger">Critique</span> {% endif %}<small class="text-muted">{{ item.received_at|date:"d/m/Y H:i" }}</small></span></div>
-            <small class="text-muted">{{ item.laboratory }}{% if item.laboratory and item.reason %} · {% endif %}{{ item.reason }}</small>
-        </a>
-        {% empty %}<p class="text-muted">Aucun compte rendu en attente.</p>{% endfor %}
-    </div>
+        <li><a href="{% url 'lab_import:detail' item.pk %}"><strong>{{ item.patient_label|default:"Patient non précisé" }}</strong><small>{% if item.laboratory %}{{ item.laboratory }}. {% endif %}{{ item.reason }}</small></a>
+            <span class="text-end">{% if item.has_critical %}<span class="pill pill-danger">Critique</span> {% endif %}<small>{{ item.received_at|date:"d/m/Y H:i" }}</small></span></li>
+        {% empty %}<li class="text-muted">Aucun compte rendu en attente.</li>{% endfor %}
+    </ul></section>
 
-    <h4>Déjà traités</h4>
-    <div class="list-group">
+    <section class="panel"><div class="panel-head"><h2>Déjà traités</h2></div><ul class="lines lines-links">
         {% for item in page_obj %}
-        <a href="{% url 'lab_import:detail' item.pk %}" class="list-group-item list-group-item-action d-flex justify-content-between flex-wrap">
-            <span>{{ item.patient_label|default:"Patient non précisé" }}</span>
-            <span><span class="badge {% if item.status == 'attached' %}bg-success{% else %}bg-secondary{% endif %}">{{ item.get_status_display }}</span> <small class="text-muted">{% if item.automatic %}automatique{% else %}{{ item.handled_by.display_name }}{% endif %}, {{ item.handled_at|date:"d/m/Y H:i" }}</small></span>
-        </a>
-        {% empty %}<p class="text-muted">Rien pour le moment.</p>{% endfor %}
-    </div>
+        <li><a href="{% url 'lab_import:detail' item.pk %}">{{ item.patient_label|default:"Patient non précisé" }}<small>{% if item.automatic %}Automatique{% else %}{{ item.handled_by.display_name }}{% endif %}, {{ item.handled_at|date:"d/m/Y H:i" }}</small></a>
+            <span class="pill {% if item.status == 'attached' %}pill-success{% else %}pill-muted{% endif %}">{{ item.get_status_display }}</span></li>
+        {% empty %}<li class="text-muted">Rien pour le moment.</li>{% endfor %}
+    </ul></section>
     {% include 'includes/pages.html' %}
 </div>
 {% endblock %}

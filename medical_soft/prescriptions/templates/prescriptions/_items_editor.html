@@ -22,7 +22,7 @@
 {% if baseline %}
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2 small" id="changes-legend">
     <span>Par rapport à l'ordonnance du {{ baseline_date|date:"d/m/Y" }} :</span>
-    <span class="badge bg-warning text-dark">Modifié</span><span class="badge bg-success">Ajouté</span><span class="badge bg-danger">Retiré</span>
+    <span class="pill pill-warning">Modifié</span><span class="pill pill-success">Ajouté</span><span class="pill pill-alert">Retiré</span>
 </div>
 {% endif %}
 {{ item_formset.management_form }}

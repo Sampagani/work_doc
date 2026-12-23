@@ -1,13 +1,14 @@
 {% extends 'base.html' %}
 
+{% block title %}Supprimer une lettre{% endblock %}
 {% block content %}
-<div class="container">
-    <h2>Confirmer la suppression</h2>
-    <p>Voulez-vous vraiment supprimer cette lettre ?</p>
-    <form method="post">
+<div class="view width-lg">
+    <header class="view-head"><div><h1>Supprimer une lettre</h1></div></header>
+    <form method="post" class="panel panel-form">
         {% csrf_token %}
+        <p>Voulez-vous vraiment supprimer cette lettre ?</p>
         <button type="submit" class="btn btn-danger">Supprimer</button>
-        <a href="{% url 'orientations:orientation_letter_detail' pk=letter.pk %}" class="btn btn-secondary">Annuler</a>
+        <a href="{% url 'orientations:orientation_letter_detail' pk=letter.pk %}" class="btn btn-outline-secondary">Annuler</a>
     </form>
 </div>
 {% endblock %}

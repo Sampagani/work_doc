@@ -1,41 +1,43 @@
 {% extends 'base.html' %}
 {% block title %}Caisse du {{ day|date:"d/m/Y" }}{% endblock %}
 {% block content %}
-<div class="container mt-4">
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-        <h2 class="mb-0 me-auto">Caisse du {{ day|date:"d/m/Y" }}{% if closing %} <span class="badge bg-success fs-6">Clôturée</span>{% endif %}</h2>
-        <form method="get" class="d-flex gap-2"><input type="date" name="date" value="{{ day|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" class="form-control" aria-label="Jour"><button class="btn btn-outline-primary">Voir</button></form>
-        {% if can_add_expense %}<a href="{% url 'billing:expense_add' %}" class="btn btn-outline-secondary">Ajouter une dépense</a>{% endif %}
-    </div>
-    <div class="row g-2 mb-3">
-        <div class="col-md-4"><div class="card h-100"><div class="card-body p-2"><small class="text-muted">Encaissé</small><div class="fs-5 fw-bold text-success" id="cash-received">{{ total_received|floatformat:2 }} DA</div>{% for label, amount in by_method %}<small class="d-block">{{ label }} : {{ amount|floatformat:2 }} DA</small>{% endfor %}</div></div></div>
-        <div class="col-md-4"><div class="card h-100"><div class="card-body p-2"><small class="text-muted">Dépensé</small><div class="fs-5 fw-bold text-danger">{{ total_spent|floatformat:2 }} DA</div></div></div></div>
-        <div class="col-md-4"><div class="card h-100 border-primary"><div class="card-body p-2"><small class="text-muted">Espèces attendues dans la caisse</small><div class="fs-5 fw-bold" id="cash-expected">{{ expected_cash|floatformat:2 }} DA</div><small>Espèces reçues moins dépenses en espèces, sans le fond de caisse.</small></div></div></div>
+<div class="view">
+    <header class="view-head">
+        <div><h1>Caisse du {{ day|date:"d/m/Y" }}</h1>{% if closing %}<p><span class="pill pill-success">Clôturée</span></p>{% endif %}</div>
+        <div class="view-actions">
+            <form method="get" class="input-group w-auto"><input type="date" name="date" value="{{ day|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" class="form-control" aria-label="Jour"><button class="btn btn-outline-primary">Voir</button></form>
+            {% if can_add_expense %}<a href="{% url 'billing:expense_add' %}" class="btn btn-outline-secondary">Ajouter une dépense</a>{% endif %}
+        </div>
+    </header>
+    <div class="figures">
+        <div>Encaissé<strong id="cash-received">{{ total_received|floatformat:2 }} DA</strong>{% for label, amount in by_method %}<small>{{ label }} : {{ amount|floatformat:2 }} DA</small>{% endfor %}</div>
+        <div>Dépensé<strong>{{ total_spent|floatformat:2 }} DA</strong></div>
+        <div>Espèces attendues dans la caisse<strong id="cash-expected">{{ expected_cash|floatformat:2 }} DA</strong><small>Espèces reçues moins dépenses en espèces, sans le fond de caisse.</small></div>
     </div>
     {% if closing %}
     <div class="alert alert-success">Clôturée par {{ closing.closed_by.display_name }} le {{ closing.closed_at|date:"d/m/Y à H:i" }}. Compté : {{ closing.counted_cash|floatformat:2 }} DA, attendu : {{ closing.expected_cash|floatformat:2 }} DA, écart : <strong>{{ closing.difference|floatformat:2 }} DA</strong>.{% if closing.note %} {{ closing.note }}{% endif %}
-        {% if can_reopen %}<form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="reopen"><div class="input-group input-group-sm width-xs"><input name="reason" class="form-control" placeholder="Motif de la réouverture" maxlength="255" required aria-label="Motif"><button class="btn btn-outline-danger">Rouvrir</button></div></form>{% endif %}
+        {% if can_reopen %}<form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="reopen"><div class="input-group width-xs"><input name="reason" class="form-control" placeholder="Motif de la réouverture" maxlength="255" required aria-label="Motif"><button class="btn btn-outline-danger">Rouvrir</button></div></form>{% endif %}
     </div>
     {% elif day <= today %}
-    <div class="card mb-3 border-primary"><div class="card-header">Clôturer la caisse</div><div class="card-body">
-        <form method="post" id="closing-form">{% csrf_token %}<input type="hidden" name="action" value="close">
-            <div class="row g-2 align-items-end"><div class="col-md-4"><label class="form-label" for="counted_cash">Espèces comptées (DA, sans le fond de caisse)</label><input type="number" min="0" step="0.01" class="form-control" name="counted_cash" id="counted_cash" required></div>
-            <div class="col-md-5"><label class="form-label" for="closing-note">Remarque (obligatoire s'il y a un écart)</label><input class="form-control" name="note" id="closing-note" maxlength="255"></div>
-            <div class="col-md-3"><button class="btn btn-primary w-100">Clôturer</button></div></div>
-            <small class="text-muted">Après la clôture, plus aucun paiement ni dépense ne peut être ajouté ou annulé à cette date.</small></form>
-    </div></div>
+    <section class="panel"><div class="panel-head"><h2>Clôturer la caisse</h2></div>
+        <form method="post" id="closing-form" class="panel-body">{% csrf_token %}<input type="hidden" name="action" value="close">
+            <div class="filters"><div class="grow"><label class="form-label" for="counted_cash">Espèces comptées (DA, sans le fond de caisse)</label><input type="number" min="0" step="0.01" class="form-control" name="counted_cash" id="counted_cash" required></div>
+            <div class="grow"><label class="form-label" for="closing-note">Remarque (obligatoire s'il y a un écart)</label><input class="form-control" name="note" id="closing-note" maxlength="255"></div>
+            <button class="btn btn-primary">Clôturer</button></div>
+            <p class="text-muted mt-3 mb-0">Après la clôture, plus aucun paiement ni dépense ne peut être ajouté ou annulé à cette date.</p></form>
+    </section>
     {% endif %}
-    {% for item in reopened %}<p class="small text-muted">Clôture de {{ item.closed_by.display_name }} ({{ item.counted_cash|floatformat:2 }} DA comptés) rouverte par {{ item.reopened_by.display_name }} le {{ item.reopened_at|date:"d/m/Y H:i" }} : {{ item.reopen_reason }}</p>{% endfor %}
-    <h3 class="h5">Encaissements</h3>
-    <table class="table table-striped"><thead><tr><th>Reçu</th><th>Patient</th><th>Facture</th><th>Mode</th><th>Encaissé par</th><th class="text-end">Montant</th></tr></thead><tbody>
-        {% for payment in payments %}<tr{% if payment.cancelled_at %} class="text-muted text-decoration-line-through"{% endif %}><td>{{ payment.number }}</td><td>{{ payment.invoice.patient.last_name|upper }} {{ payment.invoice.patient.first_name }}</td><td><a href="{% url 'billing:invoice_detail' payment.invoice_id %}">n° {{ payment.invoice.number }}</a></td><td>{{ payment.get_method_display }}</td><td>{{ payment.received_by.display_name|default:"-" }}</td><td class="text-end">{{ payment.amount|floatformat:2 }}</td></tr>
+    {% for item in reopened %}<p class="text-muted">Clôture de {{ item.closed_by.display_name }} ({{ item.counted_cash|floatformat:2 }} DA comptés) rouverte par {{ item.reopened_by.display_name }} le {{ item.reopened_at|date:"d/m/Y H:i" }} : {{ item.reopen_reason }}</p>{% endfor %}
+    <section class="panel"><div class="panel-head"><h2>Encaissements</h2></div>
+    <table class="table responsive-table"><thead><tr><th>Patient</th><th>Reçu</th><th>Facture</th><th>Mode</th><th>Encaissé par</th><th class="text-end">Montant</th></tr></thead><tbody>
+        {% for payment in payments %}<tr{% if payment.cancelled_at %} class="row-cancelled"{% endif %}><td class="fw-bold">{{ payment.invoice.patient.last_name|upper }} {{ payment.invoice.patient.first_name }}</td><td data-label="Reçu">{{ payment.number }}</td><td data-label="Facture"><a href="{% url 'billing:invoice_detail' payment.invoice_id %}">n° {{ payment.invoice.number }}</a></td><td data-label="Mode">{{ payment.get_method_display }}</td><td data-label="Encaissé par">{{ payment.received_by.display_name|default:"-" }}</td><td class="text-end" data-label="Montant">{{ payment.amount|floatformat:2 }}{% if payment.cancelled_at %} (annulé){% endif %}</td></tr>
         {% empty %}<tr><td colspan="6" class="text-muted">Aucun encaissement.</td></tr>{% endfor %}
-    </tbody></table>
-    <h3 class="h5">Dépenses</h3>
-    <table class="table table-striped"><thead><tr><th>Dépense</th><th>Mode</th><th>Saisie par</th><th class="text-end">Montant</th></tr></thead><tbody>
-        {% for expense in expenses %}<tr{% if expense.cancelled_at %} class="text-muted text-decoration-line-through"{% endif %}><td>{{ expense.label }}</td><td>{{ expense.get_method_display }}</td><td>{{ expense.created_by.display_name }}</td><td class="text-end">{{ expense.amount|floatformat:2 }}</td></tr>
+    </tbody></table></section>
+    <section class="panel"><div class="panel-head"><h2>Dépenses</h2></div>
+    <table class="table responsive-table"><thead><tr><th>Dépense</th><th>Mode</th><th>Saisie par</th><th class="text-end">Montant</th></tr></thead><tbody>
+        {% for expense in expenses %}<tr{% if expense.cancelled_at %} class="row-cancelled"{% endif %}><td class="fw-bold">{{ expense.label }}</td><td data-label="Mode">{{ expense.get_method_display }}</td><td data-label="Saisie par">{{ expense.created_by.display_name }}</td><td class="text-end" data-label="Montant">{{ expense.amount|floatformat:2 }}{% if expense.cancelled_at %} (annulée){% endif %}</td></tr>
         {% empty %}<tr><td colspan="4" class="text-muted">Aucune dépense.</td></tr>{% endfor %}
-    </tbody></table>
-    {% if recent %}<h3 class="h5">Dernières clôtures</h3><ul class="list-group mb-3">{% for item in recent %}<li class="list-group-item d-flex justify-content-between"><a href="?date={{ item.date|date:'Y-m-d' }}">{{ item.date|date:"d/m/Y" }}</a><span>{{ item.total_received|floatformat:2 }} DA encaissés, écart {{ item.difference|floatformat:2 }} DA</span></li>{% endfor %}</ul>{% endif %}
+    </tbody></table></section>
+    {% if recent %}<section class="panel"><div class="panel-head"><h2>Dernières clôtures</h2></div><ul class="lines">{% for item in recent %}<li><a href="?date={{ item.date|date:'Y-m-d' }}">{{ item.date|date:"d/m/Y" }}</a><span>{{ item.total_received|floatformat:2 }} DA encaissés, écart {{ item.difference|floatformat:2 }} DA</span></li>{% endfor %}</ul></section>{% endif %}
 </div>
 {% endblock %}

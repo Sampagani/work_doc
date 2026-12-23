@@ -4,14 +4,13 @@
 {% block title %}Réglages des rappels{% endblock %}
 
 {% block content %}
-<div class="container mt-4 width-lg">
-    <h2 class="mb-3">Réglages des rappels</h2>
-    <p>Fournisseur : SMS {% if sms %}<span class="badge bg-success">réglé</span>{% else %}<span class="badge bg-secondary">non réglé</span>{% endif %}, WhatsApp {% if whatsapp %}<span class="badge bg-success">réglé</span>{% else %}<span class="badge bg-secondary">non réglé</span>{% endif %}. Les accès du fournisseur s'écrivent dans le fichier .env, jamais ici.</p>
-    <form method="post">{% csrf_token %}
+<div class="view width-lg">
+    <header class="view-head"><div><h1>Réglages des rappels</h1><p>Fournisseur : SMS {% if sms %}<span class="pill pill-success">réglé</span>{% else %}<span class="pill pill-muted">non réglé</span>{% endif %}, WhatsApp {% if whatsapp %}<span class="pill pill-success">réglé</span>{% else %}<span class="pill pill-muted">non réglé</span>{% endif %}. Les accès du fournisseur s'écrivent dans le fichier .env, jamais ici.</p></div></header>
+    <form method="post" class="panel panel-form">{% csrf_token %}
         {% bootstrap_form form %}
         <button class="btn btn-primary">Enregistrer</button>
-        <a href="{% url 'reminders:list' %}" class="btn btn-secondary">Retour</a>
+        <a href="{% url 'reminders:list' %}" class="btn btn-outline-secondary">Retour</a>
     </form>
-    <p class="small text-muted mt-3">Avec un envoi automatique par WhatsApp, le texte est celui du modèle approuvé chez le fournisseur : {% templatetag openvariable %}1{% templatetag closevariable %} date, {% templatetag openvariable %}2{% templatetag closevariable %} heure, {% templatetag openvariable %}3{% templatetag closevariable %} cabinet, {% templatetag openvariable %}4{% templatetag closevariable %} téléphone.</p>
+    <p class="text-muted">Avec un envoi automatique par WhatsApp, le texte est celui du modèle approuvé chez le fournisseur : {% templatetag openvariable %}1{% templatetag closevariable %} date, {% templatetag openvariable %}2{% templatetag closevariable %} heure, {% templatetag openvariable %}3{% templatetag closevariable %} cabinet, {% templatetag openvariable %}4{% templatetag closevariable %} téléphone.</p>
 </div>
 {% endblock %}

@@ -4,14 +4,14 @@
 {% block title %}Réglages du cabinet{% endblock %}
 
 {% block content %}
-<div class="container mt-4 width-xl">
-    <h2 class="mb-3"><i class="fas fa-hospital me-2"></i>Réglages du cabinet</h2>
+<div class="view width-xl">
+    <header class="view-head"><div><h1>Réglages du cabinet</h1></div></header>
     <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
         {% bootstrap_form_errors form type='non_fields' %}
-        <div class="card mb-3">
-            <div class="card-header">Cabinet et documents imprimés</div>
-            <div class="card-body">
+        <div class="panel mb-3">
+            <div class="panel-head"><h2>Cabinet et documents imprimés</h2></div>
+            <div class="panel-body">
                 {% bootstrap_field form.name %}
                 {% bootstrap_field form.address %}
                 {% bootstrap_field form.phone %}
@@ -23,9 +23,9 @@
                 {% bootstrap_field form.legal_ids %}
             </div>
         </div>
-        <div class="card mb-3">
-            <div class="card-header">Horaires et agenda</div>
-            <div class="card-body">
+        <div class="panel mb-3">
+            <div class="panel-head"><h2>Horaires et agenda</h2></div>
+            <div class="panel-body">
                 <div class="row">
                     <div class="col-sm-4">{% bootstrap_field form.opening_time %}</div>
                     <div class="col-sm-4">{% bootstrap_field form.closing_time %}</div>
@@ -34,21 +34,21 @@
                 {% bootstrap_field form.closed_weekdays %}
                 {% bootstrap_field form.first_weekday %}
                 {% bootstrap_field form.auto_missed %}
-                <p class="text-muted small mb-0">Un jour fermé n'apparaît pas dans l'agenda, sauf s'il contient déjà un rendez-vous.
+                <p class="text-muted mb-0">Un jour fermé n'apparaît pas dans l'agenda, sauf s'il contient déjà un rendez-vous.
                     La nouvelle durée s'applique aux prochains rendez-vous, pas à ceux déjà enregistrés.</p>
             </div>
         </div>
-        <div class="card mb-3">
-            <div class="card-header">Dossier du patient</div>
-            <div class="card-body">{% bootstrap_field form.show_obstetrics %}</div>
+        <div class="panel mb-3">
+            <div class="panel-head"><h2>Dossier du patient</h2></div>
+            <div class="panel-body">{% bootstrap_field form.show_obstetrics %}</div>
         </div>
-        <div class="card mb-3">
-            <div class="card-header">Sécurité</div>
-            <div class="card-body">{% bootstrap_field form.require_two_factor %}
+        <div class="panel mb-3">
+            <div class="panel-head"><h2>Sécurité</h2></div>
+            <div class="panel-body">{% bootstrap_field form.require_two_factor %}
                 <a href="{% url 'system:backups' %}">Sauvegardes</a></div>
         </div>
-        <button type="submit" class="btn btn-primary">Enregistrer</button>
-        <a href="{% url 'appointments:setup' %}" class="btn btn-outline-secondary">Motifs de rendez-vous, salles et assurances</a>
+        <div class="view-actions"><button type="submit" class="btn btn-primary">Enregistrer</button>
+        <a href="{% url 'appointments:setup' %}" class="btn btn-outline-secondary">Motifs de rendez-vous, salles et assurances</a></div>
     </form>
 </div>
 {% endblock %}

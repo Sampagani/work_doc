@@ -21,7 +21,6 @@
                     const mark = item.querySelector('.fa-check');
                     if (mark && Number(item.dataset.message) <= read) {
                         mark.classList.replace('fa-check', 'fa-check-double');
-                        mark.classList.add('text-info');
                         mark.title = 'Lu';
                     }
                 });

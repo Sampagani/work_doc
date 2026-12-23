@@ -1,10 +1,11 @@
 {% extends 'base.html' %}
 {% load django_bootstrap5 %}
+{% block title %}Antécédents{% endblock %}
 {% block content %}
-<div class="container mt-4">
-    <h2>Antécédents de {{ patient.first_name }} {{ patient.last_name }}</h2>
-    <div class="card">
-        <div class="card-body">
+<div class="view width-xxl">
+    <header class="view-head"><div><h1>Antécédents</h1><p>{{ patient }}</p></div></header>
+    <div class="panel">
+        <div class="panel-body">
             <p><strong>Maladies passées :</strong> {{ medical_history.past_illnesses|default:"-" }}</p>
             <p><strong>Chirurgies :</strong> {{ medical_history.surgeries|default:"-" }}</p>
             <p><strong>Maladies graves :</strong> {{ medical_history.serious_conditions|default:"-" }}</p>
@@ -14,8 +15,8 @@
             {% include 'medical_records/_history_extra.html' with history=medical_history %}
             <p><strong>Créé le :</strong> {{ medical_history.created_at }}</p>
             <p><strong>Modifié le :</strong> {{ medical_history.updated_at }}</p>
-            <a href="{% url 'medical_records:medical_history_edit' patient_pk=patient.pk %}" class="btn btn-warning">Modifier les antécédents</a>
-            <a href="{% url 'medical_records:patient_detail' pk=patient.pk %}" class="btn btn-secondary ms-2">Retour au patient</a>
+            <a href="{% url 'medical_records:medical_history_edit' patient_pk=patient.pk %}" class="btn btn-outline-primary">Modifier les antécédents</a>
+            <a href="{% url 'medical_records:patient_detail' pk=patient.pk %}" class="btn btn-outline-secondary">Retour au patient</a>
         </div>
     </div>
 </div>

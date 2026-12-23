@@ -1,28 +1,13 @@
 {% extends 'base.html' %}
-{% load static %}
-{% load django_bootstrap5 %}
-
 {% block title %}Supprimer un compte{% endblock %}
 
 {% block content %}
-<div class="container mt-4">
-    <h2>Supprimer un compte</h2>
-
-    <div class="alert alert-danger" role="alert">
-        <h4 class="alert-heading">Attention !</h4>
-        <p>Voulez-vous vraiment supprimer le compte de <strong>{{ profile.username }} ({{ profile.get_full_name|default:'N/A' }})</strong>?</p>
-        <hr>
-        <p class="mb-0">Cette action est définitive.</p>
-    </div>
-
-    <form method="post">
-        {% csrf_token %}
-        <button type="submit" class="btn btn-danger">
-            <i class="fas fa-trash-alt me-1"></i> Supprimer le compte
-        </button>
-        <a href="{% url 'accounts:profile_detail' pk=profile.pk %}" class="btn btn-secondary">
-            <i class="fas fa-times me-1"></i> Annuler
-        </a>
+<div class="view width-lg">
+    <header class="view-head"><div><h1>Supprimer un compte</h1></div></header>
+    <form method="post" class="panel panel-form">{% csrf_token %}
+        <p>Voulez-vous vraiment supprimer le compte de <strong>{{ profile.get_full_name|default:profile.username }}</strong> ({{ profile.username }}) ?</p>
+        <p class="text-danger fw-bold">Cette action est définitive.</p>
+        <div class="view-actions"><button type="submit" class="btn btn-danger">Supprimer le compte</button><a href="{% url 'accounts:profile_detail' pk=profile.pk %}" class="btn btn-outline-secondary">Annuler</a></div>
     </form>
 </div>
 {% endblock %}

@@ -1,13 +1,13 @@
 {% extends 'base.html' %}
-{% load django_bootstrap5 %}
+{% block title %}Supprimer un rendez-vous{% endblock %}
 {% block content %}
-<div class="container mt-4">
-    <h2>Supprimer un rendez-vous</h2>
-    <p>Voulez-vous vraiment supprimer le rendez-vous de {{ appointment.patient.first_name }} {{ appointment.patient.last_name }} du {{ appointment.date }} ?</p>
-    <form method="post">
+<div class="view width-lg">
+    <header class="view-head"><div><h1>Supprimer un rendez-vous</h1></div></header>
+    <form method="post" class="panel panel-form">
         {% csrf_token %}
+        <p>Voulez-vous vraiment supprimer le rendez-vous de {{ appointment.patient.first_name }} {{ appointment.patient.last_name }} du {{ appointment.date }} ?</p>
         <button type="submit" class="btn btn-danger">Supprimer</button>
-        <a href="{% url 'appointments:appointment_detail' pk=appointment.pk %}" class="btn btn-secondary">Annuler</a>
+        <a href="{% url 'appointments:appointment_detail' pk=appointment.pk %}" class="btn btn-outline-secondary">Annuler</a>
     </form>
 </div>
 {% endblock %}

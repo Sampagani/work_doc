@@ -2,21 +2,22 @@
 {% load django_bootstrap5 %}
 {% block title %}Horaires du Dr. {{ doctor.last_name|default:doctor.username }}{% endblock %}
 {% block content %}
-<div class="container mt-4">
-    <h2>Horaires et congés du Dr. {{ doctor.display_name }}</h2>
-    <div class="row g-3">
-        <div class="col-lg-7"><div class="card"><div class="card-header">Semaine habituelle</div><div class="card-body">
-            <p class="small text-muted">Tout vide : horaires du cabinet ({{ clinic.opening_time|time:"H:i" }} - {{ clinic.closing_time|time:"H:i" }}). Dès qu'un jour est rempli, un jour vide n'est pas travaillé.</p>
+<div class="view">
+    <header class="view-head"><div><h1>Horaires et congés</h1><p>Dr. {{ doctor.display_name }}</p></div>
+        <div class="view-actions"><a href="{% url 'accounts:profile_detail' doctor.pk %}" class="btn btn-outline-secondary">Retour au profil</a></div></header>
+    <div class="record-columns">
+        <section class="panel record-main"><div class="panel-head"><h2>Semaine habituelle</h2></div><div class="panel-body">
+            <p class="text-muted">Tout vide : horaires du cabinet ({{ clinic.opening_time|time:"H:i" }} - {{ clinic.closing_time|time:"H:i" }}). Dès qu'un jour est rempli, un jour vide n'est pas travaillé.</p>
             <form method="post">{% csrf_token %}
                 {% bootstrap_field form.minutes %}
                 {% for label, fields, errors in form.days %}
-                <div class="row g-1 mb-2 align-items-center"><div class="col-12 small fw-bold">{{ label }}</div>{% for field in fields %}<div class="col-6 col-sm-3">{{ field }}</div>{% endfor %}{% for error in errors %}<div class="col-12 text-danger small">{{ error }}</div>{% endfor %}</div>
+                <div class="row g-2 mb-3 align-items-center"><div class="col-12 fw-bold">{{ label }}</div>{% for field in fields %}<div class="col-6 col-sm-3">{{ field }}</div>{% endfor %}{% for error in errors %}<div class="col-12 text-danger">{{ error }}</div>{% endfor %}</div>
                 {% endfor %}
-                <button class="btn btn-primary mt-2">Enregistrer les horaires</button> <a href="{% url 'accounts:profile_detail' doctor.pk %}" class="btn btn-secondary mt-2">Retour au profil</a>
-            </form></div></div></div>
-        <div class="col-lg-5"><div class="card"><div class="card-header">Congés</div>
-            <ul class="list-group list-group-flush">{% for leave in leaves %}<li class="list-group-item d-flex justify-content-between align-items-center"><span>Du {{ leave.first_day|date:"d/m/Y" }} au {{ leave.last_day|date:"d/m/Y" }}{% if leave.reason %}<small class="d-block text-muted">{{ leave.reason }}</small>{% endif %}</span><form method="post" action="{% url 'appointments:leave_delete' leave.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Retirer</button></form></li>{% empty %}<li class="list-group-item text-muted">Aucun congé.</li>{% endfor %}</ul>
-            <div class="card-body"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="leave">{% bootstrap_form leave_form %}<button class="btn btn-outline-primary">Ajouter un congé</button></form></div></div></div>
+                <button class="btn btn-primary">Enregistrer les horaires</button>
+            </form></div></section>
+        <aside class="record-side"><section class="panel"><div class="panel-head"><h2>Congés</h2></div>
+            <ul class="lines">{% for leave in leaves %}<li><span>Du {{ leave.first_day|date:"d/m/Y" }} au {{ leave.last_day|date:"d/m/Y" }}{% if leave.reason %}<small>{{ leave.reason }}</small>{% endif %}</span><form method="post" action="{% url 'appointments:leave_delete' leave.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Retirer</button></form></li>{% empty %}<li class="text-muted">Aucun congé.</li>{% endfor %}</ul>
+            <form method="post" class="panel-foot">{% csrf_token %}<input type="hidden" name="action" value="leave">{% bootstrap_form leave_form %}<button class="btn btn-outline-primary">Ajouter un congé</button></form></section></aside>
     </div>
 </div>
 {% endblock %}

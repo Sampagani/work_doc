@@ -1,6 +1,6 @@
 <div class="d-flex flex-wrap align-items-center gap-2 border-bottom py-2">
     <strong>{{ problem.label }}</strong>
-    {% if problem.code %}<span class="badge bg-light text-dark border">{{ problem.code }}</span>{% endif %}
+    {% if problem.code %}<span class="pill pill-muted">{{ problem.code }}</span>{% endif %}
     <span class="pill {% if problem.status == 'active' %}pill-warning{% elif problem.status == 'controlled' %}pill-info{% else %}pill-muted{% endif %}">{{ problem.get_status_display }}</span>
     {% if problem.started_on %}<span class="text-muted small">depuis {{ problem.started_display }}</span>{% endif %}
     {% if problem.notes %}<span class="small">{{ problem.notes }}</span>{% endif %}

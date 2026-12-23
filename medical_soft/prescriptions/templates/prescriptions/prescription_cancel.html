@@ -3,23 +3,16 @@
 {% block title %}Annuler une ordonnance{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-    <div class="card shadow-sm border-danger mx-auto width-md">
-        <div class="card-header bg-danger text-white"><h5 class="mb-0">Annuler cette ordonnance</h5></div>
-        <div class="card-body">
-            <p>Ordonnance de <strong>{{ prescription.patient }}</strong> du <strong>{{ prescription.created_at|date:"d/m/Y à H:i" }}</strong> :</p>
-            <ul>{% for item in prescription.items.all %}<li>{{ item.medicine.Nom }}</li>{% empty %}<li>aucun médicament</li>{% endfor %}</ul>
-            <p>Elle restera dans le dossier, marquée « annulée », et ne pourra plus être imprimée. Une ordonnance déjà remise au patient doit être récupérée.</p>
-            <form method="post">
-                {% csrf_token %}
-                <label for="reason" class="form-label fw-bold">Motif de l'annulation</label>
-                <input type="text" id="reason" name="reason" class="form-control" maxlength="255" required autofocus>
-                <div class="d-flex justify-content-end gap-2 mt-4">
-                    <a href="{% url 'prescriptions:prescription_list' consultation_id=prescription.consultation_id %}" class="btn btn-secondary">Retour</a>
-                    <button type="submit" class="btn btn-danger">Annuler l'ordonnance</button>
-                </div>
-            </form>
-        </div>
-    </div>
+<div class="view width-lg">
+    <header class="view-head"><div><h1>Annuler cette ordonnance</h1></div></header>
+    <form method="post" class="panel panel-form">
+        {% csrf_token %}
+        <p>Ordonnance de <strong>{{ prescription.patient }}</strong> du <strong>{{ prescription.created_at|date:"d/m/Y à H:i" }}</strong> :</p>
+        <ul>{% for item in prescription.items.all %}<li>{{ item.medicine.Nom }}</li>{% empty %}<li>aucun médicament</li>{% endfor %}</ul>
+        <p>Elle restera dans le dossier, marquée « annulée », et ne pourra plus être imprimée. Une ordonnance déjà remise au patient doit être récupérée.</p>
+        <label for="reason" class="form-label fw-bold">Motif de l'annulation</label>
+        <input type="text" id="reason" name="reason" class="form-control" maxlength="255" required autofocus>
+        <div class="view-actions mt-3"><button type="submit" class="btn btn-danger">Annuler l'ordonnance</button><a href="{% url 'prescriptions:prescription_list' consultation_id=prescription.consultation_id %}" class="btn btn-outline-secondary">Retour</a></div>
+    </form>
 </div>
 {% endblock %}

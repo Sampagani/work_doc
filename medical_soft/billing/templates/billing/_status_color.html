@@ -1,1 +1,1 @@
-{% if invoice.status == 'paid' %}bg-success{% elif invoice.status == 'partially_paid' %}bg-warning text-dark{% elif invoice.status == 'cancelled' %}bg-secondary{% else %}bg-danger{% endif %}
+{% if invoice.status == 'paid' %}pill-success{% elif invoice.status == 'partially_paid' %}pill-warning{% elif invoice.status == 'cancelled' %}pill-muted{% else %}pill-alert{% endif %}

@@ -3,12 +3,11 @@
 {% block title %}Résultats - {{ analyses_test.patient }}{% endblock %}
 
 {% block content %}
-<div class="container-fluid pt-3">
-    <h2 class="mb-3">Saisir les résultats</h2>
-    <p><strong>Patient :</strong> {{ analyses_test.patient }}. Demande du {{ analyses_test.created_at|date:"d/m/Y H:i" }}. {% include 'analyses/_status.html' with order=analyses_test %}</p>
+<div class="view">
+    <header class="view-head"><div><h1>Saisir les résultats</h1><p>{{ analyses_test.patient }}, demande du {{ analyses_test.created_at|date:"d/m/Y à H:i" }}. {% include 'analyses/_status.html' with order=analyses_test %}</p></div></header>
     <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
-        <div class="card mb-3"><div class="card-body">
+        <div class="panel mb-3"><div class="panel-body">
             {% for row in rows %}
             <div class="row align-items-center mb-3">
                 <div class="col-lg-5"><label for="id_test_result_{{ row.result.pk }}" class="form-label fw-bold mb-0">{{ row.result.medical_test.name_fr }}</label>
@@ -22,15 +21,15 @@
                 </div>
             </div>
             {% empty %}<p class="text-muted">Aucune analyse dans cette demande.</p>{% endfor %}
-            <p class="small text-muted">Vérifiez que l'unité affichée est bien celle du laboratoire. Un nombre est comparé aux valeurs normales ; un texte (« négatif ») est gardé tel quel.</p>
+            <p class="text-muted">Vérifiez que l'unité affichée est bien celle du laboratoire. Un nombre est comparé aux valeurs normales ; un texte (« négatif ») est gardé tel quel.</p>
             <label class="form-label fw-bold" for="documents">Compte rendu du laboratoire</label>
             <input type="file" class="form-control" id="documents" name="documents" accept=".pdf,.jpg,.jpeg,.png" multiple>
             <small class="text-muted">PDF, JPEG ou PNG.{% for document in analyses_test.documents.all %} Déjà joint : {{ document.name }}.{% endfor %}</small>
         </div></div>
-        <div class="d-flex flex-wrap gap-2 mb-3">
-            <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Enregistrer les résultats</button>
-            {% if can_prescribe %}<button type="submit" name="mark_read" value="1" class="btn btn-success"><i class="fas fa-check-double me-1"></i>Enregistrer et marquer comme lu</button>{% endif %}
-            <a href="{% url 'analyses:analyses_test_detail' pk=analyses_test.pk %}" class="btn btn-secondary">Annuler</a>
+        <div class="view-actions">
+            <button type="submit" class="btn btn-primary">Enregistrer les résultats</button>
+            {% if can_prescribe %}<button type="submit" name="mark_read" value="1" class="btn btn-outline-primary">Enregistrer et marquer comme lu</button>{% endif %}
+            <a href="{% url 'analyses:analyses_test_detail' pk=analyses_test.pk %}" class="btn btn-outline-secondary">Annuler</a>
         </div>
     </form>
 </div>

@@ -15,7 +15,9 @@
     const show = (button, on) => {
         button.classList.toggle('recording', on);
         button.title = on ? 'Arrêter la dictée' : 'Dicter';
-        button.innerHTML = `<i class="fas fa-microphone${on ? '-slash' : ''}"></i>`;
+        const icon = button.querySelector('i').classList;
+        icon.toggle('fa-microphone', !on);
+        icon.toggle('fa-microphone-slash', on);
     };
     const stop = () => {
         if (active) show(active, false);

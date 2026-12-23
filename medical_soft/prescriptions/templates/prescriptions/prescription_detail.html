@@ -1,118 +1,79 @@
-<!-- prescriptions/templates/prescriptions/prescription_detail.html -->
 {% extends 'base.html' %}
-{% load django_bootstrap5 %}
 
 {% block title %}Ordonnance - {{ prescription.patient.first_name }} {{ prescription.patient.last_name }}{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-    <h2 class="mb-4">Ordonnance</h2>
-    <div class="card shadow-sm">
-        <div class="card-header {% if prescription.type %}bg-warning text-dark{% else %}bg-info text-white{% endif %}">
-            <h5 class="mb-0">
-                <i class="fas fa-file-prescription me-2"></i>
-                Ordonnance {{ prescription.prescription_id }}
-                {% if prescription.type %}(spéciale){% endif %}
-            </h5>
+<div class="view">
+    <header class="view-head">
+        <div><h1>Ordonnance{% if prescription.type %} spéciale{% endif %}</h1>
+            <p>{{ prescription.patient }}, le {{ prescription.created_at|date:"d/m/Y à H:i" }}, Dr. {{ prescription.doctor.first_name }} {{ prescription.doctor.last_name }}. N° {{ prescription.prescription_id }}</p></div>
+        <div class="view-actions">
+            <a href="{% url 'prescriptions:prescription_list' consultation_id=prescription.consultation.id %}" class="btn btn-outline-secondary">Toutes les ordonnances</a>
+            {% if not prescription.cancelled_at %}
+            {% if can_prescribe %}
+            {% with target=open_consultation|default:consultation %}
+            <a href="{% if prescription.type %}{% url 'prescriptions:special_prescription_form' %}{% else %}{% url 'prescriptions:create_prescription' %}{% endif %}?consultation_id={{ target.pk }}&amp;copy={{ prescription.pk }}" class="btn btn-outline-primary">{% if prescription.type and prescription.consultation_id == target.pk and not target.is_locked %}Modifier{% else %}Refaire avec des changements{% endif %}</a>
+            {% endwith %}
+            {% if open_consultation and open_consultation.pk != prescription.consultation_id %}
+            <form method="post" action="{% url 'prescriptions:prescription_renew' pk=prescription.pk %}" onsubmit="this.querySelector('button').disabled = true">{% csrf_token %}<button type="submit" class="btn btn-outline-primary">Renouveler</button></form>
+            {% endif %}
+            {% endif %}
+            <a class="btn btn-primary" href="{% url 'prescriptions:print_prescription_html' prescription.pk %}"><i class="fas fa-print me-2"></i>Imprimer</a>
+            {% endif %}
         </div>
-        <div class="card-body">
-            <div class="row mb-3">
-                <div class="col-md-6">
-                    <p><strong>Patient :</strong> {{ prescription.patient.first_name }} {{ prescription.patient.last_name }}</p>
-                    <p><strong>Médecin :</strong> Dr. {{ prescription.doctor.first_name }} {{ prescription.doctor.last_name }}</p>
-                </div>
-                <div class="col-md-6">
-                    <p><strong>Créé le :</strong> {{ prescription.created_at|date:"d/m/Y H:i" }}</p>
-                    <p><strong>Valable jusqu'au :</strong> {{ prescription.valid_until|date:"j F Y" }}</p>
-                    {% if prescription.treatment_until %}<p><strong>Fin du traitement :</strong> {{ prescription.treatment_until|date:"j F Y" }}</p>{% endif %}
-                </div>
-            </div>
-
-            {% if prescription.cancelled_at %}
-            <div class="alert alert-danger">Ordonnance <strong>annulée</strong> le {{ prescription.cancelled_at|date:"d/m/Y à H:i" }}{% if prescription.cancelled_by %} par {{ prescription.cancelled_by.get_full_name|default:prescription.cancelled_by.username }}{% endif %}. Motif : {{ prescription.cancel_reason }}</div>
-            {% endif %}
-            {% if prescription.allergy_confirmation %}
-            <div class="alert alert-warning">Prescrit malgré une alerte allergie : {{ prescription.allergy_confirmation }}</div>
-            {% endif %}
-            {% if prescription.safety_confirmation %}
-            <div class="alert alert-warning">Prescrit malgré une alerte : {{ prescription.safety_confirmation }}</div>
-            {% endif %}
-            <h4 class="mt-4 mb-3">Médicaments prescrits</h4>
-            {% if prescription.items.all %}
+    </header>
+    {% if prescription.cancelled_at %}
+    <div class="alert alert-danger">Ordonnance <strong>annulée</strong> le {{ prescription.cancelled_at|date:"d/m/Y à H:i" }}{% if prescription.cancelled_by %} par {{ prescription.cancelled_by.get_full_name|default:prescription.cancelled_by.username }}{% endif %}. Motif : {{ prescription.cancel_reason }}</div>
+    {% endif %}
+    {% if prescription.allergy_confirmation %}<div class="alert alert-warning">Prescrit malgré une alerte allergie : {{ prescription.allergy_confirmation }}</div>{% endif %}
+    {% if prescription.safety_confirmation %}<div class="alert alert-warning">Prescrit malgré une alerte : {{ prescription.safety_confirmation }}</div>{% endif %}
+    <section class="panel">
+        <div class="panel-head"><h2>Médicaments prescrits</h2><span>Valable jusqu'au {{ prescription.valid_until|date:"j F Y" }}{% if prescription.treatment_until %}. Fin du traitement : {{ prescription.treatment_until|date:"j F Y" }}{% endif %}</span></div>
+        {% if prescription.items.all %}
+        {% if previous %}<p class="panel-body text-muted mb-0">Changements par rapport à l'ordonnance spéciale du <a href="{% url 'prescriptions:prescription_detail' pk=previous.pk %}">{{ previous.created_at|date:"d/m/Y" }}</a> :</p>{% endif %}
+        <table class="table" id="prescription-lines">
+            <thead><tr>{% if previous %}<th></th>{% endif %}<th>Médicament</th><th>Posologie</th><th>Durée</th><th>Instructions</th></tr></thead>
+            <tbody>
                 {% if previous %}
-                <p class="small mb-2">Changements par rapport à l'ordonnance spéciale du <a href="{% url 'prescriptions:prescription_detail' pk=previous.pk %}">{{ previous.created_at|date:"d/m/Y" }}</a> :</p>
+                {% for state, item, old in changes %}
+                    <tr class="{% if state == 'added' %}table-success{% elif state == 'changed' %}table-warning{% elif state == 'removed' %}table-danger{% endif %}">
+                        <td>{% if state == 'added' %}Ajouté{% elif state == 'changed' %}Modifié{% elif state == 'removed' %}Retiré{% else %}Inchangé{% endif %}</td>
+                        {% if state == 'removed' %}
+                        <td><del>{{ old.medicine.Nom }}</del></td><td><del>{{ old.posology }}</del></td><td><del>{{ old.duration }}</del></td><td></td>
+                        {% else %}
+                        <td>{{ item.medicine.Nom }} <small class="text-muted">({{ item.medicine.Dci|default:"-" }})</small></td>
+                        <td>{{ item.posology }}{% if state == 'changed' and old.posology != item.posology %}<small class="d-block">avant : {{ old.posology }}</small>{% endif %}</td>
+                        <td>{{ item.duration|default:"-" }}{% if state == 'changed' and old.quantity != item.quantity %}<small class="d-block">avant : {{ old.duration|default:"-" }}</small>{% endif %}</td>
+                        <td>{{ item.instructions|default:"-" }}{% if state == 'changed' and old.instructions != item.instructions %}<small class="d-block">avant : {{ old.instructions|default:"-" }}</small>{% endif %}</td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+                {% else %}
+                {% for item in prescription.items.all %}
+                    <tr>
+                        <td>{{ item.medicine.Nom }} <small class="text-muted">({{ item.medicine.Dci|default:"-" }})</small></td>
+                        <td>{{ item.posology }}</td>
+                        <td>{{ item.duration|default:"-" }}</td>
+                        <td>{{ item.instructions|default:"-" }}</td>
+                    </tr>
+                {% endfor %}
                 {% endif %}
-                <div class="table-responsive">
-                    <table class="table table-bordered align-middle" id="prescription-lines">
-                        <thead class="table-light"><tr>{% if previous %}<th></th>{% endif %}<th>Médicament</th><th>Posologie</th><th>Durée</th><th>Instructions</th></tr></thead>
-                        <tbody>
-                            {% if previous %}
-                            {% for state, item, old in changes %}
-                                <tr class="{% if state == 'added' %}table-success{% elif state == 'changed' %}table-warning{% elif state == 'removed' %}table-danger{% endif %}">
-                                    <td>{% if state == 'added' %}Ajouté{% elif state == 'changed' %}Modifié{% elif state == 'removed' %}Retiré{% else %}Inchangé{% endif %}</td>
-                                    {% if state == 'removed' %}
-                                    <td><del>{{ old.medicine.Nom }}</del></td><td><del>{{ old.posology }}</del></td><td><del>{{ old.duration }}</del></td><td></td>
-                                    {% else %}
-                                    <td>{{ item.medicine.Nom }} <small class="text-muted">({{ item.medicine.Dci|default:"-" }})</small></td>
-                                    <td>{{ item.posology }}{% if state == 'changed' and old.posology != item.posology %}<small class="d-block">avant : {{ old.posology }}</small>{% endif %}</td>
-                                    <td>{{ item.duration|default:"-" }}{% if state == 'changed' and old.quantity != item.quantity %}<small class="d-block">avant : {{ old.duration|default:"-" }}</small>{% endif %}</td>
-                                    <td>{{ item.instructions|default:"-" }}{% if state == 'changed' and old.instructions != item.instructions %}<small class="d-block">avant : {{ old.instructions|default:"-" }}</small>{% endif %}</td>
-                                    {% endif %}
-                                </tr>
-                            {% endfor %}
-                            {% else %}
-                            {% for item in prescription.items.all %}
-                                <tr>
-                                    <td>{{ item.medicine.Nom }} <small class="text-muted">({{ item.medicine.Dci|default:"-" }})</small></td>
-                                    <td>{{ item.posology }}</td>
-                                    <td>{{ item.duration|default:"-" }}</td>
-                                    <td>{{ item.instructions|default:"-" }}</td>
-                                </tr>
-                            {% endfor %}
-                            {% endif %}
-                        </tbody>
-                    </table>
-                </div>
-            {% else %}
-                <p class="text-muted">Aucun médicament.</p>
-            {% endif %}
-
-            <div class="mt-4">
-                <a href="{% url 'prescriptions:prescription_list' consultation_id=prescription.consultation.id %}" class="btn btn-secondary">
-                   <i class="fas fa-list me-1"></i> Retour aux ordonnances
-                </a>
-                {% if not prescription.cancelled_at %}
-                <a class="btn btn-primary ms-2" href="{% url 'prescriptions:print_prescription_html' prescription.pk %}">
-                    <i class="fas fa-print me-1"></i> Imprimer
-                </a>
-                {% if can_prescribe %}
-                {% if open_consultation and open_consultation.pk != prescription.consultation_id %}
-                <form method="post" action="{% url 'prescriptions:prescription_renew' pk=prescription.pk %}" class="d-inline" onsubmit="this.querySelector('button').disabled = true">{% csrf_token %}
-                    <button type="submit" class="btn btn-success ms-2"><i class="fas fa-rotate me-1"></i> Renouveler</button></form>
-                {% endif %}
-                {% with target=open_consultation|default:consultation %}
-                <a href="{% if prescription.type %}{% url 'prescriptions:special_prescription_form' %}{% else %}{% url 'prescriptions:create_prescription' %}{% endif %}?consultation_id={{ target.pk }}&amp;copy={{ prescription.pk }}" class="btn btn-outline-success ms-2">{% if prescription.type and prescription.consultation_id == target.pk and not target.is_locked %}Modifier{% else %}Refaire avec des changements{% endif %}</a>
-                {% endwith %}
-                {% endif %}
-                {% endif %}
-            </div>
-            {% if can_prescribe and prescription.items.all %}
-            <details class="mt-4">
-                <summary>Enregistrer comme modèle</summary>
-                <form method="post" action="{% url 'prescriptions:template_save' pk=prescription.pk %}" class="row g-2 mt-1">
-                    {% csrf_token %}
-                    <div class="col-md-4"><input type="text" name="name" maxlength="100" required class="form-control" placeholder="Nom du modèle" aria-label="Nom du modèle"></div>
-                    <div class="col-md-4"><input type="text" name="condition" maxlength="100" class="form-control" list="known-conditions" placeholder="Maladie (HTA, diabète…)" aria-label="Maladie">
-                        <datalist id="known-conditions">{% for condition in conditions %}<option value="{{ condition }}">{% endfor %}</datalist></div>
-                    <div class="col-auto"><button type="submit" class="btn btn-outline-primary">Enregistrer</button></div>
-                </form>
-                <small class="text-muted">Seuls les médicaments et la posologie sont gardés, rien du patient. Les autres médecins du cabinet voient aussi ce modèle.</small>
-            </details>
-            {% endif %}
-        </div>
-    </div>
-
+            </tbody>
+        </table>
+        {% else %}<p class="panel-body text-muted">Aucun médicament.</p>{% endif %}
+    </section>
+    {% if can_prescribe and prescription.items.all %}
+    <details class="panel fold">
+        <summary>Enregistrer comme modèle</summary>
+        <form method="post" action="{% url 'prescriptions:template_save' pk=prescription.pk %}" class="panel-body row g-2">
+            {% csrf_token %}
+            <div class="col-md-4"><input type="text" name="name" maxlength="100" required class="form-control" placeholder="Nom du modèle" aria-label="Nom du modèle"></div>
+            <div class="col-md-4"><input type="text" name="condition" maxlength="100" class="form-control" list="known-conditions" placeholder="Maladie (HTA, diabète…)" aria-label="Maladie">
+                <datalist id="known-conditions">{% for condition in conditions %}<option value="{{ condition }}">{% endfor %}</datalist></div>
+            <div class="col-auto"><button type="submit" class="btn btn-outline-primary">Enregistrer</button></div>
+        </form>
+        <p class="panel-foot text-muted mb-0">Seuls les médicaments et la posologie sont gardés, rien du patient. Les autres médecins du cabinet voient aussi ce modèle.</p>
+    </details>
+    {% endif %}
 </div>
 {% endblock %}
-
-

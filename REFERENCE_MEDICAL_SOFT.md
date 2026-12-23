@@ -1069,27 +1069,31 @@ Une page n'écrit ni bloc `<style>` ni couleur : `dashboard/test_design.py` le v
 | Bleu | `#1450a3` | Boutons principaux, liens, onglet actif |
 | Ambre | `#f2b233` | L'heure actuelle et les compteurs, rien d'autre |
 | Rouge foncé | `#a61b1b` | Allergies |
-| Vert | `#198754` | Valider, démarrer, terminer |
-| Jaune | `#ffc107` | Liste d'attente, modifier, alerte |
-| Rouge | `#dc3545` | Supprimer, retard, micro |
-| Cyan | `#0dcaf0` | Planifier, rapport, rendez-vous |
-| Gris | `#6c757d` | Annuler, retour |
+| Verts, jaunes et rouges clairs | `--color-success-soft`, `--color-warning-soft`, `--color-danger-soft` | Fond d'un état : bon, à surveiller, à traiter |
 
-Codes de sens :
+Une couleur ne dit jamais seule un état : le mot est toujours écrit. Un bouton bleu plein est l'action principale de la page, les autres sont en contour, « Supprimer » et « Annuler un paiement » en rouge.
 
 | Élément | Règle |
 |---|---|
-| Dernière visite | Aujourd'hui : cyan ; moins de 7 jours : vert ; moins de 30 : bleu ; moins de 90 : jaune ; 90 et plus : rouge ; jamais : gris |
-| Âge | Moins de 18 ans : cyan ; 18 à 59 : vert ; 60 et plus : jaune |
-| IMC | Seuils 18,5, 25 et 30 |
-| Rendez-vous | Une couleur par statut dans l'agenda |
-| Cases d'analyses | Bleu, vert, orange, violet en alternance : **décoratif, sans signification** |
+| Rendez-vous | Prévu : bleu clair ; confirmé : bleu ; arrivé : jaune clair ; en consultation : ambre ; terminé : vert clair ; manqué : rouge clair ; annulé : barré |
+| Résultat critique | Rouge foncé, en tête de liste |
 
 ### 9.4 Composants
 
-Cartes, onglets, tableaux, badges, fenêtres de confirmation, listes déroulantes, boutons avec icône, photos rondes, pagination. Pas de mode sombre.
+Panneaux, onglets, tableaux, étiquettes d'état, fenêtres de confirmation, listes déroulantes, boutons avec icône, photos rondes, pagination. Pas de mode sombre.
 
-Classes des nouveaux écrans (accueil, fiche patient, consultation) : `.view` autour de la page, `.panel` pour chaque partie, `.fold` pour une partie repliée, `.lines` pour une liste, `.pill` pour un état.
+Classes communes à toutes les pages :
+
+| Classe | Rôle |
+|---|---|
+| `.view`, `.view-head`, `.view-actions` | La page, son titre et ses boutons |
+| `.panel`, `.panel-head`, `.panel-body`, `.panel-form` | Une partie encadrée, un formulaire |
+| `.fold` | Une partie repliée |
+| `.lines`, `.lines-links` | Une liste, une liste dont chaque ligne s'ouvre |
+| `.table .responsive-table` | Un tableau qui devient une suite de fiches sur téléphone (`data-label` donne le titre) |
+| `.filters`, `.choices` | Recherche et filtres, choix entre plusieurs vues |
+| `.figures` | Montants en tête de page |
+| `.pill` et `pill-info`, `-success`, `-warning`, `-alert`, `-danger`, `-muted` | Un état |
 
 **En-tête du dossier.** Une page qui donne `record_tab` dans son contexte affiche le nom du patient, « Créer », le bouton principal, le bandeau des allergies et sept onglets : Résumé, Consultation, Dossier complet, Ordonnances, Analyses, Documents, Factures. La liste est dans `dashboard/navigation.py` (`RECORD_TABS`, `record_head`). Si une consultation est ouverte, le bouton propose de la reprendre et jamais d'en commencer une autre, car cela terminerait et facturerait la première.
 
@@ -1100,9 +1104,8 @@ Essai fait en 390 × 844 pixels ✅ :
 | Écran | Résultat |
 |---|---|
 | Accueil, consultation, formulaires | Correct, tout s'empile |
-| Rendez-vous | **Déborde** : la page fait 463 pixels de large, les statuts sont coupés |
-| Patients, factures | Tableaux à faire défiler sur le côté, actions cachées à droite |
-| Ordonnance | 7 colonnes de saisie, difficile au doigt |
+| Agenda | La grille défile sur le côté, la page ne déborde pas |
+| Patients, factures, documents, catalogues | Chaque ligne devient une fiche, boutons visibles |
 | Menu | En bas de l'écran, au pouce. Essayé de 320 à 1920 pixels |
 
 💡 L'application est pensée pour l'ordinateur et reste utilisable en dépannage sur téléphone.
@@ -1171,6 +1174,8 @@ Sur une ordonnance spéciale, retirer une ligne déjà enregistrée la supprime 
 | Recherche de patient | Propositions dès la première lettre |
 | Heure de début | La fin se remplit seule |
 | Menu de statut | Change le statut en un clic, sans confirmation |
+
+L'heure actuelle est une ligne ambre, et la grille s'ouvre à cette heure-là.
 
 ### 10.7 Factures, analyses, documents, messagerie
 
@@ -1778,7 +1783,7 @@ La colonne « Bug » décrit l'ancien comportement. Tests : `medical_records/tes
 
 **Écrans jamais appelés**
 
-`widgets/medicine_widget` · `medical_records/_waiting_list` · `medical_records/prescription_detail` · `medical_records/prescription_form` · `medical_records/consultation_note_detail` · `medical_records/consultation_note_form` · `orientations/orientation_letter_print1` · `analyses/analyses_test_confirm_delete` · `analyses/analyses_test_results_form1`
+`widgets/medicine_widget`
 
 **Fonctions prêtes mais sans bouton**
 

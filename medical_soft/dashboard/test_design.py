@@ -52,6 +52,17 @@ class StyleOrganisationTests(SimpleTestCase):
             for name in re.findall(r"\{% static '([^']+)' %\}", text):
                 self.assertIsNotNone(finders.find(name), f'{path} : {name}')
 
+    def test_pages_follow_the_common_layout(self):
+        # Une page de l'application : le bloc « view », sans les anciens cadres, étiquettes et en-têtes de couleur.
+        old = {'card', 'card-body', 'card-header', 'badge', 'page-heading', 'table-head', 'stat-pill', 'container',
+               'bg-primary', 'bg-success', 'bg-info', 'bg-dark', 'bg-secondary', 'btn-success', 'btn-info',
+               'btn-warning', 'btn-dark', 'btn-secondary', 'btn-close-white'}
+        for path, text in templates():
+            if "{% extends 'base.html' %}" not in text:
+                continue
+            classes = {name for value in re.findall(r'class="([^"]*)"', text) for name in value.split()}
+            self.assertEqual(classes & old, set(), path)
+
 
 class AvatarTests(SimpleTestCase):
     """Sans photo, on montre des initiales, jamais le visage d'un inconnu."""

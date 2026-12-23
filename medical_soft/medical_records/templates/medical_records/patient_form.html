@@ -1,36 +1,35 @@
-<!-- medical_records/templates/medical_records/patient_form.html -->
 {% extends 'base.html' %}
 {% load django_bootstrap5 patient_safety %}
-{% load crispy_forms_tags %}
 
+{% block title %}{% if form_type == 'Add' %}Nouveau patient{% else %}Modifier le patient{% endif %}{% endblock %}
 {% block content %}
-<div class="container mt-4">
-    <h2>{% if form_type == 'Add' %}Nouveau patient{% else %}Modifier le patient{% endif %}</h2>
+<div class="view width-xxl">
+    <header class="view-head"><div><h1>{% if form_type == 'Add' %}Nouveau patient{% else %}Modifier le patient{% endif %}</h1></div></header>
     {% if form_type == 'Edit' %}{% allergy_editor patient %}{% endif %}
-    <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
+    {% if form_type == 'Edit' %}
+    <ul class="nav nav-pills" id="pills-tab" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link active" id="pills-profile-tab" data-bs-toggle="pill"
                     data-bs-target="#pills-profile" type="button" role="tab" aria-controls="pills-profile"
                     aria-selected="true">Profil
             </button>
         </li>
-        {% if form_type == 'Edit' %}
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="pills-medical-history-tab" data-bs-toggle="pill"
                     data-bs-target="#pills-medical-history" type="button" role="tab"
                     aria-controls="pills-medical-history" aria-selected="false">Antécédents
             </button>
         </li>
-        {% endif %}
     </ul>
+    {% endif %}
     <div class="tab-content" id="pills-tabContent">
         <div class="tab-pane fade show active" id="pills-profile" role="tabpanel"
              aria-labelledby="pills-profile-tab">
             <form method="post" enctype="multipart/form-data">
                 {% csrf_token %}
                 {% if duplicates %}
-                <div class="alert alert-warning border-3" id="duplicate-alert" role="alert">
-                    <h5><i class="fas fa-triangle-exclamation me-1"></i>Ce patient existe peut-être déjà</h5>
+                <div class="alert alert-warning" id="duplicate-alert" role="alert">
+                    <h2 class="fs-5 fw-bold"><i class="fas fa-triangle-exclamation me-1"></i>Ce patient existe peut-être déjà</h2>
                     <p class="mb-1">Même nom et même date de naissance :</p>
                     <ul>
                         {% for other in duplicates %}
@@ -46,78 +45,73 @@
                 </div>
                 {% endif %}
 
-                {# Render other fields using bootstrap_field #}
-                {% bootstrap_field form.first_name %}
-                {% bootstrap_field form.last_name %}
-                {% bootstrap_field form.gender %}
-                {% bootstrap_field form.height %}
-                {% bootstrap_field form.phone_number %}
-                {% bootstrap_field form.address %}
-
-                {% bootstrap_field form.date_of_birth %}
-                
-                <h5 class="mt-3">Informations utiles</h5>
-                <div class="row">
-                    <div class="col-md-4">{% bootstrap_field form.blood_group %}</div>
-                    <div class="col-md-4">{% bootstrap_field form.smoking %}</div>
-                    <div class="col-md-4">{% bootstrap_field form.pack_years %}</div>
-                    <div class="col-md-6">{% bootstrap_field form.occupation %}</div>
-                    <div class="col-md-6">{% bootstrap_field form.treating_doctor %}</div>
-                    <div class="col-md-6">{% bootstrap_field form.emergency_contact_name %}</div>
-                    <div class="col-md-6">{% bootstrap_field form.emergency_contact_phone %}</div>
-                </div>
-                <h5 class="mt-3">Assurance</h5>
-                <div class="row">
-                    <div class="col-md-4">{% bootstrap_field form.insurer %}</div>
-                    <div class="col-md-4">{% bootstrap_field form.insurance_number %}</div>
-                    <div class="col-md-4">{% bootstrap_field form.coverage_rate %}</div>
-                </div>
-                {% bootstrap_field form.profile_image %}
-
-                <!-- Webcam Capture Section -->
-                <div class="mb-3">
-                    <button type="button" class="btn btn-sm btn-danger" id="webcam_capture" title="Ouvrir la webcam">
-                        <i class="fas fa-camera fa-lg"></i>
-                    </button>
+                <section class="panel panel-form">
+                    <h2>Identité</h2>
+                    <div class="row">
+                        <div class="col-md-6">{% bootstrap_field form.last_name %}</div>
+                        <div class="col-md-6">{% bootstrap_field form.first_name %}</div>
+                        <div class="col-md-4">{% bootstrap_field form.date_of_birth %}</div>
+                        <div class="col-md-4">{% bootstrap_field form.gender %}</div>
+                        <div class="col-md-4">{% bootstrap_field form.phone_number %}</div>
+                        <div class="col-md-8">{% bootstrap_field form.address %}</div>
+                        <div class="col-md-4">{% bootstrap_field form.height %}</div>
+                    </div>
+                    {% if allergy_formset %}
+                    <fieldset>
+                        <legend class="fs-5 fw-bold">Allergies</legend>
+                        {{ allergy_formset.management_form }}
+                        {% for allergy_form in allergy_formset %}
+                        <div class="row g-2 mb-2">
+                            {{ allergy_form.id }}
+                            <div class="col-md-5">{{ allergy_form.substance }}{% if allergy_form.substance.errors %}<div class="text-danger">Indiquez la substance.</div>{% endif %}</div>
+                            <div class="col-md-4">{{ allergy_form.reaction }}</div>
+                            <div class="col-md-3">{{ allergy_form.severity }}</div>
+                        </div>
+                        {% endfor %}
+                    </fieldset>
+                    {% endif %}
+                    <h2 class="form-section">Informations utiles</h2>
+                    <div class="row">
+                        <div class="col-md-4">{% bootstrap_field form.blood_group %}</div>
+                        <div class="col-md-4">{% bootstrap_field form.smoking %}</div>
+                        <div class="col-md-4">{% bootstrap_field form.pack_years %}</div>
+                        <div class="col-md-6">{% bootstrap_field form.occupation %}</div>
+                        <div class="col-md-6">{% bootstrap_field form.treating_doctor %}</div>
+                        <div class="col-md-6">{% bootstrap_field form.emergency_contact_name %}</div>
+                        <div class="col-md-6">{% bootstrap_field form.emergency_contact_phone %}</div>
+                    </div>
+                    <h2 class="form-section">Assurance</h2>
+                    <div class="row">
+                        <div class="col-md-4">{% bootstrap_field form.insurer %}</div>
+                        <div class="col-md-4">{% bootstrap_field form.insurance_number %}</div>
+                        <div class="col-md-4">{% bootstrap_field form.coverage_rate %}</div>
+                    </div>
+                    <h2 class="form-section">Photo</h2>
+                    {% bootstrap_field form.profile_image %}
+                    <button type="button" class="btn btn-outline-secondary" id="webcam_capture"><i class="fas fa-camera me-2"></i>Prendre une photo avec la webcam</button>
                     <input type="hidden" id="captured_image_data" name="captured_image_data" value="{{ form.captured_image_data.value|default_if_none:'' }}">
-                    <div class="mt-2" id="image_preview">
-                        <!-- Image preview will be displayed here -->
-                    </div>
+                    <div class="mt-2" id="image_preview"></div>
+                </section>
+                <div class="view-actions mt-3">
+                    <button type="submit" class="btn btn-primary">Enregistrer</button>
+                    {% if form_type == 'Add' %}
+                    {% if can_prescribe %}<button type="submit" name="next_action" value="consultation" class="btn btn-outline-primary">Enregistrer et consulter</button>{% endif %}
+                    <button type="submit" name="next_action" value="waiting" class="btn btn-outline-primary">Enregistrer et mettre en attente</button>
+                    {% endif %}
+                    <a href="{% url 'medical_records:patient_list' %}" class="btn btn-outline-secondary">Annuler</a>
                 </div>
-
-                {% if allergy_formset %}
-                <fieldset class="mb-3">
-                    <legend class="fs-5">Allergies</legend>
-                    {{ allergy_formset.management_form }}
-                    {% for allergy_form in allergy_formset %}
-                    <div class="row g-2 mb-2">
-                        {{ allergy_form.id }}
-                        <div class="col-md-5">{{ allergy_form.substance }}{% if allergy_form.substance.errors %}<div class="text-danger small">Indiquez la substance.</div>{% endif %}</div>
-                        <div class="col-md-4">{{ allergy_form.reaction }}</div>
-                        <div class="col-md-3">{{ allergy_form.severity }}</div>
-                    </div>
-                    {% endfor %}
-                </fieldset>
-                {% endif %}
-
-                <button type="submit" class="btn btn-primary">Enregistrer</button>
-                {% if form_type == 'Add' %}
-                {% if can_prescribe %}<button type="submit" name="next_action" value="consultation" class="btn btn-success ms-2">Enregistrer et consulter</button>{% endif %}
-                <button type="submit" name="next_action" value="waiting" class="btn btn-warning ms-2">Enregistrer et mettre en attente</button>
-                {% endif %}
-                <a href="{% url 'medical_records:patient_list' %}" class="btn btn-secondary ms-2">Annuler</a>
             </form>
         </div>
         {% if form_type == 'Edit' %}
         <div class="tab-pane fade" id="pills-medical-history" role="tabpanel"
              aria-labelledby="pills-medical-history-tab">
-            <form method="post">
+            <form method="post" class="panel panel-form">
                 {% csrf_token %}
                 <input type="hidden" name="medical_history_form_submitted" value="1">
                 {% bootstrap_form medical_history_form %}
                 <button type="submit" class="btn btn-primary">Enregistrer les antécédents</button>
                 <a href="{% url 'medical_records:patient_detail' pk=patient.pk %}"
-                   class="btn btn-secondary ms-2">Annuler</a>
+                   class="btn btn-outline-secondary ms-2">Annuler</a>
             </form>
         </div>
         {% endif %}
@@ -129,7 +123,7 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="webcamModalLabel">Photo par webcam</h5>
+                <h2 class="modal-title fs-5" id="webcamModalLabel">Photo par webcam</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
             </div>
             <div class="modal-body">
@@ -137,7 +131,7 @@
                 <canvas id="webcam_canvas" width="460" height="320" style="display:none;"></canvas>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Fermer</button>
                 <button type="button" class="btn btn-primary" id="capture_button">Prendre la photo</button>
             </div>
         </div>

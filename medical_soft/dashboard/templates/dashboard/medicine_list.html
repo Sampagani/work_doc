@@ -1,60 +1,37 @@
 {% extends 'base.html' %}
-{% load static %}
-{% load django_bootstrap5 %}
+{% block title %}Médicaments{% endblock %}
 {% block content %}
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-10">
-            <h2 class="text-center mb-4 page-heading">Médicaments</h2>
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <div class="d-flex flex-wrap gap-2">
-                    <a href="{% url 'dashboard:medicine_create' %}" class="btn btn-primary">Ajouter un médicament</a>
-                    {% if is_clinic_admin %}<a href="{% url 'dashboard:medicine_import' %}" class="btn btn-outline-primary">Importer la nomenclature</a>
-                    <a href="{% url 'dashboard:safety_rules' %}" class="btn btn-outline-primary">Interactions</a>{% endif %}
-                </div>
-            </div>
-            <form method="get" class="row g-2 mb-3">
-                <div class="col-sm-6"><input type="search" name="q" value="{{ request.GET.q }}" class="form-control" placeholder="Nom ou DCI" aria-label="Nom ou DCI"></div>
-                <div class="col-8 col-sm-4"><select name="status" class="form-select" aria-label="État"><option value="">Tous</option><option value="withdrawn" {% if request.GET.status == 'withdrawn' %}selected{% endif %}>Retirés du marché</option></select></div>
-                <div class="col-4 col-sm-2"><button class="btn btn-secondary w-100">Chercher</button></div>
-            </form>
-            <div class="table-responsive">
-                <table class="table table-striped">
-                    <thead class="table-head">
-                        <tr>
-                            <th>Nom</th>
-                            <th>Dosage</th>
-                            <th>Conditionnement</th>
-                            <th>Prix (DA)</th>
-                            <th class="text-end">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for medicine in medicines %}
-                            <tr>
-                                <td>{{ medicine.Nom }}{% if medicine.withdrawn_at %} <span class="badge bg-danger">Retiré du marché</span>{% endif %}<small class="text-muted d-block">{{ medicine.Dci|default:"" }}</small></td>
-                                <td>{{ medicine.Dosage|default:"-" }}</td>
-                                <td>{{ medicine.Conditionnement|default:"-" }}</td>
-                                <td>{{ medicine.Prix|default:"-" }}</td>
-                                <td class="text-end">
-                                    <div class="d-inline-flex">
-                                        <a href="{% url 'dashboard:medicine_update' pk=medicine.pk %}" class="btn btn-sm btn-dark me-1" title="Modifier">
-                                            <i class="fas fa-edit"></i>
-                                        </a>
-                                        <form method="post" action="{% url 'dashboard:medicine_withdraw' pk=medicine.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary text-nowrap">{% if medicine.withdrawn_at %}Remettre{% else %}Retirer{% endif %}</button></form>
-                                    </div>
-                                </td>
-                            </tr>
-                        {% empty %}
-                            <tr>
-                                <td colspan="5">Aucun médicament.</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            {% include 'includes/pages.html' %}
-        </div>
-    </div>
+<div class="view">
+    <header class="view-head"><div><h1>Médicaments</h1></div>
+        <div class="view-actions">
+            {% if is_clinic_admin %}<a href="{% url 'dashboard:safety_rules' %}" class="btn btn-outline-secondary">Interactions</a>
+            <a href="{% url 'dashboard:medicine_import' %}" class="btn btn-outline-secondary">Importer la nomenclature</a>{% endif %}
+            <a href="{% url 'dashboard:medicine_create' %}" class="btn btn-primary">Ajouter un médicament</a>
+        </div></header>
+    <form method="get" class="filters">
+        <div class="grow"><input type="search" name="q" value="{{ request.GET.q }}" class="form-control" placeholder="Nom ou DCI" aria-label="Nom ou DCI"></div>
+        <div><select name="status" class="form-select" aria-label="État"><option value="">Tous</option><option value="withdrawn" {% if request.GET.status == 'withdrawn' %}selected{% endif %}>Retirés du marché</option></select></div>
+        <button class="btn btn-outline-primary">Chercher</button>
+    </form>
+    <section class="panel">
+        <table class="table responsive-table">
+            <thead><tr><th>Nom</th><th>Dosage</th><th>Conditionnement</th><th class="text-end">Prix (DA)</th><th></th></tr></thead>
+            <tbody>
+                {% for medicine in medicines %}
+                <tr>
+                    <td><span><strong>{{ medicine.Nom }}</strong>{% if medicine.withdrawn_at %} <span class="pill pill-alert">Retiré du marché</span>{% endif %}<small class="text-muted d-block">{{ medicine.Dci|default:"" }}</small></span></td>
+                    <td data-label="Dosage">{{ medicine.Dosage|default:"-" }}</td>
+                    <td data-label="Conditionnement">{{ medicine.Conditionnement|default:"-" }}</td>
+                    <td data-label="Prix (DA)" class="text-end">{{ medicine.Prix|default:"-" }}</td>
+                    <td><div class="row-actions">
+                        <a href="{% url 'dashboard:medicine_update' pk=medicine.pk %}" class="btn btn-sm btn-outline-secondary">Modifier</a>
+                        <form method="post" action="{% url 'dashboard:medicine_withdraw' pk=medicine.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary text-nowrap">{% if medicine.withdrawn_at %}Remettre{% else %}Retirer{% endif %}</button></form>
+                    </div></td>
+                </tr>
+                {% empty %}<tr><td colspan="5" class="text-muted">Aucun médicament.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </section>
+    {% include 'includes/pages.html' %}
 </div>
 {% endblock %}

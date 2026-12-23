@@ -1,1 +1,1 @@
-{% if ecg.findings %}<ul class="list-unstyled mb-2">{% for label, value, abnormal in ecg.findings %}<li><strong>{{ label }} :</strong> {{ value }}{% if abnormal %} <span class="badge bg-warning text-dark">{{ abnormal }}</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
+{% if ecg.findings %}<ul class="list-unstyled mb-2">{% for label, value, abnormal in ecg.findings %}<li><strong>{{ label }} :</strong> {{ value }}{% if abnormal %} <span class="pill pill-warning">{{ abnormal }}</span>{% endif %}</li>{% endfor %}</ul>{% endif %}

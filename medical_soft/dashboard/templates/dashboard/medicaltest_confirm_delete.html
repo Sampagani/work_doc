@@ -1,23 +1,11 @@
 {% extends 'base.html' %}
-{% load static %}
-{% load django_bootstrap5 %}
+{% block title %}Supprimer une analyse{% endblock %}
 {% block content %}
-<div class="container-fluid">
-     <div class="row">
-         <!-- Main Content Area -->
-         <div class="col-md-9">
-             <h2>Supprimer une analyse</h2>
-             <div class="card">
-                 <div class="card-body">
-                     <p>Voulez-vous vraiment supprimer « {{ object.name_fr }} » ?</p>
-                     <form method="post">
-                         {% csrf_token %}
-                         <button type="submit" class="btn btn-danger">Supprimer</button>
-                         <a href="{% url 'dashboard:medicaltest_list' %}" class="btn btn-secondary">Annuler</a>
-                     </form>
-                 </div>
-             </div>
-         </div>
-     </div>
- </div>
+<div class="view width-lg">
+    <header class="view-head"><div><h1>Supprimer une analyse</h1></div></header>
+    <form method="post" class="panel panel-form">{% csrf_token %}
+        <p>Voulez-vous vraiment supprimer « {{ object.name_fr }} » ?</p>
+        <div class="view-actions"><button type="submit" class="btn btn-danger">Supprimer</button><a href="{% url 'dashboard:medicaltest_list' %}" class="btn btn-outline-secondary">Annuler</a></div>
+    </form>
+</div>
 {% endblock %}

@@ -5,60 +5,26 @@
 {% block title %}Conversation avec {{ other_participant.display_name }}{% endblock %}
 
 {% block content %}
-<div class="container-fluid pt-3">
-    <div class="d-flex align-items-center mb-3">
-        <a href="{% url 'messaging:inbox' %}" class="btn btn-outline-secondary me-3" title="Retour à la messagerie">
-            <i class="fas fa-arrow-left"></i>
-        </a>
-        <h2 class="h4 mb-0">
-            Conversation avec
-            {% include 'includes/avatar.html' with person=other_participant extra='avatar-sm mx-1' %}
-            {{ other_participant.display_name }}
-        </h2>
-    </div>
-
-    <div class="card shadow-sm">
-        <div class="card-body message-container p-3" id="message-container" data-new="{% url 'messaging:new_messages' conversation.pk %}" data-last="{{ last_id }}" aria-live="polite">
+<div class="view width-xxl">
+    <header class="view-head">
+        <div class="person">{% include 'includes/avatar.html' with person=other_participant extra='avatar-lg' %}<span><h1>{{ other_participant.display_name }}</h1></span></div>
+        <div class="view-actions"><a href="{% url 'messaging:inbox' %}" class="btn btn-outline-secondary">Retour à la messagerie</a></div>
+    </header>
+    <div class="panel">
+        <div class="message-container" id="message-container" data-new="{% url 'messaging:new_messages' conversation.pk %}" data-last="{{ last_id }}" aria-live="polite">
             {% for message in messages_list %}{% include 'messaging/_message.html' %}
-            {% empty %}
-                <p class="text-center text-muted fst-italic" id="no-message">Aucun message. Écrivez le premier ci-dessous.</p>
-            {% endfor %}
+            {% empty %}<p class="text-center text-muted" id="no-message">Aucun message. Écrivez le premier ci-dessous.</p>{% endfor %}
         </div>
-        <div class="card-footer bg-white py-2 border-top">
-            <form method="post" class="message-form">
-                {% csrf_token %}
-                {{ form.patient }}<div class="mb-1">{% include 'messaging/_patient_picker.html' %}</div>
-                <div class="input-group input-group-sm align-items-center">
-                    {# MODIFIED: Manual rendering of the textarea #}
-                    <textarea name="{{ form.content.name }}"
-                              id="{{ form.content.id_for_label }}"
-                              class="form-control form-control-sm flex-grow-1 me-2"
-                              rows="{{ form.content.field.widget.attrs.rows|default:1 }}"
-                              placeholder="{{ form.content.field.widget.attrs.placeholder|default:'Your message...' }}"
-                              aria-label="Message"
-                              >{% if form.content.value %}{{ form.content.value }}{% endif %}</textarea>
-                    <button class="btn btn-primary btn-sm" type="submit" id="button-send">
-                        <i class="fas fa-paper-plane"></i> <span class="d-none d-sm-inline">Envoyer</span>
-                    </button>
-                </div>
-                {# Display errors for the content field specifically #}
-                {% if form.content.errors %}
-                    <div class="text-danger small mt-1">
-                        {% for error in form.content.errors %}
-                            {{ error }}
-                        {% endfor %}
-                    </div>
-                {% endif %}
-                {# Display any non-field errors for the form #}
-                {% if form.non_field_errors %}
-                    <div class="text-danger small mt-1">
-                        {% for error in form.non_field_errors %}
-                            {{ error }}
-                        {% endfor %}
-                    </div>
-                {% endif %}
-            </form>
-        </div>
+        <form method="post" class="message-form panel-foot">
+            {% csrf_token %}
+            {{ form.patient }}<div class="mb-2">{% include 'messaging/_patient_picker.html' %}</div>
+            <div class="d-flex align-items-end gap-2">
+                <textarea name="{{ form.content.name }}" id="{{ form.content.id_for_label }}" class="form-control" rows="{{ form.content.field.widget.attrs.rows|default:1 }}" placeholder="{{ form.content.field.widget.attrs.placeholder|default:'Votre message…' }}" aria-label="Message">{% if form.content.value %}{{ form.content.value }}{% endif %}</textarea>
+                <button class="btn btn-primary" type="submit" id="button-send">Envoyer</button>
+            </div>
+            {% for error in form.content.errors %}<div class="text-danger mt-1">{{ error }}</div>{% endfor %}
+            {% for error in form.non_field_errors %}<div class="text-danger mt-1">{{ error }}</div>{% endfor %}
+        </form>
     </div>
 </div>
 {% endblock %}

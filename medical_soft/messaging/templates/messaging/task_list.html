@@ -2,29 +2,27 @@
 {% load static django_bootstrap5 %}
 {% block title %}Tâches{% endblock %}
 {% block content %}
-<div class="container mt-4">
-    <h2>Tâches</h2>
-    <div class="row g-3">
-        <div class="col-lg-4"><div class="card"><div class="card-header">Nouvelle tâche</div><div class="card-body">
-            <form method="post">{% csrf_token %}
-                {% bootstrap_form_errors form type='non_fields' %}
-                {% bootstrap_field form.title %}{{ form.patient }}<div class="mb-3">{% include 'messaging/_patient_picker.html' %}</div>
-                {% bootstrap_field form.due_on %}{% bootstrap_field form.assigned_to %}
-                <button class="btn btn-primary">Ajouter</button></form></div></div></div>
-        <div class="col-lg-8">
-            <div class="btn-group mb-2"><a href="?" class="btn btn-sm {% if show == 'mine' %}btn-secondary{% else %}btn-outline-secondary{% endif %}">Mes tâches</a><a href="?show=team" class="btn btn-sm {% if show == 'team' %}btn-secondary{% else %}btn-outline-secondary{% endif %}">{% if is_care_staff %}Toute l'équipe{% else %}Avec celles que j'ai données{% endif %}</a><a href="?show=done" class="btn btn-sm {% if show == 'done' %}btn-secondary{% else %}btn-outline-secondary{% endif %}">Faites</a></div>
-            <ul class="list-group mb-3">
+<div class="view">
+    <header class="view-head"><div><h1>Tâches</h1></div>
+        <nav class="choices" aria-label="Affichage"><a href="?"{% if show == 'mine' %} aria-current="page"{% endif %}>Mes tâches</a><a href="?show=team"{% if show == 'team' %} aria-current="page"{% endif %}>{% if is_care_staff %}Toute l'équipe{% else %}Avec celles que j'ai données{% endif %}</a><a href="?show=done"{% if show == 'done' %} aria-current="page"{% endif %}>Faites</a></nav></header>
+    <div class="record-columns">
+        <div class="record-main">
+            <ul class="panel lines">
             {% for task in page_obj %}
-                <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
-                    <span><strong>{{ task.title }}</strong>{% if task.patient %} <a href="{% if is_care_staff or is_clinic_admin %}{% url 'medical_records:patient_detail' task.patient.pk %}{% else %}{% url 'billing:patient_invoice_list' task.patient.pk %}{% endif %}">{{ task.patient.last_name|upper }} {{ task.patient.first_name }}</a>{% if task.patient.phone_number %} <small><i class="fas fa-phone"></i> {{ task.patient.phone_number }}</small>{% endif %}{% endif %}
-                        <small class="d-block {% if task.is_late %}text-danger fw-bold{% else %}text-muted{% endif %}">Pour le {{ task.due_on|date:"d/m/Y" }}{% if task.is_late %} (en retard){% endif %}, {{ task.assigned_to.display_name }}{% if task.created_by_id != task.assigned_to_id and task.created_by %}, donnée par {{ task.created_by.display_name }}{% endif %}{% if task.done_at %}. Faite le {{ task.done_at|date:"d/m/Y H:i" }}{% if task.done_by %} par {{ task.done_by.display_name }}{% endif %}{% endif %}</small></span>
-                    <span class="d-flex gap-1"><form method="post" action="{% url 'messaging:task_toggle' task.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-sm {% if task.done_at %}btn-outline-secondary{% else %}btn-success{% endif %}">{% if task.done_at %}À refaire{% else %}Fait{% endif %}</button></form>
-                    {% if task.created_by_id == request.user.pk or is_clinic_admin %}<form method="post" action="{% url 'messaging:task_delete' task.pk %}" onsubmit="return confirm('Supprimer cette tâche ?');">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" title="Supprimer"><i class="fas fa-trash-alt"></i></button></form>{% endif %}</span>
-                </li>
-            {% empty %}<li class="list-group-item text-muted">Aucune tâche.</li>{% endfor %}
+                <li><span><strong>{{ task.title }}</strong>{% if task.patient %}, <a href="{% if is_care_staff or is_clinic_admin %}{% url 'medical_records:patient_detail' task.patient.pk %}{% else %}{% url 'billing:patient_invoice_list' task.patient.pk %}{% endif %}">{{ task.patient.last_name|upper }} {{ task.patient.first_name }}</a>{% if task.patient.phone_number %} <a href="tel:{{ task.patient.phone_number }}" class="text-nowrap">{{ task.patient.phone_number }}</a>{% endif %}{% endif %}
+                        <small{% if task.is_late %} class="text-danger fw-bold"{% endif %}>Pour le {{ task.due_on|date:"d/m/Y" }}{% if task.is_late %} (en retard){% endif %}, {{ task.assigned_to.display_name }}{% if task.created_by_id != task.assigned_to_id and task.created_by %}, donnée par {{ task.created_by.display_name }}{% endif %}{% if task.done_at %}. Faite le {{ task.done_at|date:"d/m/Y H:i" }}{% if task.done_by %} par {{ task.done_by.display_name }}{% endif %}{% endif %}</small></span>
+                    <span class="row-actions"><form method="post" action="{% url 'messaging:task_toggle' task.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn {% if task.done_at %}btn-outline-secondary{% else %}btn-outline-primary{% endif %}">{% if task.done_at %}À refaire{% else %}Fait{% endif %}</button></form>
+                    {% if task.created_by_id == request.user.pk or is_clinic_admin %}<form method="post" action="{% url 'messaging:task_delete' task.pk %}" onsubmit="return confirm('Supprimer cette tâche ?');">{% csrf_token %}<button class="btn btn-outline-danger" title="Supprimer" aria-label="Supprimer la tâche"><i class="fas fa-trash-alt"></i></button></form>{% endif %}</span></li>
+            {% empty %}<li class="text-muted">Aucune tâche.</li>{% endfor %}
             </ul>
             {% include 'includes/pages.html' %}
         </div>
+        <aside class="record-side"><section class="panel"><div class="panel-head"><h2>Nouvelle tâche</h2></div>
+            <form method="post" class="panel-body">{% csrf_token %}
+                {% bootstrap_form_errors form type='non_fields' %}
+                {% bootstrap_field form.title %}{{ form.patient }}<div class="mb-3">{% include 'messaging/_patient_picker.html' %}</div>
+                {% bootstrap_field form.due_on %}{% bootstrap_field form.assigned_to %}
+                <button class="btn btn-primary">Ajouter</button></form></section></aside>
     </div>
 </div>
 {% endblock %}

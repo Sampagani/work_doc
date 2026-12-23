@@ -86,7 +86,7 @@ Diagnostic : {{ other.data.diagnosis|default:"-" }} {{ other.data.codes|join:", 
         <p class="mb-1"><strong>Examen physique :</strong></p><p class="preserve-lines">{{ consultation.physical_examination|default:"-" }}</p>
         <p class="mb-1"><strong>Notes cliniques :</strong></p><p class="preserve-lines">{{ consultation.clinical_notes|default:"-" }}</p>
         <p class="mb-1"><strong>Diagnostic :</strong></p><p class="preserve-lines">{{ consultation.diagnosis|default:"-" }}</p>
-        <p><strong>Diagnostics codés :</strong> {% for diagnosis in diagnoses %}<span class="badge bg-light text-dark border">{{ diagnosis.code }} {{ diagnosis.label }}</span> {% empty %}-{% endfor %}</p>
+        <p><strong>Diagnostics codés :</strong> {% for diagnosis in diagnoses %}<span class="pill pill-muted">{{ diagnosis.code }} {{ diagnosis.label }}</span> {% empty %}-{% endfor %}</p>
         {% endif %}
         {% if locked %}
         <h5 class="mt-4">Corrections</h5>

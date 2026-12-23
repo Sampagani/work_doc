@@ -4,27 +4,19 @@
 {% block title %}Ordonnance spéciale - {{ consultation.patient.first_name }} {{ consultation.patient.last_name }}{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-    <h2 class="mb-4">Ordonnance spéciale de {{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }}</h2>
-    <div class="card shadow-sm">
-        <div class="card-header bg-warning text-dark">
-            <h5 class="mb-0"><i class="fas fa-pills me-2"></i>Ordonnance spéciale (traitement au long cours)</h5>
-        </div>
-        <div class="card-body">
-            <p><strong>Date de la consultation :</strong> {{ consultation.started_at|date:"d/m/Y H:i" }}</p>
-            <form method="post" action="{% url 'prescriptions:create_or_update_special_prescription' %}?consultation_id={{ consultation.id }}" id="special-prescription-form">
-                {% csrf_token %}
-                {% include 'prescriptions/_allergy_alert.html' %}
-                {% include 'prescriptions/_safety_alert.html' %}
+<div class="view">
+    <header class="view-head"><div><h1>Ordonnance spéciale</h1><p>Traitement au long cours. {{ consultation.patient }}, consultation du {{ consultation.started_at|date:"d/m/Y à H:i" }}</p></div></header>
+    <form method="post" class="panel panel-form" action="{% url 'prescriptions:create_or_update_special_prescription' %}?consultation_id={{ consultation.id }}" id="special-prescription-form">
+        {% csrf_token %}
+        {% include 'prescriptions/_allergy_alert.html' %}
+        {% include 'prescriptions/_safety_alert.html' %}
 
-                {% include 'prescriptions/_items_editor.html' %}
-                <div class="mt-4">
-                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i> Enregistrer et imprimer</button>
-                    <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-secondary ms-2">Annuler</a>
-                </div>
-            </form>
+        {% include 'prescriptions/_items_editor.html' %}
+        <div class="view-actions mt-4">
+            <button type="submit" class="btn btn-primary">Enregistrer et imprimer</button>
+            <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-outline-secondary">Annuler</a>
         </div>
-    </div>
+    </form>
 </div>
 {% endblock %}
 

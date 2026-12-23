@@ -1,107 +1,29 @@
 {% extends 'base.html' %}
-{% load static %}
-{% load django_bootstrap5 %}
+{% block title %}Actes médicaux{% endblock %}
 
 {% block content %}
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-10">
-            <h2 class="text-center mb-4 page-heading">
-                <i class="fas fa-file-medical-alt me-2"></i> Actes médicaux
-            </h2>
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <a href="{% url 'dashboard:medicalact_create' %}" class="btn btn-primary">
-                    <i class="fas fa-plus me-1"></i> Ajouter un acte médical
-                </a>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-striped table-hover align-middle">
-                    <thead class="table-head">
-                        <tr>
-                            <th>Nom</th>
-                            <th>Catégorie</th>
-                            <th>Durée</th>
-                            <th>Description</th>
-                            <th>Prix</th>
-                            <th class="text-end">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for act in medicalacts %}
-                            <tr>
-                                <td>{{ act.name }}</td>
-                                <td>{{ act.get_category_display|default:"-" }}</td>
-                                <td>{% if act.duration_minutes %}{{ act.duration_minutes }} min{% else %}-{% endif %}</td>
-                                <td>{{ act.description|default:"-" }}</td>
-                                <td>{{ act.price|default_if_none:"-" }}{% for special in act.insurer_prices.all %}<small class="d-block text-muted">{{ special.insurer }} : {{ special.price }}</small>{% endfor %}</td>
-                                <td class="text-end">
-                                    <div class="d-inline-flex">
-                                        <a href="{% url 'dashboard:medicalact_update' pk=act.pk %}" class="btn btn-sm btn-dark me-1" title="Modifier">
-                                            <i class="fas fa-edit"></i>
-                                        </a>
-                                        <form method="post" action="{% url 'dashboard:medicalact_delete' pk=act.pk %}">
-                                            {% csrf_token %}
-                                            <button type="submit" class="btn btn-sm btn-danger" title="Supprimer"
-                                                    onclick="return confirm('Voulez-vous vraiment supprimer {{ act.name }} ?');">
-                                                <i class="fas fa-trash-alt"></i>
-                                            </button>
-                                        </form>
-                                    </div>
-                                </td>
-                            </tr>
-                        {% empty %}
-                            <tr>
-                                <td colspan="6" class="text-center">Aucun acte médical.</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-
-            {% if is_paginated %}
-            <nav aria-label="Pages">
-                <ul class="pagination justify-content-center">
-                    {% if page_obj.has_previous %}
-                        <li class="page-item">
-                            <a class="page-link" href="?page=1" aria-label="Première">
-                                <span aria-hidden="true">« Première</span>
-                            </a>
-                        </li>
-                        <li class="page-item">
-                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}" aria-label="Précédent">
-                                <span aria-hidden="true">‹</span>
-                            </a>
-                        </li>
-                    {% endif %}
-
-                    {% for page_num in page_obj.paginator.page_range %}
-                        {% if page_obj.number == page_num %}
-                            <li class="page-item active" aria-current="page">
-                                <span class="page-link">{{ page_num }}</span>
-                            </li>
-                        {% else %}
-                            <li class="page-item">
-                                <a class="page-link" href="?page={{ page_num }}">{{ page_num }}</a>
-                            </li>
-                        {% endif %}
-                    {% endfor %}
-
-                    {% if page_obj.has_next %}
-                        <li class="page-item">
-                            <a class="page-link" href="?page={{ page_obj.next_page_number }}" aria-label="Suivant">
-                                <span aria-hidden="true">›</span>
-                            </a>
-                        </li>
-                        <li class="page-item">
-                            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}" aria-label="Dernière">
-                                <span aria-hidden="true">Dernière »</span>
-                            </a>
-                        </li>
-                    {% endif %}
-                </ul>
-            </nav>
-            {% endif %}
-        </div>
-    </div>
+<div class="view">
+    <header class="view-head"><div><h1>Actes médicaux</h1><p>Le prix d'un acte est repris sur la facture à la fin de la consultation.</p></div>
+        <div class="view-actions"><a href="{% url 'dashboard:medicalact_create' %}" class="btn btn-primary">Ajouter un acte médical</a></div></header>
+    <section class="panel">
+        <table class="table responsive-table">
+            <thead><tr><th>Nom</th><th>Catégorie</th><th>Durée</th><th class="text-end">Prix (DA)</th><th></th></tr></thead>
+            <tbody>
+                {% for act in medicalacts %}
+                <tr>
+                    <td><span><strong>{{ act.name }}</strong>{% if act.description %}<small class="d-block text-muted">{{ act.description }}</small>{% endif %}</span></td>
+                    <td data-label="Catégorie">{{ act.get_category_display|default:"-" }}</td>
+                    <td data-label="Durée" class="text-nowrap">{% if act.duration_minutes %}{{ act.duration_minutes }} min{% else %}-{% endif %}</td>
+                    <td data-label="Prix (DA)" class="text-end"><span>{{ act.price|default_if_none:"-" }}{% for special in act.insurer_prices.all %}<small class="d-block text-muted">{{ special.insurer }} : {{ special.price }}</small>{% endfor %}</span></td>
+                    <td><div class="row-actions">
+                        <a href="{% url 'dashboard:medicalact_update' pk=act.pk %}" class="btn btn-sm btn-outline-secondary">Modifier</a>
+                        <form method="post" action="{% url 'dashboard:medicalact_delete' pk=act.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer" aria-label="Supprimer {{ act.name }}" onclick="return confirm('Voulez-vous vraiment supprimer {{ act.name|escapejs }} ?');"><i class="fas fa-trash-alt"></i></button></form>
+                    </div></td>
+                </tr>
+                {% empty %}<tr><td colspan="5" class="text-muted">Aucun acte médical.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </section>
+    {% include 'includes/pages.html' %}
 </div>
 {% endblock %}

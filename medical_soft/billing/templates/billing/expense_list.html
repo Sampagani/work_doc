@@ -1,21 +1,21 @@
 {% extends 'base.html' %}
 {% block title %}Dépenses{% endblock %}
 {% block content %}
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="mb-0">Dépenses</h2>{% if can_add_expense %}<a href="{% url 'billing:expense_add' %}" class="btn btn-primary">Nouvelle dépense</a>{% endif %}</div>
-    <form method="get" class="row g-2 align-items-end mb-3">
-        <div class="col-6 col-md-auto"><label class="form-label small mb-0" for="from">Du</label><input type="date" class="form-control form-control-sm" name="from" id="from" value="{{ first|date:'Y-m-d' }}"></div>
-        <div class="col-6 col-md-auto"><label class="form-label small mb-0" for="to">Au</label><input type="date" class="form-control form-control-sm" name="to" id="to" value="{{ last|date:'Y-m-d' }}"></div>
-        <div class="col-auto"><button class="btn btn-primary btn-sm">Afficher</button></div>
+<div class="view">
+    <header class="view-head"><div><h1>Dépenses</h1></div>{% if can_add_expense %}<div class="view-actions"><a href="{% url 'billing:expense_add' %}" class="btn btn-primary">Nouvelle dépense</a></div>{% endif %}</header>
+    <form method="get" class="filters">
+        <div><label class="form-label" for="from">Du</label><input type="date" class="form-control" name="from" id="from" value="{{ first|date:'Y-m-d' }}"></div>
+        <div><label class="form-label" for="to">Au</label><input type="date" class="form-control" name="to" id="to" value="{{ last|date:'Y-m-d' }}"></div>
+        <button class="btn btn-outline-primary">Afficher</button>
     </form>
-    <p><strong>Total : {{ total|floatformat:2 }} DA</strong></p>
-    <table class="table table-striped align-middle"><thead><tr><th>Date</th><th>Dépense</th><th>Catégorie</th><th>Mode</th><th class="text-end">Montant</th><th></th></tr></thead><tbody>
+    <section class="panel"><div class="panel-head"><h2>Total : {{ total|floatformat:2 }} DA</h2></div>
+    <table class="table responsive-table"><thead><tr><th>Dépense</th><th>Date</th><th>Catégorie</th><th>Mode</th><th class="text-end">Montant</th><th></th></tr></thead><tbody>
     {% for expense in page_obj %}
-        <tr{% if expense.cancelled_at %} class="text-muted"{% endif %}><td>{{ expense.spent_on|date:"d/m/Y" }}</td><td>{{ expense.label }}<small class="d-block text-muted">{{ expense.created_by.display_name }}</small></td><td>{{ expense.get_category_display }}</td><td>{{ expense.get_method_display }}</td><td class="text-end">{{ expense.amount|floatformat:2 }}</td>
+        <tr{% if expense.cancelled_at %} class="row-cancelled"{% endif %}><td><span><strong>{{ expense.label }}</strong><small class="d-block text-muted">{{ expense.created_by.display_name }}</small></span></td><td data-label="Date">{{ expense.spent_on|date:"d/m/Y" }}</td><td data-label="Catégorie">{{ expense.get_category_display }}</td><td data-label="Mode">{{ expense.get_method_display }}</td><td class="text-end" data-label="Montant">{{ expense.amount|floatformat:2 }}</td>
         <td>{% if expense.cancelled_at %}<small>Annulée par {{ expense.cancelled_by.display_name }} : {{ expense.cancel_reason }}</small>{% else %}
-            <form method="post" action="{% url 'billing:expense_cancel' expense.pk %}">{% csrf_token %}<div class="input-group input-group-sm"><input name="reason" class="form-control" placeholder="Motif" maxlength="255" required aria-label="Motif"><button class="btn btn-outline-danger">Annuler</button></div></form>{% endif %}</td></tr>
+            <details class="row-cancel"><summary>Annuler</summary><form method="post" action="{% url 'billing:expense_cancel' expense.pk %}">{% csrf_token %}<div class="input-group input-group-sm"><input name="reason" class="form-control form-control-sm" placeholder="Motif" maxlength="255" required aria-label="Motif"><button class="btn btn-outline-danger btn-sm">Annuler</button></div></form></details>{% endif %}</td></tr>
     {% empty %}<tr><td colspan="6" class="text-muted">Aucune dépense sur cette période.</td></tr>{% endfor %}
-    </tbody></table>
+    </tbody></table></section>
     {% include 'includes/pages.html' %}
 </div>
 {% endblock %}

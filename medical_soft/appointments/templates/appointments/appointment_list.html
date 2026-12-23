@@ -1,73 +1,52 @@
-<!-- appointments/templates/appointments/appointment_list.html -->
 {% extends 'base.html' %}
 {% load static %}
 {% block title %}Agenda{% endblock %}
 
 {% block content %}
-<div class="container-fluid mt-3 mb-3">
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-        <h2 class="mb-0 me-auto">Rendez-vous</h2>
-        <a href="{% url 'appointments:missed_appointments_list' %}" class="btn btn-outline-secondary">Rendez-vous manqués</a>
-        <a href="{% url 'appointments:appointment_add' %}{% if chosen_doctor %}?doctor={{ chosen_doctor.pk }}{% endif %}" class="btn btn-success"><i class="fas fa-plus me-1"></i> Nouveau rendez-vous</a>
-    </div>
+<div class="view">
+    <header class="view-head">
+        <div><h1>Agenda</h1></div>
+        <div class="view-actions">
+            <a href="{% url 'appointments:missed_appointments_list' %}" class="btn btn-outline-secondary">Rendez-vous manqués</a>
+            <a href="{% url 'appointments:appointment_add' %}{% if chosen_doctor %}?doctor={{ chosen_doctor.pk }}{% endif %}" class="btn btn-primary">Nouveau rendez-vous</a>
+        </div>
+    </header>
 
-    <form method="get" class="d-flex flex-wrap gap-2 mb-2" id="agenda-filters">
+    <form method="get" class="filters" id="agenda-filters">
         <input type="hidden" name="view" value="{{ view }}">
-        <input type="date" name="date" value="{{ day|date:'Y-m-d' }}" class="form-control form-control-sm w-auto" aria-label="Jour" onchange="this.form.submit()">
-        <select name="doctor" class="form-select form-select-sm w-auto" aria-label="Médecin" onchange="this.form.submit()"><option value="">Tous les médecins</option>{% for item in doctors %}<option value="{{ item.pk }}"{% if item == chosen_doctor %} selected{% endif %}>Dr. {{ item.last_name|default:item.username }}</option>{% endfor %}</select>
-        {% if rooms %}<select name="room" class="form-select form-select-sm w-auto" aria-label="Salle" onchange="this.form.submit()"><option value="">Toutes les salles</option>{% for item in rooms %}<option value="{{ item.pk }}"{% if item == chosen_room %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select>
-        {% if view == 'day' %}<select name="by" class="form-select form-select-sm w-auto" aria-label="Colonnes" onchange="this.form.submit()"><option value="doctor">Une colonne par médecin</option><option value="room"{% if by == 'room' %} selected{% endif %}>Une colonne par salle</option></select>{% endif %}{% endif %}
-        <div class="input-group input-group-sm w-auto"><input type="text" name="q" class="form-control" placeholder="Chercher un patient…" value="{{ query }}" aria-label="Chercher un patient"><button class="btn btn-primary" title="Chercher"><i class="fas fa-search"></i></button>{% if query %}<a href="{% querystring q=None page=None %}" class="btn btn-outline-secondary" title="Effacer la recherche"><i class="fas fa-times"></i></a>{% endif %}</div>
+        <div><input type="date" name="date" value="{{ day|date:'Y-m-d' }}" class="form-control" aria-label="Jour" onchange="this.form.submit()"></div>
+        <div><select name="doctor" class="form-select" aria-label="Médecin" onchange="this.form.submit()"><option value="">Tous les médecins</option>{% for item in doctors %}<option value="{{ item.pk }}"{% if item == chosen_doctor %} selected{% endif %}>Dr. {{ item.last_name|default:item.username }}</option>{% endfor %}</select></div>
+        {% if rooms %}<div><select name="room" class="form-select" aria-label="Salle" onchange="this.form.submit()"><option value="">Toutes les salles</option>{% for item in rooms %}<option value="{{ item.pk }}"{% if item == chosen_room %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></div>
+        {% if view == 'day' %}<div><select name="by" class="form-select" aria-label="Colonnes" onchange="this.form.submit()"><option value="doctor">Une colonne par médecin</option><option value="room"{% if by == 'room' %} selected{% endif %}>Une colonne par salle</option></select></div>{% endif %}{% endif %}
+        <div class="grow input-group"><input type="search" name="q" class="form-control" placeholder="Chercher un patient…" value="{{ query }}" aria-label="Chercher un patient"><button class="btn btn-outline-primary">Chercher</button>{% if query %}<a href="{% querystring q=None page=None %}" class="btn btn-outline-secondary">Effacer</a>{% endif %}</div>
     </form>
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 p-2 rounded agenda-bar">
-        <div class="btn-group btn-group-sm">
-            <a href="{% querystring date=previous|date:'Y-m-d' week=None page=None %}" class="btn btn-outline-secondary" title="Précédent"><i class="fas fa-chevron-left"></i></a>
+    <div class="agenda-bar">
+        <div class="btn-group">
+            <a href="{% querystring date=previous|date:'Y-m-d' week=None page=None %}" class="btn btn-outline-secondary" title="Précédent" aria-label="Précédent"><i class="fas fa-chevron-left"></i></a>
             <a href="{% querystring date=today|date:'Y-m-d' week=None page=None %}" class="btn btn-outline-secondary">Aujourd'hui</a>
-            <a href="{% querystring date=following|date:'Y-m-d' week=None page=None %}" class="btn btn-outline-secondary" title="Suivant"><i class="fas fa-chevron-right"></i></a>
+            <a href="{% querystring date=following|date:'Y-m-d' week=None page=None %}" class="btn btn-outline-secondary" title="Suivant" aria-label="Suivant"><i class="fas fa-chevron-right"></i></a>
         </div>
-        <h5 class="mb-0" id="agenda-period">{% if view == 'day' %}{{ day|date:"l j F Y" }}{% elif view == 'week' %}{{ first|date:"j F" }} - {{ last|date:"j F Y" }}{% else %}{{ day|date:"F Y" }}{% endif %}</h5>
-        <div class="btn-group btn-group-sm">{% for name, label in views %}<a href="{% querystring view=name date=day|date:'Y-m-d' week=None page=None %}" class="btn {% if name == view %}btn-secondary{% else %}btn-outline-secondary{% endif %}">{{ label }}</a>{% endfor %}</div>
+        <h2 id="agenda-period">{% if view == 'day' %}{{ day|date:"l j F Y" }}{% elif view == 'week' %}{{ first|date:"j F" }} - {{ last|date:"j F Y" }}{% else %}{{ day|date:"F Y" }}{% endif %}</h2>
+        <nav class="choices" aria-label="Affichage">{% for name, label in views %}<a href="{% querystring view=name date=day|date:'Y-m-d' week=None page=None %}"{% if name == view %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
     </div>
-    <div class="alert alert-danger py-2" id="agenda-error" role="alert" hidden></div>
+    <div class="alert alert-danger" id="agenda-error" role="alert" hidden></div>
     {% if view == 'month' %}{% include 'appointments/_month.html' %}{% else %}{% include 'appointments/_grid.html' %}{% endif %}
-    <p class="small text-muted mt-2">Glissez un rendez-vous pour le déplacer. Sur un téléphone, ouvrez-le puis « Modifier ».
-        <span class="badge bg-info text-dark">Prévu</span> <span class="badge bg-primary">Confirmé</span> <span class="badge bg-warning text-dark">Arrivé</span> <span class="badge bg-dark">En consultation</span> <span class="badge bg-success">Terminé</span> <span class="badge bg-danger">Manqué</span></p>
+    <div class="agenda-legend">
+        <span class="pill status-scheduled">Prévu</span><span class="pill status-confirmed">Confirmé</span><span class="pill status-arrived">Arrivé</span><span class="pill status-in_consultation">En consultation</span><span class="pill status-completed">Terminé</span><span class="pill status-missed">Manqué</span>
+        <span class="text-muted">Glissez un rendez-vous pour le déplacer. Sur un téléphone, ouvrez-le puis « Modifier ».</span>
+    </div>
 
-    <h3 class="mb-3 h4">{% if query %}Résultats pour « {{ query }} »{% else %}Prochains rendez-vous{% endif %}</h3>
-    {% if page_obj %}
-        <div class="table-responsive-container"> {# Wrapper for responsive table styles #}
-            <table class="table table-hover align-middle responsive-table">
-                <thead class="table-light d-none d-md-table-header-group"> {# Hide thead on mobile, styles handle labels #}
-                    <tr>
-                        <th>Patient</th>
-                        <th>Date</th>
-                        <th>Heure</th>
-                        <th>Statut</th>
-                        <th class="text-end">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for appointment in page_obj %}
-                        {% include 'appointments/_appointment_row.html' with appointment=appointment %}
-                    {% empty %}
-                        <tr>
-                            <td colspan="5" class="text-center py-4">
-                                <p class="mb-2">Aucun rendez-vous trouvé.</p>
-                                {% if query %}
-                                    <a href="{% url 'appointments:appointment_list' %}" class="btn btn-sm btn-outline-primary">Effacer la recherche</a>
-                                {% else %}
-                                    <a href="{% url 'appointments:appointment_add' %}" class="btn btn-sm btn-primary">Nouveau rendez-vous</a>
-                                {% endif %}
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-
-        {% include 'includes/pages.html' %}
-    {% endif %}
+    <section class="panel" id="next-appointments">
+        <div class="panel-head"><h2>{% if query %}Résultats pour « {{ query }} »{% else %}Prochains rendez-vous{% endif %}</h2></div>
+        {% if page_obj.object_list %}
+        <table class="table responsive-table">
+            <thead><tr><th>Patient</th><th>Date</th><th>Heure</th><th>Motif</th><th>Statut</th><th></th></tr></thead>
+            <tbody>{% for appointment in page_obj %}{% include 'appointments/_appointment_row.html' %}{% endfor %}</tbody>
+        </table>
+        {% else %}<p class="panel-body text-muted">Aucun rendez-vous trouvé.</p>{% endif %}
+    </section>
+    {% include 'includes/pages.html' %}
 </div>
 {% endblock %}
 {% block scripts %}<script src="{% static 'js/agenda.js' %}" data-csrf="{{ csrf_token }}"></script>{% endblock %}

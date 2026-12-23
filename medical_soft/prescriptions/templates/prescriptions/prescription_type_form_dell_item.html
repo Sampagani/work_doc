@@ -1,4 +1,3 @@
-<!-- prescriptions/templates/prescriptions/prescription_type_form_dell_item.html -->
 {% extends 'base.html' %}
 {% load static %}
 {% load django_bootstrap5 %}
@@ -6,70 +5,29 @@
 {% block title %}Médicaments de l'ordonnance spéciale - {{ consultation.patient.first_name }} {{ consultation.patient.last_name }}{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-    <h2 class="mb-4">Médicaments de l'ordonnance spéciale</h2>
-    <div class="card shadow-sm">
-        <div class="card-header bg-danger text-white"> {# Highlight that this is for deletion/management #}
-            <h5 class="mb-0"><i class="fas fa-edit me-2"></i>Médicaments de l'ordonnance</h5>
-        </div>
-        <div class="card-body">
-            <p><strong>Patient :</strong> {{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }}</p>
-            <p><strong>Date de la consultation :</strong> {{ consultation.started_at|date:"d/m/Y H:i" }}</p>
+<div class="view">
+    <header class="view-head"><div><h1>Médicaments de l'ordonnance spéciale</h1><p>{{ consultation.patient }}, consultation du {{ consultation.started_at|date:"d/m/Y à H:i" }}</p></div>
+        <div class="view-actions">
+            <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-outline-secondary">Retour à la consultation</a>
+            <a href="{% url 'prescriptions:special_prescription_form' %}?consultation_id={{ consultation.id }}" class="btn btn-primary">Modifier l'ordonnance</a>
+        </div></header>
+    {% if locked %}
+    <div class="alert alert-secondary"><i class="fas fa-lock me-1"></i>Cette ordonnance vient d'une consultation terminée : elle ne se modifie plus. Faites une nouvelle ordonnance.</div>
+    {% elif prescription_items %}
+    <section class="panel">
+        <table class="table responsive-table" id="prescription-items-table">
+            <thead><tr><th>Médicament</th><th>Posologie</th><th>Durée</th><th>Instructions</th><th></th></tr></thead>
+            <tbody>
+            {% for item in prescription_items %}
+                <tr id="item-row-{{ item.id }}"><td class="fw-bold">{{ item.medicine.Nom }}</td><td data-label="Posologie">{{ item.posology }}</td><td data-label="Durée">{{ item.duration|default:"-" }}</td><td data-label="Instructions">{{ item.instructions|default:"-" }}</td>
+                    <td><div class="row-actions"><button type="button" class="btn btn-outline-danger btn-sm delete-item-btn" data-item-id="{{ item.id }}" data-item-name="{{ item.medicine.Nom }}">Retirer</button></div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </section>
+    <p class="text-muted">Le retrait d'un médicament est immédiat.</p>
+    {% else %}<p class="panel panel-form">Aucun médicament dans cette ordonnance.</p>{% endif %}
 
-            {% if locked %}
-                <div class="alert alert-secondary"><i class="fas fa-lock me-1"></i>Cette ordonnance vient d'une consultation terminée : elle ne se modifie plus. Faites une nouvelle ordonnance.</div>
-            {% elif prescription_items %}
-                <div class="alert alert-info">
-                    <i class="fas fa-info-circle me-1"></i>
-                    Cliquez sur <span class="badge bg-danger"><i class="fas fa-trash-alt"></i></span> pour retirer un médicament. Le retrait est immédiat.
-                </div>
-                <div class="table-responsive">
-                    <table class="table table-bordered table-hover" id="prescription-items-table">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Médicament</th>
-                                <th>Posologie</th>
-                                <th>Durée</th>
-                                <th>Instructions</th>
-                                <th class="text-center">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                        {% for item in prescription_items %}
-                            <tr id="item-row-{{ item.id }}">
-                                <td>{{ item.medicine.Nom }}</td>
-                                <td>{{ item.posology }}</td>
-                                <td>{{ item.duration|default:"-" }}</td>
-                                <td>{{ item.instructions|default:"-" }}</td>
-                                <td class="text-center">
-                                    <button type="button" class="btn btn-danger btn-sm delete-item-btn"
-                                            data-item-id="{{ item.id }}"
-                                            data-item-name="{{ item.medicine.Nom }}"
-                                            title="Retirer">
-                                        <i class="fas fa-trash-alt"></i>
-                                    </button>
-                                </td>
-                            </tr>
-                        {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            {% else %}
-                <div class="alert alert-warning">Aucun médicament dans cette ordonnance.</div>
-            {% endif %}
-
-            <div class="mt-4">
-                <a href="{% url 'prescriptions:special_prescription_form' %}?consultation_id={{ consultation.id }}" class="btn btn-primary">
-                    <i class="fas fa-plus me-1"></i> Modifier l'ordonnance
-                </a>
-                <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-secondary ms-2">
-                   <i class="fas fa-arrow-left me-1"></i> Retour à la consultation
-                </a>
-            </div>
-        </div>
-    </div>
-
-    <!-- Hidden form for deletion submission -->
     <form id="deleteItemForm" method="post" style="display:none;">
         {% csrf_token %}
     </form>

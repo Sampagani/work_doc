@@ -4,76 +4,56 @@
 {% block title %}Lettre d'orientation - {{ letter.patient.first_name }} {{ letter.patient.last_name }}{% endblock %}
 
 {% block content %}
-<div class="container-fluid pt-3"> {# Removed col-md-9 and row, added pt-3 for spacing #}
-    <h2 class="mb-3">Lettre d'orientation</h2>
-    <div class="card shadow-sm">
-        <div class="card-header bg-info text-white">
-            <h5 class="mb-0"><i class="fas fa-share-alt me-2"></i>Lettre pour {{ letter.patient.first_name }} {{ letter.patient.last_name }}</h5>
-        </div>
-        <div class="card-body">
-            <p><strong>Patient :</strong> {{ letter.patient.last_name|upper }} {{ letter.patient.first_name }} </p>
-            <p><strong>Âge :</strong> {{ letter.patient_age|default_if_none:"-" }} ans</p>
-            <p><strong>Médecin :</strong> Dr {{ letter.doctor.display_name }}</p>
+<div class="view">
+    <header class="view-head"><div><h1>Lettre d'orientation</h1><p>{{ letter.patient.last_name|upper }} {{ letter.patient.first_name }}{% if letter.patient_age %}, {{ letter.patient_age }} ans{% endif %}, le {{ letter.referral_date|date:"d/m/Y" }}, Dr {{ letter.doctor.display_name }}</p></div>
+        <div class="view-actions">
+            <a href="{% url 'documents:patient_documents' letter.patient_id %}?kind=letter" class="btn btn-outline-secondary">Toutes les lettres</a>
+            <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteConfirmModal{{ letter.pk }}">Supprimer</button>
+            <a href="{% url 'orientations:orientation_letter_update' pk=letter.pk %}" class="btn btn-outline-primary">Modifier</a>
+            <a href="{% url 'orientations:orientation_letter_print' pk=letter.pk %}" class="btn btn-primary"><i class="fas fa-print me-2"></i>Aperçu et impression</a>
+        </div></header>
+    <section class="panel">
+        <div class="panel-head"><h2>Contenu</h2><span>Consultation du {{ letter.consultation.started_at|date:"d/m/Y" }}</span></div>
+        <div class="panel-body facts">
             <p><strong>Confrère :</strong> {{ letter.recipient|default:"-"|linebreaksbr }}{% if letter.colleague.phone %}, <a href="tel:{{ letter.colleague.phone }}">{{ letter.colleague.phone }}</a>{% endif %}</p>
-            <p><strong>Date :</strong> {{ letter.referral_date|date:"d/m/Y" }}</p>
-            <p><strong>Date de la consultation :</strong> {{ letter.consultation.started_at|date:"d/m/Y H:i" }}</p>
-            
-            <hr>
-            <h5 class="mt-3">Contenu :</h5>
-            <p><strong>Antécédents :</strong> {{ letter.atcds|default_if_none:"-"|linebreaksbr }}</p>
-            <p><strong>Motif :</strong> {{ letter.motif|default_if_none:"-"|linebreaksbr }}</p>
-            <p><strong>Objet :</strong> {{ letter.object_of_orientation|default_if_none:"-"|linebreaksbr }}</p>
+            <p><strong>Objet :</strong> {{ letter.object_of_orientation|default:"-"|linebreaksbr }}</p>
+            <p><strong>Motif :</strong> {{ letter.motif|default:"-"|linebreaksbr }}</p>
+            <p><strong>Antécédents :</strong> {{ letter.atcds|default:"-"|linebreaksbr }}</p>
             <p><strong>Éléments joints :</strong> {% if letter.with_treatment %}traitement en cours{% endif %}{% if letter.with_analyses %}{% if letter.with_treatment %}, {% endif %}analyses{% endif %}{% if letter.attached.ecg %}{% if letter.with_treatment or letter.with_analyses %}, {% endif %}ECG du {{ letter.attached.ecg.day }}{% endif %}{% if not letter.attached %}aucun{% endif %}</p>
-
-            <div class="mt-4">
-                <a href="{% url 'orientations:orientation_letter_update' pk=letter.pk %}" class="btn btn-warning">
-                    <i class="fas fa-edit me-1"></i> Modifier
-                </a>
-                <a href="{% url 'orientations:orientation_letter_print' pk=letter.pk %}" class="btn btn-primary">
-                    <i class="fas fa-print me-1"></i> Aperçu et impression
-                </a>
-                <a href="{% url 'documents:patient_documents' letter.patient_id %}?kind=letter" class="btn btn-secondary ms-2">
-                    <i class="fas fa-list me-1"></i> Retour aux lettres
-                </a>
-                 <button type="button" class="btn btn-danger float-end" data-bs-toggle="modal" data-bs-target="#deleteConfirmModal{{ letter.pk }}">
-                    <i class="fas fa-trash-alt me-1"></i> Supprimer
-                </button>
-            </div>
         </div>
-    </div>
-    <div class="card shadow-sm mt-3" id="reply">
-        <div class="card-header d-flex flex-wrap align-items-center gap-2"><strong class="me-auto">Réponse du confrère</strong>
-            {% if letter.replied_on %}<span class="badge bg-success">Reçue le {{ letter.replied_on|date:"d/m/Y" }}</span>
-            {% else %}<span class="badge bg-{% if letter.reply_expected %}warning text-dark{% else %}secondary{% endif %}">{% if letter.reply_expected %}Attendue depuis {{ letter.days_waiting }} jour(s){% else %}Non attendue{% endif %}</span>
+    </section>
+    <section class="panel" id="reply">
+        <div class="panel-head"><h2>Réponse du confrère</h2><div class="row-actions align-items-center">
+            {% if letter.replied_on %}<span class="pill pill-success">Reçue le {{ letter.replied_on|date:"d/m/Y" }}</span>
+            {% else %}<span class="pill {% if letter.reply_expected %}pill-warning{% else %}pill-muted{% endif %}">{% if letter.reply_expected %}Attendue depuis {{ letter.days_waiting }} jour{{ letter.days_waiting|pluralize }}{% else %}Non attendue{% endif %}</span>
             <form method="post" action="{% url 'orientations:letter_toggle_reply' letter.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">{% if letter.reply_expected %}Ne plus attendre{% else %}Attendre une réponse{% endif %}</button></form>{% endif %}
-        </div>
-        <div class="card-body">
+        </div></div>
+        <div class="panel-body">
             {% if letter.replied_on %}<p>{{ letter.reply_text|default:"Aucun résumé."|linebreaksbr }}</p>
-            {% if letter.reply_file %}<a class="btn btn-sm btn-outline-primary mb-2" href="{{ letter.reply_file.url }}" target="_blank"><i class="fas fa-paperclip me-1"></i>Courrier reçu</a>{% endif %}
-            {% if letter.reply_by %}<p class="small text-muted">Noté par {{ letter.reply_by.display_name }}.</p>{% endif %}{% endif %}
+            {% if letter.reply_file %}<a class="btn btn-outline-primary mb-2" href="{{ letter.reply_file.url }}" target="_blank"><i class="fas fa-paperclip me-1"></i>Courrier reçu</a>{% endif %}
+            {% if letter.reply_by %}<p class="text-muted">Noté par {{ letter.reply_by.display_name }}.</p>{% endif %}{% endif %}
             <details{% if letter.reply_expected and not letter.replied_on %} open{% endif %}><summary>{% if letter.replied_on %}Corriger la réponse{% else %}Noter la réponse{% endif %}</summary>
-                <form method="post" action="{% url 'orientations:letter_reply' letter.pk %}" enctype="multipart/form-data" class="mt-2">{% csrf_token %}{% bootstrap_form reply_form %}<button class="btn btn-primary">Enregistrer la réponse</button></form>
+                <form method="post" action="{% url 'orientations:letter_reply' letter.pk %}" enctype="multipart/form-data" class="mt-2">{% csrf_token %}{% bootstrap_form reply_form %}<button class="btn btn-outline-primary">Enregistrer la réponse</button></form>
             </details>
         </div>
-    </div>
+    </section>
 </div>
 
-<!-- Delete Confirmation Modal -->
 <div class="modal fade" id="deleteConfirmModal{{ letter.pk }}" tabindex="-1" aria-labelledby="deleteConfirmModalLabel{{ letter.pk }}" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
-      <div class="modal-header bg-danger text-white">
-        <h5 class="modal-title" id="deleteConfirmModalLabel{{ letter.pk }}"><i class="fas fa-exclamation-triangle me-2"></i>Confirmer la suppression</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="deleteConfirmModalLabel{{ letter.pk }}">Confirmer la suppression</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
       </div>
       <div class="modal-body">
-        Voulez-vous vraiment supprimer la lettre du <strong>{{ letter.referral_date|date:"d/m/Y" }}</strong>? Cette action est définitive.
+        Voulez-vous vraiment supprimer la lettre du <strong>{{ letter.referral_date|date:"d/m/Y" }}</strong> ? Cette action est définitive.
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
         <form class="d-inline" method="post" action="{% url 'orientations:orientation_letter_delete' pk=letter.pk %}">
             {% csrf_token %}
-            <button type="submit" class="btn btn-danger"><i class="fas fa-trash-alt me-1"></i>Supprimer</button>
+            <button type="submit" class="btn btn-danger">Supprimer</button>
         </form>
       </div>
     </div>

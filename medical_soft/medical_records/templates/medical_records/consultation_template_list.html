@@ -3,16 +3,16 @@
 {% block title %}Modèles de consultation{% endblock %}
 
 {% block content %}
-<div class="container mt-4">
-    <div class="d-flex flex-wrap justify-content-between gap-2 mb-3"><h2>Modèles de consultation</h2>
-        <a href="{% url 'medical_records:consultation_template_add' %}" class="btn btn-success"><i class="fas fa-plus me-1"></i>Nouveau modèle</a></div>
-    <p class="text-muted">Un modèle ajoute des rubriques à remplir dans l'examen. Les modèles livrés sont des trames simples : relisez-les et adaptez-les à votre pratique.</p>
-    <ul class="list-group">
+<div class="view">
+    <header class="view-head"><div><h1>Modèles de consultation</h1><p>Un modèle ajoute des rubriques à remplir dans l'examen. Les modèles livrés sont des trames simples : relisez-les et adaptez-les à votre pratique.</p></div>
+        <div class="view-actions"><a href="{% url 'medical_records:consultation_template_add' %}" class="btn btn-primary">Nouveau modèle</a></div>
+    </header>
+    <ul class="panel lines">
         {% for template in templates %}
-        <li class="list-group-item d-flex flex-wrap align-items-center gap-2"><strong>{{ template.name }}</strong>
-            <a href="{% url 'medical_records:consultation_template_edit' template_id=template.pk %}" class="btn btn-sm btn-outline-secondary ms-auto">Modifier</a>
-            <form method="post" action="{% url 'medical_records:consultation_template_delete' template_id=template.pk %}" onsubmit="return confirm('Supprimer ce modèle ?');">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button></form></li>
-        {% empty %}<li class="list-group-item text-muted">Aucun modèle.</li>{% endfor %}
+        <li><strong>{{ template.name }}</strong><span class="row-actions">
+            <a href="{% url 'medical_records:consultation_template_edit' template_id=template.pk %}" class="btn btn-sm btn-outline-secondary">Modifier</a>
+            <form method="post" action="{% url 'medical_records:consultation_template_delete' template_id=template.pk %}" onsubmit="return confirm('Supprimer ce modèle ?');">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button></form></span></li>
+        {% empty %}<li class="text-muted">Aucun modèle.</li>{% endfor %}
     </ul>
 </div>
 {% endblock %}

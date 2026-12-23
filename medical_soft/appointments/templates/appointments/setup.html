@@ -1,21 +1,20 @@
 {% extends 'base.html' %}
 {% block title %}Motifs, salles et assurances{% endblock %}
 {% block content %}
-<div class="container mt-4 width-xl">
-    <h2>Motifs de rendez-vous, salles et assurances</h2>
-    <p class="text-muted">Rien ne se supprime : décochez pour ne plus proposer un choix. Les anciens rendez-vous le gardent.</p>
+<div class="view width-xl">
+    <header class="view-head"><div><h1>Motifs de rendez-vous, salles et assurances</h1><p>Rien ne se supprime : décochez pour ne plus proposer un choix. Les anciens rendez-vous le gardent.</p></div></header>
     <form method="post">{% csrf_token %}
         {% for title, help, formset in sections %}
-        <div class="card mb-3"><div class="card-header">{{ title }}</div><div class="card-body">
-            {% if help %}<p class="small text-muted">{{ help }}</p>{% endif %}
+        <div class="panel mb-3"><div class="panel-head"><h2>{{ title }}</h2></div><div class="panel-body">
+            {% if help %}<p class="text-muted">{{ help }}</p>{% endif %}
             {{ formset.management_form }}{{ formset.non_form_errors }}
             {% for form in formset %}<div class="row g-2 mb-2 align-items-start">{{ form.id }}
                 <div class="col-6"><input class="form-control" name="{{ form.name.html_name }}" value="{{ form.name.value|default_if_none:'' }}" maxlength="100" aria-label="Nom" placeholder="{% if form.instance.pk %}{% else %}Ajouter…{% endif %}">{% for error in form.name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
-                {% if form.minutes %}<div class="col-3"><div class="input-group"><input type="number" min="5" max="480" class="form-control" name="{{ form.minutes.html_name }}" value="{{ form.minutes.value|default_if_none:'' }}" aria-label="Durée en minutes"><span class="input-group-text">min</span></div>{% for error in form.minutes.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endif %}
+                {% if form.minutes %}<div class="col-3"><div class="input-group flex-nowrap"><input type="number" min="5" max="480" class="form-control" name="{{ form.minutes.html_name }}" value="{{ form.minutes.value|default_if_none:'' }}" aria-label="Durée en minutes"><span class="input-group-text">min</span></div>{% for error in form.minutes.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endif %}
                 <div class="col-3 pt-2"><label>{{ form.active }} {{ form.active.label }}</label></div></div>{% endfor %}
         </div></div>
         {% endfor %}
-        <button class="btn btn-primary">Enregistrer</button> <a href="{% url 'dashboard:clinic_settings' %}" class="btn btn-secondary">Réglages du cabinet</a>
+        <button class="btn btn-primary">Enregistrer</button> <a href="{% url 'dashboard:clinic_settings' %}" class="btn btn-outline-secondary">Réglages du cabinet</a>
     </form>
 </div>
 {% endblock %}

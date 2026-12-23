@@ -6,54 +6,25 @@
 {% block title %}Messagerie{% endblock %}
 
 {% block content %}
-<div class="container-fluid pt-3">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="h4">Mes conversations</h2>
-        <a href="{% url 'messaging:start_conversation' %}" class="btn btn-primary">
-            <i class="fas fa-plus me-1"></i> Nouveau message
-        </a>
-    </div>
+<div class="view">
+    <header class="view-head"><div><h1>Mes conversations</h1></div>
+        <div class="view-actions"><a href="{% url 'messaging:start_conversation' %}" class="btn btn-primary">
+            Nouveau message
+        </a></div>
+    </header>
 
-    {% if conversations %}
-        <div class="list-group shadow-sm">
-            {% for conversation in conversations %}
-                {% get_other_participant_for_conversation conversation request.user as other_participant %}
-                <a href="{{ conversation.get_absolute_url }}" class="list-group-item list-group-item-action p-3 {% if conversation.unread_count > 0 %}list-group-item-primary-subtle border-primary-subtle{% endif %}">
-                    <div class="d-flex w-100 justify-content-between align-items-center">
-                        <div class="d-flex align-items-center">
-                            {% include 'includes/avatar.html' with person=other_participant extra='me-3' %}
-                            <div>
-                                <h5 class="mb-1 fw-medium">
-                                    {{ other_participant.display_name }}
-                                    {% if conversation.unread_count > 0 %}
-                                        <span class="badge bg-danger rounded-pill ms-2">{{ conversation.unread_count }}</span>
-                                    {% endif %}
-                                </h5>
-                                {% with last_message=conversation.get_last_message %}
-                                    {% if last_message %}
-                                        <p class="mb-1 small text-muted {% if conversation.unread_count > 0 %}fw-bold text-primary{% endif %}">
-                                            {% if last_message.sender == request.user %}Vous : {% endif %}
-                                            {{ last_message.content|truncatechars:70 }}
-                                        </p>
-                                    {% else %}
-                                        <p class="mb-1 small text-muted fst-italic">Aucun message.</p>
-                                    {% endif %}
-                                {% endwith %}
-                            </div>
-                        </div>
-                        {% if conversation.last_message_timestamp %}
-                        <small class="text-muted text-nowrap">il y a {{ conversation.last_message_timestamp|timesince }}</small>
-                        {% endif %}
-                    </div>
-                </a>
-            {% endfor %}
-        </div>
-    {% else %}
-        <div class="alert alert-info text-center" role="alert">
-            <i class="fas fa-comments fs-3 mb-2 d-block"></i>
-            Aucune conversation.
-            <a href="{% url 'messaging:start_conversation' %}" class="alert-link">Commencer une conversation</a>
-        </div>
-    {% endif %}
+    <ul class="panel lines lines-links">
+        {% for conversation in conversations %}
+        {% get_other_participant_for_conversation conversation request.user as other_participant %}
+        <li{% if conversation.unread_count > 0 %} class="conversation-new"{% endif %}><a href="{{ conversation.get_absolute_url }}" class="conversation">
+            {% include 'includes/avatar.html' with person=other_participant %}
+            <span><strong>{{ other_participant.display_name }}</strong>
+                {% with last_message=conversation.get_last_message %}<small{% if conversation.unread_count > 0 %} class="fw-bold"{% endif %}>{% if last_message %}{% if last_message.sender == request.user %}Vous : {% endif %}{{ last_message.content|truncatechars:70 }}{% else %}Aucun message.{% endif %}</small>{% endwith %}</span>
+            <span class="text-end">{% if conversation.unread_count > 0 %}<span class="pill pill-info">{{ conversation.unread_count }} non lu{{ conversation.unread_count|pluralize }}</span>{% endif %}
+                {% if conversation.last_message_timestamp %}<small>il y a {{ conversation.last_message_timestamp|timesince }}</small>{% endif %}</span>
+        </a></li>
+        {% empty %}<li><span>Aucune conversation. <a href="{% url 'messaging:start_conversation' %}">Commencer une conversation</a></span></li>
+        {% endfor %}
+    </ul>
 </div>
 {% endblock %}

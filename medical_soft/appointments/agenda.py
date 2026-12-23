@@ -11,7 +11,7 @@ from .models import Appointment, Room
 from .services import Hours, doctors, shift
 
 VIEWS = [('day', 'Jour'), ('week', 'Semaine'), ('month', 'Mois')]
-PIXELS_PER_MINUTE = 1.4
+PIXELS_PER_MINUTE = 1.6
 
 
 def _minutes(moment):

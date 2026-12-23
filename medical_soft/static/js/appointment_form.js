@@ -13,7 +13,7 @@
             box.replaceChildren(...slots.map(slot => {
                 const button = document.createElement('button');
                 button.type = 'button';
-                button.className = 'btn btn-sm btn-outline-success';
+                button.className = 'btn btn-sm btn-outline-primary';
                 button.textContent = slot.label;
                 button.addEventListener('click', () => {
                     field('date').value = slot.date;

@@ -125,7 +125,7 @@ class Lot2Tests(TestCase):
             self.assertEqual(page.paginator.count, counts[name], name)
         second = self.client.get(url, {'f': 'overdue', 'page': 2})
         self.assertEqual(len(second.context['page_obj']), 5)
-        self.assertContains(second, '?page=1&f=overdue')
+        self.assertContains(second, '?f=overdue&amp;page=1')
         self.assertEqual(self.client.get(url, {'f': 'inconnu'}).context['active_filter'], 'all')
         self.assertEqual(
             list(self.client.get(url, {'archived': '1', 'f': 'new'}).context['page_obj']), [archived])

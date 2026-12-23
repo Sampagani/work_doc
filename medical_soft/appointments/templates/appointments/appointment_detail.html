@@ -1,41 +1,50 @@
 {% extends 'base.html' %}
-{% load django_bootstrap5 %}
-{% load static %}
+{% block title %}Rendez-vous de {{ appointment.patient }}{% endblock %}
 {% block content %}
-<div class="container mt-4">
-    <h2>Rendez-vous</h2>
-    <div class="card">
-        <div class="card-body">
-            <div class="d-flex align-items-center mb-3">
-                {% include 'includes/avatar.html' with person=appointment.patient extra='avatar-lg me-3' %}
-                <div>
-                    <h5 class="mb-0">{{ appointment.patient.last_name|upper }} {{ appointment.patient.first_name }}</h5>
-                    <p class="text-muted mb-0">
-                        {% if appointment.patient.age %}{{ appointment.patient.age }} ans{% endif %}
-                        {% if appointment.patient.phone_number %}<span class="ms-2"><i class="fas fa-phone-alt me-1"></i>{{ appointment.patient.phone_number }}</span>{% endif %}
-                    </p>
-                </div>
-            </div>
-            <p><strong>Date :</strong> {{ appointment.date }}</p>
-            <p><strong>Début :</strong> {{ appointment.start_time }}</p>
-            <p><strong>Fin :</strong> {{ appointment.end_time }}</p>
-            {% if appointment.kind %}<p><strong>Motif :</strong> {{ appointment.kind.name }}</p>{% endif %}
-            <p><strong>Médecin :</strong> {% if appointment.doctor %}Dr. {{ appointment.doctor.display_name }}{% else %}-{% endif %}</p>
-            {% if appointment.room %}<p><strong>Salle :</strong> {{ appointment.room.name }}</p>{% endif %}
-            <p><strong>Statut :</strong> <span class="badge {{ appointment.color }}">{{ appointment.get_status_display }}</span></p>
-            <div class="d-flex flex-wrap gap-1 mb-3" id="status-buttons">{% for value, label in appointment.STATUS_CHOICES %}{% if value != appointment.status %}<form method="post" action="{% url 'appointments:appointment_status_update' pk=appointment.pk status=value %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-sm btn-outline-secondary">{{ label }}</button></form>{% endif %}{% endfor %}</div>
-            {% if appointment.rescheduled_from %}<p><strong>Remplace :</strong> <a href="{% url 'appointments:appointment_detail' appointment.rescheduled_from_id %}">rendez-vous du {{ appointment.rescheduled_from.date|date:"d/m/Y" }}</a></p>{% endif %}
-            {% if series %}<div class="mb-3" id="series"><strong>Rendez-vous répétés :</strong>
-                <ul class="mb-2">{% for item in series %}<li>{% if item == appointment %}<strong>{{ item.date|date:"d/m/Y" }} à {{ item.start_time|time:"H:i" }}</strong>{% else %}<a href="{% url 'appointments:appointment_detail' item.pk %}">{{ item.date|date:"d/m/Y" }} à {{ item.start_time|time:"H:i" }}</a>{% endif %} ({{ item.get_status_display|lower }})</li>{% endfor %}</ul>
-                {% if can_cancel_series %}<form method="post" action="{% url 'appointments:series_cancel' appointment.pk %}" onsubmit="return confirm('Annuler tous les rendez-vous suivants de cette série ?');">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Annuler les suivants</button></form>{% endif %}</div>{% endif %}
-            {% if reminders %}<div class="mb-3"><strong>Relances :</strong>{% for reminder in reminders %}<div class="small">{{ reminder.at|date:"d/m/Y H:i" }}, {{ reminder.get_channel_display|lower }}{% if reminder.author %}, par {{ reminder.author.display_name }}{% endif %}{% if reminder.note %} : {{ reminder.note }}{% endif %}</div>{% endfor %}</div>{% endif %}
-            <p><strong>Notes :</strong> {{ appointment.notes|default:"-" }}</p>
-            <p><strong>Créé le :</strong> {{ appointment.created_at }}</p>
-            <p><strong>Modifié le :</strong> {{ appointment.updated_at }}</p>
-            <a href="{% url 'appointments:appointment_edit' pk=appointment.pk %}" class="btn btn-warning">Modifier</a>
-            <a href="{% url 'appointments:appointment_list' %}" class="btn btn-secondary ms-2">Retour à l'agenda</a>
-            <a href="{% url 'medical_records:patient_detail' appointment.patient_id %}" class="btn btn-outline-primary ms-2">Fiche patient</a>
+<div class="view">
+    <header class="view-head">
+        <div class="person">{% include 'includes/avatar.html' with person=appointment.patient extra='avatar-lg' %}
+            <span><h1>{{ appointment.patient.last_name|upper }} {{ appointment.patient.first_name }}</h1>
+            <p>Rendez-vous du {{ appointment.date|date:"l j F Y" }}, {{ appointment.start_time|time:"H:i" }} - {{ appointment.end_time|time:"H:i" }}</p></span></div>
+        <div class="view-actions">
+            <a href="{% url 'appointments:appointment_list' %}?view=day&amp;date={{ appointment.date|date:'Y-m-d' }}" class="btn btn-outline-secondary">Retour à l'agenda</a>
+            <a href="{% url 'medical_records:patient_detail' appointment.patient_id %}" class="btn btn-outline-secondary">Fiche patient</a>
+            <a href="{% url 'appointments:appointment_edit' pk=appointment.pk %}" class="btn btn-primary">Modifier</a>
         </div>
+    </header>
+    <div class="view-grid">
+        <section class="panel">
+            <div class="panel-head"><h2>Détails</h2><span class="pill {{ appointment.color }}">{{ appointment.get_status_display }}</span></div>
+            <div class="panel-body">
+                <dl class="profile">
+                    {% if appointment.kind %}<dt>Motif</dt><dd>{{ appointment.kind.name }}</dd>{% endif %}
+                    <dt>Médecin</dt><dd>{% if appointment.doctor %}Dr. {{ appointment.doctor.display_name }}{% else %}-{% endif %}</dd>
+                    {% if appointment.room %}<dt>Salle</dt><dd>{{ appointment.room.name }}</dd>{% endif %}
+                    <dt>Téléphone</dt><dd>{% if appointment.patient.phone_number %}<a href="tel:{{ appointment.patient.phone_number }}">{{ appointment.patient.phone_number }}</a>{% else %}-{% endif %}</dd>
+                    {% if appointment.patient.age is not None %}<dt>Âge</dt><dd>{{ appointment.patient.age }} ans</dd>{% endif %}
+                    <dt>Notes</dt><dd>{{ appointment.notes|default:"-"|linebreaksbr }}</dd>
+                    {% if appointment.rescheduled_from %}<dt>Remplace</dt><dd><a href="{% url 'appointments:appointment_detail' appointment.rescheduled_from_id %}">rendez-vous du {{ appointment.rescheduled_from.date|date:"d/m/Y" }}</a></dd>{% endif %}
+                </dl>
+                <p class="text-muted small mt-3 mb-0">Créé le {{ appointment.created_at|date:"d/m/Y à H:i" }}, modifié le {{ appointment.updated_at|date:"d/m/Y à H:i" }}.</p>
+            </div>
+        </section>
+        <section class="panel">
+            <div class="panel-head"><h2>Changer le statut</h2></div>
+            <div class="panel-body"><div class="view-actions" id="status-buttons">{% for value, label in appointment.STATUS_CHOICES %}{% if value != appointment.status %}<form method="post" action="{% url 'appointments:appointment_status_update' pk=appointment.pk status=value %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-outline-secondary">{{ label }}</button></form>{% endif %}{% endfor %}</div></div>
+        </section>
+        {% if series %}
+        <section class="panel" id="series">
+            <div class="panel-head"><h2>Rendez-vous répétés</h2></div>
+            <ul class="lines">{% for item in series %}<li><span>{% if item == appointment %}<strong>{{ item.date|date:"d/m/Y" }} à {{ item.start_time|time:"H:i" }}</strong>{% else %}<a href="{% url 'appointments:appointment_detail' item.pk %}">{{ item.date|date:"d/m/Y" }} à {{ item.start_time|time:"H:i" }}</a>{% endif %}</span><span class="pill {{ item.color }}">{{ item.get_status_display }}</span></li>{% endfor %}</ul>
+            {% if can_cancel_series %}<form method="post" class="panel-foot" action="{% url 'appointments:series_cancel' appointment.pk %}" onsubmit="return confirm('Annuler tous les rendez-vous suivants de cette série ?');">{% csrf_token %}<button class="btn btn-outline-danger">Annuler les suivants</button></form>{% endif %}
+        </section>
+        {% endif %}
+        {% if reminders %}
+        <section class="panel">
+            <div class="panel-head"><h2>Relances</h2></div>
+            <ul class="lines">{% for reminder in reminders %}<li><span>{{ reminder.at|date:"d/m/Y H:i" }}, {{ reminder.get_channel_display|lower }}{% if reminder.author %}, par {{ reminder.author.display_name }}{% endif %}{% if reminder.note %} : {{ reminder.note }}{% endif %}</span></li>{% endfor %}</ul>
+        </section>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

@@ -3,13 +3,13 @@
 {% block title %}SCORE2-OP - {{ consultation.patient }}{% endblock %}
 
 {% block content %}
-<div class="container-fluid pt-3">
-    <h2 class="mb-3">SCORE2-OP</h2>
+<div class="view">
+    <header class="view-head"><div><h1>SCORE2-OP</h1></div></header>
     <div class="alert alert-danger" role="alert">
-        <h5 class="alert-heading">Calculateur désactivé</h5>
+        <strong class="d-block">Calculateur désactivé</strong>
         Les coefficients de SCORE2-OP (70 à 89 ans) n'ont pas pu être vérifiés dans la publication. Aucun résultat n'est
         affiché, pour ne pas donner un risque faux. Utilisez un calculateur officiel, par exemple celui de l'ESC.
     </div>
-    <a href="{% url 'medical_records:consultation_page' consultation.id %}" class="btn btn-secondary"><i class="fas fa-arrow-left me-1"></i>Retour à la consultation</a>
+    <a href="{% url 'medical_records:consultation_page' consultation.id %}" class="btn btn-outline-secondary">Retour à la consultation</a>
 </div>
 {% endblock %}

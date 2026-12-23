@@ -1,42 +1,37 @@
 {% extends 'base.html' %}
 {% block title %}Documents de {{ patient }}{% endblock %}
 {% block content %}
-<div class="container-fluid pt-3">
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-        <h2 class="me-auto mb-0">Documents de <a href="{% url 'medical_records:patient_detail' patient.pk %}">{{ patient.last_name|upper }} {{ patient.first_name }}</a></h2>
-        <a class="btn btn-primary" href="{% url 'documents:summary_print' patient.pk %}"><i class="fas fa-file-pdf me-1"></i>Résumé du dossier</a>
-        <a class="btn btn-outline-primary" href="{% url 'documents:consent_list' patient.pk %}"><i class="fas fa-file-signature me-1"></i>Consentements</a>
-    </div>
-    <div class="d-flex flex-wrap gap-1 mb-2">
-        <a class="btn btn-sm {% if kind %}btn-outline-secondary{% else %}btn-secondary{% endif %}" href="{% querystring kind=None page=None %}">Tous</a>
-        {% for name, label, icon in kinds %}<a class="btn btn-sm {% if kind == name %}btn-secondary{% else %}btn-outline-secondary{% endif %}" href="{% querystring kind=name page=None %}"><i class="fas {{ icon }} me-1"></i>{{ label }}</a>{% endfor %}
-    </div>
-    <form method="get" class="input-group mb-3 width-xs">
+<div class="view">
+    <header class="view-head"><h2>Documents</h2>
+        <div class="view-actions"><a class="btn btn-outline-secondary" href="{% url 'documents:consent_list' patient.pk %}">Consentements</a>
+            <a class="btn btn-outline-primary" href="{% url 'documents:summary_print' patient.pk %}"><i class="fas fa-print me-2"></i>Résumé du dossier</a></div></header>
+    <nav class="choices" aria-label="Type de document"><a href="{% querystring kind=None page=None %}"{% if not kind %} aria-current="true"{% endif %}>Tous</a>{% for name, label, icon in kinds %}<a href="{% querystring kind=name page=None %}"{% if kind == name %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+    <form method="get" class="input-group width-sm">
         {% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}
         <input type="search" class="form-control" name="q" value="{{ query }}" placeholder="Médicament, confrère, numéro…" aria-label="Chercher un document">
         <button class="btn btn-outline-primary">Chercher</button>
     </form>
-    <div class="card shadow-sm"><div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light"><tr><th>Date</th><th>Document</th><th>Auteur</th><th>État</th><th></th></tr></thead>
+    <section class="panel">
+        <table class="table responsive-table">
+            <thead><tr><th>Document</th><th>Date</th><th>Auteur</th><th>État</th><th></th></tr></thead>
             <tbody>
             {% for row in page_obj %}
                 <tr>
-                    <td class="text-nowrap">{{ row.at|date:"d/m/Y" }}</td>
-                    <td><i class="fas {{ row.icon }} me-1 text-muted"></i>{{ row.title }}{% if row.detail %}<small class="d-block text-muted">{{ row.detail|truncatechars:120 }}</small>{% endif %}</td>
-                    <td>{{ row.author|default:"-" }}</td>
-                    <td>{{ row.state|default:"-" }}</td>
-                    <td class="text-end text-nowrap">
-                        {% if row.url %}<a class="btn btn-sm btn-outline-primary" href="{{ row.url }}" target="_blank" title="Ouvrir le fichier"><i class="fas fa-paperclip"></i> Ouvrir</a>{% endif %}
-                        {% if row.view %}<a class="btn btn-sm btn-outline-primary" href="{% url row.view row.pk %}"><i class="fas fa-eye"></i> Voir</a>{% endif %}
-                        {% if row.printing %}<a class="btn btn-sm btn-primary" href="{% url row.printing row.pk %}" title="Imprimer" aria-label="Imprimer"><i class="fas fa-print"></i></a>{% endif %}
-                    </td>
+                    <td><div class="person"><i class="fas {{ row.icon }} fa-fw text-muted" aria-hidden="true"></i><span><strong>{{ row.title }}</strong>{% if row.detail %}<small>{{ row.detail|truncatechars:120 }}</small>{% endif %}</span></div></td>
+                    <td data-label="Date" class="text-nowrap">{{ row.at|date:"d/m/Y" }}</td>
+                    <td data-label="Auteur">{{ row.author|default:"-" }}</td>
+                    <td data-label="État">{{ row.state|default:"-" }}</td>
+                    <td><div class="row-actions">
+                        {% if row.url %}<a class="btn btn-sm btn-outline-secondary" href="{{ row.url }}" target="_blank" title="Ouvrir le fichier">Ouvrir</a>{% endif %}
+                        {% if row.view %}<a class="btn btn-sm btn-outline-secondary" href="{% url row.view row.pk %}">Voir</a>{% endif %}
+                        {% if row.printing %}<a class="btn btn-sm btn-outline-primary" href="{% url row.printing row.pk %}" title="Imprimer" aria-label="Imprimer"><i class="fas fa-print"></i></a>{% endif %}
+                    </div></td>
                 </tr>
             {% empty %}<tr><td colspan="5" class="text-muted">Aucun document{% if kind or query %} pour ce filtre{% endif %}.</td></tr>
             {% endfor %}
             </tbody>
         </table>
-    </div></div>
+    </section>
     {% include 'includes/pages.html' %}
 </div>
 {% endblock %}

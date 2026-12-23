@@ -73,10 +73,6 @@ class Appointment(models.Model):
     ]
     EXPECTED = ('scheduled', 'confirmed')  # le patient n'est pas encore venu
     ACTIVE = EXPECTED + ('arrived', 'in_consultation')  # le créneau est occupé
-    STATUS_COLORS = {
-        'scheduled': 'bg-info text-dark', 'confirmed': 'bg-primary', 'arrived': 'bg-warning text-dark',
-        'in_consultation': 'bg-dark', 'completed': 'bg-success', 'missed': 'bg-danger', 'cancelled': 'bg-secondary',
-    }
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='appointments')
     doctor = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, blank=True, null=True,
@@ -103,7 +99,8 @@ class Appointment(models.Model):
 
     @property
     def color(self):
-        return self.STATUS_COLORS.get(self.status, 'bg-secondary')
+        """Classe de style de l'état (static/css/pages.css)."""
+        return f'status-{self.status}'
 
     @property
     def can_move(self):

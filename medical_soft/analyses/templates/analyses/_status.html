@@ -1,1 +1,1 @@
-<span class="badge {% if order.status == 'read' %}bg-success{% elif order.status == 'received' or order.status == 'partial' %}bg-danger{% else %}bg-secondary{% endif %}">{{ order.status_label }}</span>{% if order.urgent %} <span class="badge bg-warning text-dark">Urgent</span>{% endif %}
+<span class="pill {% if order.status == 'read' %}pill-success{% elif order.status == 'received' or order.status == 'partial' %}pill-info{% else %}pill-muted{% endif %}">{{ order.status_label }}</span>{% if order.urgent %} <span class="pill pill-warning">Urgent</span>{% endif %}

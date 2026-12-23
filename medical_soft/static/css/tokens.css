@@ -51,12 +51,10 @@
     --color-warning-text: #6b4200;
     --color-warning-line: #a66a00;
     --color-success-text: #12633f;
-
-    /* Agenda */
-    --color-agenda-head: #08805c;
+    --color-success-soft: #dcf0e5;
+    --color-danger-soft: #fae5e5; /* fond des alertes de gestion ; le rouge plein reste aux alertes médicales */
 
     /* Ombres */
-    --shadow-soft: 0 2px 5px rgba(0, 0, 0, .2);
     --shadow-raised: 0 .5rem 1rem rgba(0, 0, 0, .15);
 }
 @media (max-width: 991.98px) { :root { --page-gap: .75rem; } }

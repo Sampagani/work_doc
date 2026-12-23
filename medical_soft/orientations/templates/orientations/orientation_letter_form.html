@@ -2,28 +2,27 @@
 {% load django_bootstrap5 static %}
 {% block title %}{% if form_type == 'Create' %}Créer{% else %}Modifier{% endif %} une lettre d'orientation{% endblock %}
 {% block content %}
-<div class="container-fluid pt-3">
-    <h2>{% if form_type == 'Create' %}Créer une lettre d'orientation{% else %}Modifier la lettre d'orientation{% endif %}</h2>
-    <p><strong>Patient :</strong> {{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }}. <strong>Consultation du</strong> {{ consultation.started_at|date:"d/m/Y" }}</p>
-    <div class="card shadow-sm"><div class="card-body">
+<div class="view width-xxl">
+    <header class="view-head"><div><h1>{% if form_type == 'Create' %}Créer une lettre d'orientation{% else %}Modifier la lettre d'orientation{% endif %}</h1><p>{{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }}, consultation du {{ consultation.started_at|date:"d/m/Y" }}</p></div></header>
+    <div class="panel"><div class="panel-body">
         <form method="post">
             {% csrf_token %}
             {% bootstrap_form_errors form type='non_fields' %}
             {% bootstrap_field form.colleague %}
-            <p class="small"><a href="{% url 'orientations:colleague_add' %}" target="_blank">Ajouter un confrère au carnet</a>, puis rechargez cette page avant d'écrire.</p>
+            <p><a href="{% url 'orientations:colleague_add' %}" target="_blank">Ajouter un confrère au carnet</a>, puis rechargez cette page avant d'écrire.</p>
             {% bootstrap_field form.patient_age %}
-            {% bootstrap_field form.object_of_orientation %}<button type="button" class="btn btn-sm btn-danger mb-3 record-button" data-target="{{ form.object_of_orientation.id_for_label }}" title="Dicter"><i class="fas fa-microphone"></i></button>
-            {% bootstrap_field form.motif %}<button type="button" class="btn btn-sm btn-danger mb-3 record-button" data-target="{{ form.motif.id_for_label }}" title="Dicter"><i class="fas fa-microphone"></i></button>
-            {% bootstrap_field form.atcds %}<button type="button" class="btn btn-sm btn-danger mb-3 record-button" data-target="{{ form.atcds.id_for_label }}" title="Dicter"><i class="fas fa-microphone"></i></button>
+            {% bootstrap_field form.object_of_orientation %}<button type="button" class="btn btn-outline-secondary mb-3 record-button" data-target="{{ form.object_of_orientation.id_for_label }}" title="Dicter"><i class="fas fa-microphone me-2"></i>Dicter</button>
+            {% bootstrap_field form.motif %}<button type="button" class="btn btn-outline-secondary mb-3 record-button" data-target="{{ form.motif.id_for_label }}" title="Dicter"><i class="fas fa-microphone me-2"></i>Dicter</button>
+            {% bootstrap_field form.atcds %}<button type="button" class="btn btn-outline-secondary mb-3 record-button" data-target="{{ form.atcds.id_for_label }}" title="Dicter"><i class="fas fa-microphone me-2"></i>Dicter</button>
             <fieldset class="mb-3"><legend class="fs-6 fw-bold">Joindre à la lettre</legend>
                 {% bootstrap_field form.with_treatment %}
                 {% bootstrap_field form.with_analyses %}
-                {% if has_ecg %}{% bootstrap_field form.with_ecg %}{% else %}<p class="small text-muted">Aucun ECG dans le dossier.</p>{% endif %}
-                <p class="small text-muted mb-0">Les éléments sont copiés du dossier à chaque enregistrement de la lettre.</p>
+                {% if has_ecg %}{% bootstrap_field form.with_ecg %}{% else %}<p class="text-muted">Aucun ECG dans le dossier.</p>{% endif %}
+                <p class="text-muted mb-0">Les éléments sont copiés du dossier à chaque enregistrement de la lettre.</p>
             </fieldset>
             {% bootstrap_field form.reply_expected %}
-            <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Enregistrer</button>
-            <a href="{% url 'medical_records:consultation_page' consultation.id %}" class="btn btn-secondary">Annuler</a>
+            <div class="view-actions"><button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a href="{% url 'medical_records:consultation_page' consultation.id %}" class="btn btn-outline-secondary">Annuler</a></div>
         </form>
     </div></div>
 </div>

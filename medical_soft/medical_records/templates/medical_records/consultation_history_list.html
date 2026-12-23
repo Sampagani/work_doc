@@ -1,193 +1,66 @@
 {% extends 'base.html' %}
-{% load django_bootstrap5 %}
-
 {% block title %}Historique des consultations - {{ consultation.patient.first_name }} {{ consultation.patient.last_name }}{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-    <div class="row">
-        
-        <!-- Main Content Area -->
-
-            <form method="get" class="row g-2 mb-3 align-items-end">
-                <div class="col-md-5"><label for="history-q" class="form-label mb-1">Diagnostic, motif ou médicament</label><input type="search" id="history-q" name="q" value="{{ query }}" class="form-control"></div>
-                <div class="col-6 col-md-2"><label for="history-from" class="form-label mb-1">Du</label><input type="date" id="history-from" name="from" value="{{ first_day|date:'Y-m-d' }}" class="form-control"></div>
-                <div class="col-6 col-md-2"><label for="history-to" class="form-label mb-1">Au</label><input type="date" id="history-to" name="to" value="{{ last_day|date:'Y-m-d' }}" class="form-control"></div>
-                <div class="col-auto"><button type="submit" class="btn btn-primary">Chercher</button>
-                    {% if filtered %}<a href="?" class="btn btn-outline-secondary">Tout afficher</a>{% endif %}</div>
-            </form>
-            {% if page_obj %}
-                <div class="consultation-list">
-                    {% for past_consultation in page_obj %}
-                        <!-- Consultation Note Item -->
-                        <div class="card mb-3 shadow-sm consultation-note-item">
-                            <div class="card-body">
-                                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-                                    <div class="flex-grow-1">
-                                        <div class="mb-2">
-                                            <strong class="text-primary">
-                                                <i class="fas fa-calendar-alt me-2"></i>{{ past_consultation.started_at|date:"d/m/Y H:i" }}
-                                            </strong>
-                                            <span class="badge {% if past_consultation.status == 'completed' %}bg-success{% elif past_consultation.status == 'in_progress' %}bg-primary{% elif past_consultation.status == 'cancelled' %}bg-danger{% else %}bg-secondary{% endif %} ms-2">
-                                                {{ past_consultation.get_status_display }}
-                                            </span>
-                                        </div>
-                                        <div class="consultation-note-preview">                                            
-                                            {% if past_consultation.clinical_notes %}
-                                                <p class="mb-0"><strong> {{ past_consultation.clinical_notes|truncatewords:30 }} </strong></p>
-                                            {% endif %}
-                                            {% if past_consultation.diagnosis %}
-                                                <p class="mb-0"><strong>Diagnostic :</strong> {{ past_consultation.diagnosis|truncatewords:20 }}</p>
-                                            {% endif %}
-                                        </div>
-                                    </div>
-                                    <div class="text-nowrap">
-                                        <a href="#consultation-detail-{{ past_consultation.id }}" class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" aria-expanded="false" aria-controls="consultation-detail-{{ past_consultation.id }}">
-                                            <i class="fas fa-chevron-down"></i> Voir
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Expandable Full Consultation Card -->
-                        <div class="collapse mb-4" id="consultation-detail-{{ past_consultation.id }}">
-                            <div class="card shadow consultation-card">
-                                <div class="card-header bg-light d-flex justify-content-between align-items-center flex-wrap gap-2">
-                                    <div>
-                                        <strong class="me-3">{{ past_consultation.started_at|date:"d/m/Y H:i" }}</strong>
-                                        <span class="me-3 text-nowrap"><i class="fas fa-user-md me-1"></i> Dr. {{ past_consultation.doctor.last_name|default:"-" }}</span>
-                                        <span class="me-3 text-nowrap">({{ past_consultation.get_type_display }})</span>
-                                    </div>
-                                    <div class="text-nowrap"> 
-                                         <span class="badge {% if past_consultation.status == 'completed' %}bg-success{% elif past_consultation.status == 'in_progress' %}bg-primary{% elif past_consultation.status == 'cancelled' %}bg-danger{% else %}bg-secondary{% endif %}">
-                                            {{ past_consultation.get_status_display }}
-                                        </span>
-                                    </div>
-                                </div>
-                                <div class="card-body">
-                                    <div class="row">
-                                        <div class="col-lg-6 mb-3 mb-lg-0 border-end-lg">
-                                            <h5><i class="fas fa-notes-medical text-primary me-2"></i>Examen et diagnostic</h5>
-                                            <p class="mb-1"><strong>Motif :</strong> {{ past_consultation.chief_complaint|default_if_none:"-"|linebreaksbr }}</p>
-                                            <p class="mb-1"><strong>Notes :</strong> {{ past_consultation.clinical_notes|default_if_none:"-"|linebreaksbr }}</p>
-                                            <p class="mb-1"><strong>Examen :</strong> {{ past_consultation.physical_examination|default_if_none:"-"|linebreaksbr }}</p>
-                                            <p><strong>Diagnostic :</strong> {{ past_consultation.diagnosis|default_if_none:"-"|linebreaksbr }}</p>
-                                            {% if past_consultation.coded_diagnoses.all %}<p>{% for diagnosis in past_consultation.coded_diagnoses.all %}<span class="badge bg-light text-dark border">{{ diagnosis }}</span> {% endfor %}</p>{% endif %}
-                                            {% include 'medical_records/_addenda.html' with entries=past_consultation.addenda.all %}
-
-                                            <h5 class="mt-3"><i class="fas fa-clipboard-list text-info me-2"></i>Actes</h5>
-                                            {% if past_consultation.consultationact_set.all %}
-                                                <ul class="list-unstyled small mb-0">
-                                                {% for act in past_consultation.consultationact_set.all %}
-                                                    <li class="mb-1"><i class="fas fa-check text-success me-1"></i> {{ act.medical_act.name }} {% if act.price %}({{ act.price }}){% endif %} {% if act.notes %}- <em>{{ act.notes|truncatewords:10 }}</em>{% endif %}</li>
-                                                {% endfor %}
-                                                </ul>
-                                            {% else %}
-                                                <p class="text-muted small fst-italic">Aucun acte.</p>
-                                            {% endif %}
-
-                                            <div class="mt-2">
-                                                {% if not past_consultation.has_ecg_act %}
-                                                     <p class="text-warning small mb-1"><i class="fas fa-exclamation-triangle me-1"></i> Aucun ECG.</p>
-                                                {% endif %}
-                                                {% if not past_consultation.has_echo_act %}
-                                                     <p class="text-warning small mb-1"><i class="fas fa-exclamation-triangle me-1"></i> Aucune échographie.</p>
-                                                {% endif %}
-                                            </div>
-                                        </div>
-                                        <div class="col-lg-6">
-                                            <h5><i class="fas fa-vial text-warning me-2"></i>Analyses et résultats</h5>
-                                            {% if past_consultation.analyses_tests.all %}
-                                                {% for analysis_batch in past_consultation.analyses_tests.all %}
-                                                    {% if analysis_batch.test_results.all %}
-                                                        <ul class="list-unstyled small mb-2">
-                                                        {% for result in analysis_batch.test_results.all %}
-                                                            <li class="mb-1">
-                                                                <i class="fas fa-flask me-1"></i>
-                                                                {% if result.medical_test %}
-                                                                    {{ result.medical_test.name_fr|default:result.medical_test.name_en }}
-                                                                {% else %}
-                                                                    <span class="text-danger">Analyse sans nom</span>
-                                                                {% endif %}
-                                                                 <span class="text-muted">
-                                                                    {% if result.test_result is not None and result.test_result != "" %}
-                                                                        : <strong>{{ result.display }}</strong> {% include 'analyses/_flag.html' %}
-                                                                    {% else %}
-                                                                         (en attente)
-                                                                    {% endif %}
-                                                                </span>
-                                                                {% if result.normal_text %}
-                                                                     <small class="text-muted d-block ms-3">Normales : {{ result.normal_text }}</small>
-                                                                {% endif %}
-                                                            </li>
-                                                        {% endfor %}
-                                                        </ul>
-                                                    {% else %}
-                                                        <p class="text-muted small fst-italic mb-2">Aucun résultat pour cette demande (n° {{ analysis_batch.id }}).</p>
-                                                    {% endif %}
-                                                {% endfor %}
-                                            {% else %}
-                                                <p class="text-muted small fst-italic">Aucune analyse demandée.</p>
-                                            {% endif %}
-
-                                            <h5 class="mt-3"><i class="fas fa-prescription-bottle-alt text-danger me-2"></i>Ordonnances</h5>
-                                            {% if past_consultation.prescriptions.all %}
-                                                {% for prescription in past_consultation.prescriptions.all %}
-                                                     {% if prescription.cancelled_at %}<span class="badge bg-danger">Annulée</span> <small>{{ prescription.cancel_reason }}</small>{% endif %}
-                                                     <ul class="list-unstyled small mb-2">
-                                                        {% for item in prescription.items.all %}
-                                                        <li class="mb-1"><i class="fas fa-pills me-1"></i> {{ item.medicine.Nom }} <span class="text-muted">{{ item.posology }}</span></li>
-                                                        {% empty %}
-                                                        <li class="text-muted fst-italic">Ordonnance vide.</li>
-                                                        {% endfor %}
-                                                    </ul>
-                                                {% endfor %}
-                                            {% else %}
-                                                 <p class="text-muted small fst-italic">Aucune ordonnance.</p>
-                                            {% endif %}
-                                        </div>
-                                    </div>
-                                </div> 
-                                <div class="card-footer bg-light text-end">
-                                    <a href="{% url 'medical_records:consultation_page' consultation_id=past_consultation.id %}" class="btn btn-sm
-                                        {% if past_consultation.status == 'in_progress' %}btn-success{% else %}btn-info{% endif %}" title="{% if past_consultation.status == 'in_progress' %}Reprendre la consultation{% else %}Voir la consultation{% endif %}">
-                                        <i class="fas {% if past_consultation.status == 'in_progress' %}fa-play{% else %}fa-eye{% endif %}"></i> {% if past_consultation.status == 'in_progress' %}Reprendre{% else %}Voir tout{% endif %}
-                                    </a>
-
-                                    {% if can_prescribe and open_consultation and past_consultation.id != open_consultation.id %}
-                                    <a href="{% url 'medical_records:consultation_page' consultation_id=open_consultation.pk %}?copy_exam={{ past_consultation.pk }}" class="btn btn-sm btn-success">Reprendre l'examen</a>
-                                    {% for prescription in past_consultation.prescriptions.all %}{% if not prescription.cancelled_at %}
-                                    <a href="{% if prescription.type %}{% url 'prescriptions:special_prescription_form' %}{% else %}{% url 'prescriptions:create_prescription' %}{% endif %}?consultation_id={{ open_consultation.pk }}&amp;copy={{ prescription.pk }}" class="btn btn-sm btn-outline-success">Reprendre le traitement{% if prescription.type %} spécial{% endif %}</a>
-                                    {% endif %}{% endfor %}
-                                    {% endif %}
-                                    {% if can_prescribe and past_consultation.id != consultation.id %}
-                                    <form class="d-inline" method="post" action="{% url 'medical_records:consultation_delete' pk=past_consultation.id %}" onsubmit="return confirm('Voulez-vous vraiment supprimer cette consultation et TOUTES ses données (actes, ordonnances, analyses…) ? Cette action est définitive.');">
-                                        {% csrf_token %}
-                                        <input type="hidden" name="current_consultation_id" value="{{ consultation.id }}">
-                                        <button type="submit" class="btn btn-sm btn-danger ms-1" title="Supprimer la consultation">
-                                            <i class="fas fa-trash-alt"></i> Supprimer
-                                        </button>
-                                    </form>
-                                    {% endif %}
-                                </div>
-                            </div>
-                        </div>
-                    {% endfor %}
+<div class="view">
+    <header class="view-head"><div><h1>Toutes les visites</h1><p>{{ consultation.patient }}</p></div>
+        <div class="view-actions"><a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-outline-secondary">Retour à la consultation</a></div></header>
+    <form method="get" class="filters">
+        <div class="grow"><label for="history-q" class="form-label">Diagnostic, motif ou médicament</label><input type="search" id="history-q" name="q" value="{{ query }}" class="form-control"></div>
+        <div><label for="history-from" class="form-label">Du</label><input type="date" id="history-from" name="from" value="{{ first_day|date:'Y-m-d' }}" class="form-control"></div>
+        <div><label for="history-to" class="form-label">Au</label><input type="date" id="history-to" name="to" value="{{ last_day|date:'Y-m-d' }}" class="form-control"></div>
+        <button type="submit" class="btn btn-outline-primary">Chercher</button>
+        {% if filtered %}<a href="?" class="btn btn-outline-secondary">Tout afficher</a>{% endif %}
+    </form>
+    {% for visit in page_obj %}
+    <details class="panel visit" id="consultation-detail-{{ visit.id }}"{% if forloop.first %} open{% endif %}>
+        <summary>
+            <span><strong>{{ visit.started_at|date:"d/m/Y H:i" }}</strong><small>Dr. {{ visit.doctor.last_name|default:"-" }}, {{ visit.get_type_display|lower }}</small></span>
+            <span class="visit-text">{% if visit.diagnosis %}{{ visit.diagnosis|truncatewords:20 }}{% elif visit.clinical_notes %}{{ visit.clinical_notes|truncatewords:20 }}{% else %}{{ visit.chief_complaint|default:""|truncatewords:20 }}{% endif %}</span>
+            <span class="pill {% if visit.status == 'completed' %}pill-muted{% elif visit.status == 'in_progress' %}pill-info{% elif visit.status == 'cancelled' %}pill-alert{% else %}pill-muted{% endif %}">{{ visit.get_status_display }}</span>
+        </summary>
+        <div class="panel-body contact-card">
+            <div>
+                <h3>Examen et diagnostic</h3>
+                <div class="facts">
+                    <p><strong>Motif :</strong> {{ visit.chief_complaint|default:"-"|linebreaksbr }}</p>
+                    <p><strong>Notes :</strong> {{ visit.clinical_notes|default:"-"|linebreaksbr }}</p>
+                    <p><strong>Examen :</strong> {{ visit.physical_examination|default:"-"|linebreaksbr }}</p>
+                    <p><strong>Diagnostic :</strong> {{ visit.diagnosis|default:"-"|linebreaksbr }}</p>
+                    {% if visit.coded_diagnoses.all %}<p>{% for diagnosis in visit.coded_diagnoses.all %}<span class="pill pill-muted">{{ diagnosis }}</span> {% endfor %}</p>{% endif %}
                 </div>
-
-                {% include 'includes/pages.html' %}
-
-            {% else %}
-                <div class="alert alert-info mt-4">{% if filtered %}Aucune visite ne correspond.{% else %}Aucune consultation passée.{% endif %}</div>
+                {% include 'medical_records/_addenda.html' with entries=visit.addenda.all %}
+                <h3 class="form-section">Actes</h3>
+                <ul class="plain">{% for act in visit.consultationact_set.all %}<li>{{ act.medical_act.name }}{% if act.price %} ({{ act.price }} DA){% endif %}{% if act.notes %} : {{ act.notes|truncatewords:10 }}{% endif %}</li>{% empty %}<li class="text-muted">Aucun acte.</li>{% endfor %}</ul>
+                {% if not visit.has_ecg_act or not visit.has_echo_act %}<p class="text-muted mt-2 mb-0">{% if not visit.has_ecg_act %}Aucun ECG.{% endif %} {% if not visit.has_echo_act %}Aucune échographie.{% endif %}</p>{% endif %}
+            </div>
+            <div>
+                <h3>Analyses et résultats</h3>
+                {% for batch in visit.analyses_tests.all %}
+                <ul class="plain">{% for result in batch.test_results.all %}<li>{% if result.medical_test %}{{ result.medical_test.name_fr|default:result.medical_test.name_en }}{% else %}Analyse sans nom{% endif %} : {% if result.test_result is not None and result.test_result != "" %}<strong>{{ result.display }}</strong> {% include 'analyses/_flag.html' %}{% else %}<span class="text-muted">en attente</span>{% endif %}{% if result.normal_text %}<small class="text-muted d-block">Normales : {{ result.normal_text }}</small>{% endif %}</li>{% empty %}<li class="text-muted">Aucun résultat pour cette demande (n° {{ batch.id }}).</li>{% endfor %}</ul>
+                {% empty %}<p class="text-muted">Aucune analyse demandée.</p>{% endfor %}
+                <h3 class="form-section">Ordonnances</h3>
+                {% for prescription in visit.prescriptions.all %}
+                {% if prescription.cancelled_at %}<div><span class="pill pill-alert">Annulée</span> {{ prescription.cancel_reason }}</div>{% endif %}
+                <ul class="plain">{% for item in prescription.items.all %}<li><strong>{{ item.medicine.Nom }}</strong> {{ item.posology }}</li>{% empty %}<li class="text-muted">Ordonnance vide.</li>{% endfor %}</ul>
+                {% empty %}<p class="text-muted">Aucune ordonnance.</p>{% endfor %}
+            </div>
+        </div>
+        <div class="panel-foot view-actions">
+            {% if visit.status == 'in_progress' %}<a href="{% url 'medical_records:consultation_page' consultation_id=visit.id %}" class="btn btn-primary">Reprendre</a>{% else %}<a href="{% url 'medical_records:consultation_page' consultation_id=visit.id %}" class="btn btn-outline-primary">Voir tout</a>{% endif %}
+            {% if can_prescribe and open_consultation and visit.id != open_consultation.id %}
+            <a href="{% url 'medical_records:consultation_page' consultation_id=open_consultation.pk %}?copy_exam={{ visit.pk }}" class="btn btn-outline-primary">Reprendre l'examen</a>
+            {% for prescription in visit.prescriptions.all %}{% if not prescription.cancelled_at %}
+            <a href="{% if prescription.type %}{% url 'prescriptions:special_prescription_form' %}{% else %}{% url 'prescriptions:create_prescription' %}{% endif %}?consultation_id={{ open_consultation.pk }}&amp;copy={{ prescription.pk }}" class="btn btn-outline-primary">Reprendre le traitement{% if prescription.type %} spécial{% endif %}</a>
+            {% endif %}{% endfor %}
             {% endif %}
-
-             {# Back Button #}
-            <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-secondary mt-4 mb-3">
-                <i class="fas fa-arrow-left me-1"></i> Retour à la consultation en cours
-            </a>
-        
-    </div>
+            {% if can_prescribe and visit.id != consultation.id %}
+            <form class="ms-auto" method="post" action="{% url 'medical_records:consultation_delete' pk=visit.id %}" onsubmit="return confirm('Voulez-vous vraiment supprimer cette consultation et TOUTES ses données (actes, ordonnances, analyses…) ? Cette action est définitive.');">{% csrf_token %}<input type="hidden" name="current_consultation_id" value="{{ consultation.id }}"><button type="submit" class="btn btn-outline-danger">Supprimer</button></form>
+            {% endif %}
+        </div>
+    </details>
+    {% empty %}<p class="panel panel-form">{% if filtered %}Aucune visite ne correspond.{% else %}Aucune consultation passée.{% endif %}</p>
+    {% endfor %}
+    {% include 'includes/pages.html' %}
 </div>
-
 {% endblock %}

@@ -1,29 +1,29 @@
 {% extends 'base.html' %}
 {% block title %}Factures de {{ patient }}{% endblock %}
 {% block content %}
-<div class="container mt-4">
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-        <h2 class="mb-0 me-auto">Factures de {{ patient.last_name|upper }} {{ patient.first_name }}</h2>
-        <a href="{% url 'billing:patient_statement_print' patient.pk %}" target="_blank" class="btn btn-outline-primary"><i class="fas fa-print me-1"></i>Relevé de compte</a>
-        {% if is_care_staff or is_clinic_admin %}<a href="{% url 'medical_records:patient_detail' patient.pk %}" class="btn btn-secondary">Retour au patient</a>{% endif %}
+<div class="view">
+    <header class="view-head"><h2>Factures</h2>
+        <div class="view-actions"><a href="{% url 'billing:patient_statement_print' patient.pk %}" target="_blank" class="btn btn-outline-primary">Relevé de compte</a></div></header>
+    <div class="figures" id="patient-balance">
+        <div>{% if balance %}Reste à payer<strong class="text-danger">{{ balance|floatformat:2 }} DA</strong>{% else %}Reste à payer<strong class="text-success">Compte à jour</strong>{% endif %}</div>
+        <div>Facturé<strong>{{ totals.amount|floatformat:2 }} DA</strong></div>
+        <div>Remises<strong>{{ totals.discount|floatformat:2 }} DA</strong></div>
+        <div>Payé<strong>{{ totals.paid|floatformat:2 }} DA</strong></div>
     </div>
-    <div class="alert {% if balance %}alert-danger{% else %}alert-success{% endif %}" id="patient-balance">
-        <strong>{% if balance %}Reste à payer : {{ balance|floatformat:2 }} DA{% else %}Compte à jour{% endif %}</strong><br>
-        <small>Facturé {{ totals.amount|floatformat:2 }} DA, remises {{ totals.discount|floatformat:2 }} DA, payé {{ totals.paid|floatformat:2 }} DA.</small>
-    </div>
-    <table class="table table-striped table-hover align-middle">
+    <section class="panel">
+    <table class="table responsive-table">
         <thead><tr><th>Facture n°</th><th>Date</th><th class="text-end">Total</th><th class="text-end">Remise</th><th class="text-end">Payé</th><th class="text-end">Reste dû</th><th>Statut</th><th></th></tr></thead>
         <tbody>
         {% for invoice in page_obj %}
-            <tr><td>{{ invoice.number }}</td><td>{{ invoice.invoice_date|date:"d/m/Y" }}</td><td class="text-end">{{ invoice.total_amount|floatformat:2 }}</td><td class="text-end">{{ invoice.discount_amount|floatformat:2 }}</td><td class="text-end">{{ invoice.amount_paid|floatformat:2 }}</td>
-                <td class="text-end">{% if invoice.status == 'cancelled' %}-{% else %}{{ invoice.unpaid_amount|floatformat:2 }}{% endif %}</td>
-                <td><span class="badge {% include 'billing/_status_color.html' %}">{{ invoice.get_status_display }}</span></td>
-                <td class="text-end"><a href="{% url 'billing:invoice_detail' pk=invoice.pk %}" class="btn btn-sm btn-outline-primary">Ouvrir</a></td></tr>
-        {% empty %}<tr><td colspan="8">Aucune facture pour ce patient.</td></tr>
+            <tr{% if invoice.status == 'cancelled' %} class="row-cancelled"{% endif %}><td><a href="{% url 'billing:invoice_detail' pk=invoice.pk %}" class="row-name">{{ invoice.number }}</a></td><td data-label="Date">{{ invoice.invoice_date|date:"d/m/Y" }}</td><td data-label="Total" class="text-end">{{ invoice.total_amount|floatformat:2 }}</td><td data-label="Remise" class="text-end">{{ invoice.discount_amount|floatformat:2 }}</td><td data-label="Payé" class="text-end">{{ invoice.amount_paid|floatformat:2 }}</td>
+                <td data-label="Reste dû" class="text-end">{% if invoice.status == 'cancelled' %}-{% else %}{{ invoice.unpaid_amount|floatformat:2 }}{% endif %}</td>
+                <td data-label="Statut"><span class="pill {% include 'billing/_status_color.html' %}">{{ invoice.get_status_display }}</span></td>
+                <td><div class="row-actions"><a href="{% url 'billing:invoice_detail' pk=invoice.pk %}" class="btn btn-sm btn-outline-primary">Ouvrir</a></div></td></tr>
+        {% empty %}<tr><td colspan="8" class="text-muted">Aucune facture pour ce patient.</td></tr>
         {% endfor %}
         </tbody>
-    </table>
+    </table></section>
     {% include 'includes/pages.html' %}
-    <div class="card mt-3 width-md"><div class="card-header">Relances</div><div class="card-body">{% include 'billing/_reminders.html' with back='patient' %}</div></div>
+    <section class="panel width-lg"><div class="panel-head"><h2>Relances</h2></div><div class="panel-body">{% include 'billing/_reminders.html' with back='patient' %}</div></section>
 </div>
 {% endblock %}

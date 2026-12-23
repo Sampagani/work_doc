@@ -1,72 +1,32 @@
 {% extends 'base.html' %}
-{% load static %}
-{% load django_bootstrap5 %}
+{% block title %}Analyses{% endblock %}
 
 {% block content %}
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-10">
-            <h2 class="text-center mb-4 page-heading">
-                <i class="fas fa-vials me-2"></i> Analyses
-            </h2>
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <a href="{% url 'dashboard:medicaltest_create' %}" class="btn btn-primary">
-                    <i class="fas fa-plus me-1"></i> Ajouter une analyse
-                </a>
-                {% if can_prescribe %}<form method="post" action="{% url 'dashboard:install_common_tests' %}" onsubmit="return confirm('Ajouter les analyses, bilans et examens d\'imagerie courants ? Vos analyses sont gardées.')">{% csrf_token %}<button class="btn btn-outline-primary">Ajouter les analyses courantes</button></form>{% endif %}
-            </div>
-            <div class="table-responsive">
-                <table class="table table-striped table-hover align-middle">
-                    <thead class="table-head">
-                        <tr>
-                            <th>Nom français</th>
-                            <th>Catégorie</th>
-                            <th>Unité</th>
-                            <th>Valeurs normales</th>
-                            <th>En premier</th>
-                            <th class="text-end">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for test in medicaltests %}
-                            <tr>
-                                <td>{{ test.name_fr }}</td>
-                                <td>{{ test.get_category_display }}</td>
-                                <td>{{ test.unit|default:"-" }}</td>
-                                <td>{% for limits in test.ranges.all %}<span class="d-block">{% if limits.sex %}{{ limits.get_sex_display }} : {% endif %}{{ limits.text }}{% if limits.ages %} <small class="text-muted">({{ limits.ages }})</small>{% endif %}</span>{% empty %}{{ test.normal_range|default:"-" }}{% endfor %}</td>
-                                <td>
-                                    {% if test.en_premier %}
-                                        <i class="fas fa-check-circle text-success"></i> Oui
-                                    {% else %}
-                                        <i class="fas fa-times-circle text-danger"></i> Non
-                                    {% endif %}
-                                </td>
-                                <td class="text-end">
-                                    <div class="d-inline-flex">
-                                        <a href="{% url 'dashboard:medicaltest_update' pk=test.pk %}" class="btn btn-sm btn-warning me-1" title="Modifier">
-                                            <i class="fas fa-edit"></i>
-                                        </a>
-                                        <form method="post" action="{% url 'dashboard:medicaltest_delete' pk=test.pk %}">
-                                            {% csrf_token %}
-                                            <button type="submit" class="btn btn-sm btn-danger" title="Supprimer"
-                                                    onclick="return confirm('Voulez-vous vraiment supprimer {{ test.name_fr }} ?');">
-                                                <i class="fas fa-trash-alt"></i>
-                                            </button>
-                                        </form>
-                                    </div>
-                                </td>
-                            </tr>
-                        {% empty %}
-                            <tr>
-                                <td colspan="6" class="text-center">Aucune analyse.</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-
-            {% include 'includes/pages.html' %}
-        </div>
-    </div>
+<div class="view">
+    <header class="view-head"><div><h1>Analyses</h1><p>Le catalogue proposé dans une demande d'analyses ou d'imagerie.</p></div>
+        <div class="view-actions">
+            {% if can_prescribe %}<form method="post" action="{% url 'dashboard:install_common_tests' %}" onsubmit="return confirm('Ajouter les analyses, bilans et examens d\'imagerie courants ? Vos analyses sont gardées.')">{% csrf_token %}<button class="btn btn-outline-secondary">Ajouter les analyses courantes</button></form>{% endif %}
+            <a href="{% url 'dashboard:medicaltest_create' %}" class="btn btn-primary">Ajouter une analyse</a>
+        </div></header>
+    <section class="panel">
+        <table class="table responsive-table">
+            <thead><tr><th>Nom</th><th>Catégorie</th><th>Unité</th><th>Valeurs normales</th><th></th></tr></thead>
+            <tbody>
+                {% for test in medicaltests %}
+                <tr>
+                    <td><span><strong>{{ test.name_fr }}</strong>{% if test.en_premier %} <span class="pill pill-info">En premier</span>{% endif %}</span></td>
+                    <td data-label="Catégorie">{{ test.get_category_display }}</td>
+                    <td data-label="Unité">{{ test.unit|default:"-" }}</td>
+                    <td data-label="Valeurs normales"><span>{% for limits in test.ranges.all %}<span class="d-block">{% if limits.sex %}{{ limits.get_sex_display }} : {% endif %}{{ limits.text }}{% if limits.ages %} <small class="text-muted">({{ limits.ages }})</small>{% endif %}</span>{% empty %}{{ test.normal_range|default:"-" }}{% endfor %}</span></td>
+                    <td><div class="row-actions">
+                        <a href="{% url 'dashboard:medicaltest_update' pk=test.pk %}" class="btn btn-sm btn-outline-secondary">Modifier</a>
+                        <form method="post" action="{% url 'dashboard:medicaltest_delete' pk=test.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer" aria-label="Supprimer {{ test.name_fr }}" onclick="return confirm('Voulez-vous vraiment supprimer {{ test.name_fr|escapejs }} ?');"><i class="fas fa-trash-alt"></i></button></form>
+                    </div></td>
+                </tr>
+                {% empty %}<tr><td colspan="5" class="text-muted">Aucune analyse.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </section>
+    {% include 'includes/pages.html' %}
 </div>
 {% endblock %}

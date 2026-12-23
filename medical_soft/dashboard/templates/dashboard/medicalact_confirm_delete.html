@@ -1,23 +1,11 @@
 {% extends 'base.html' %}
-{% load static %}
-{% load django_bootstrap5 %}
+{% block title %}Supprimer un acte médical{% endblock %}
 {% block content %}
-<div class="container-fluid">
-     <div class="row">
-         <!-- Main Content Area -->
-         <div class="col-md-9">
-             <h2>Supprimer un acte médical</h2>
-             <div class="card">
-                 <div class="card-body">
-                     <p>Voulez-vous vraiment supprimer « {{ object.name }} » ?</p>
-                     <form method="post">
-                         {% csrf_token %}
-                         <button type="submit" class="btn btn-danger">Supprimer</button>
-                         <a href="{% url 'dashboard:medicalact_list' %}" class="btn btn-secondary">Annuler</a>
-                     </form>
-                 </div>
-             </div>
-         </div>
-     </div>
- </div>
+<div class="view width-lg">
+    <header class="view-head"><div><h1>Supprimer un acte médical</h1></div></header>
+    <form method="post" class="panel panel-form">{% csrf_token %}
+        <p>Voulez-vous vraiment supprimer « {{ object.name }} » ?</p>
+        <div class="view-actions"><button type="submit" class="btn btn-danger">Supprimer</button><a href="{% url 'dashboard:medicalact_list' %}" class="btn btn-outline-secondary">Annuler</a></div>
+    </form>
+</div>
 {% endblock %}
