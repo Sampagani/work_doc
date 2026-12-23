@@ -82,6 +82,15 @@ class Secretary(models.Model):
         return f"Secretary {self.user_profile.first_name} {self.user_profile.last_name}"
 
 
+class TwoFactor(models.Model):
+    """Téléphone associé à un compte. Sans date de confirmation, la double authentification n'est pas active."""
+    user = models.OneToOneField(UserProfile, on_delete=models.CASCADE, related_name='two_factor')
+    secret = models.CharField(max_length=32)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    last_step = models.BigIntegerField(default=0)  # un code déjà utilisé est refusé
+    recovery_codes = models.JSONField(default=list)  # empreintes seulement
+
+
 class LoginFailure(models.Model):
     """Échec de connexion, gardé un jour, pour bloquer les essais répétés."""
     username = models.CharField(max_length=150)

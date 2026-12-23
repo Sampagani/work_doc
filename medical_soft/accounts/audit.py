@@ -14,6 +14,7 @@ PK_MODELS = {
     'prescriptions': 'prescriptions.Prescription',
     'analyses': 'analyses.AnalysesTest',
     'billing': 'billing.Invoice',
+    'reminders': 'appointments.Appointment',
 }
 VIEW_PK_MODELS = {
     'medical_records:consultation_delete': 'medical_records.Consultation',
@@ -27,7 +28,7 @@ VIEW_PK_MODELS = {
 # L'enregistrement réel de l'examen, lui, est noté.
 QUIET_VIEWS = {'medical_records:consultation_draft'}
 # Champs à suivre pour remonter d'un enregistrement à son patient.
-PATHS_TO_PATIENT = ('patient', 'consultation', 'prescription', 'analyses_test', 'invoice', 'document')
+PATHS_TO_PATIENT = ('patient', 'consultation', 'prescription', 'analyses_test', 'invoice', 'document', 'order')
 
 
 def patient_of(record):
@@ -54,6 +55,7 @@ def _find_by_file(name):
                          ('analyses.LabDocument', 'file'),
                          ('orientations.OrientationLetter', 'reply_file'),
                          ('documents.Consent', 'signed_file'),
+                         ('lab_import.LabMessage', 'file'),
                          ('medical_records.Patient', 'profile_image')):
         record = apps.get_model(model)._default_manager.filter(**{field: name}).first()
         if record:
@@ -96,6 +98,8 @@ def find_patient(request, kwargs):
         return _find('documents.Consent', kwargs['consent_id'])
     if 'print_id' in kwargs:
         return _find('documents.DocumentPrint', kwargs['print_id'])
+    if 'message_id' in kwargs and match.app_name == 'lab_import':
+        return _find('lab_import.LabMessage', kwargs['message_id'])
     if 'record_id' in kwargs:
         from documents.engine import MODELS
         model = MODELS.get(kwargs.get('kind'))

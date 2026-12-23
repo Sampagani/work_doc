@@ -1,0 +1,8 @@
+{% extends 'accounts/two_factor_base.html' %}
+{% block content %}
+<h1 class="h4">Vos codes de secours</h1>
+<p>La double authentification est active. Notez ces codes sur papier : chacun ouvre le compte <strong>une seule fois</strong> si le téléphone est perdu. Ils ne seront plus affichés.</p>
+<ul class="list-unstyled font-monospace fs-5 row row-cols-2" id="codes">{% for code in codes %}<li class="col">{{ code|slice:":4" }}-{{ code|slice:"4:8" }}-{{ code|slice:"8:" }}</li>{% endfor %}</ul>
+<button class="btn btn-outline-secondary" onclick="window.print()">Imprimer</button>
+<a class="btn btn-primary" href="{% url 'home' %}">Je les ai notés</a>
+{% endblock %}

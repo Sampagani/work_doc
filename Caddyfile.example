@@ -1,0 +1,13 @@
+# HTTPS devant l'application. Copiez ce fichier en « Caddyfile », gardez un seul des deux blocs.
+# Caddy : https://caddyserver.com
+
+# 1. Avec un nom de domaine qui pointe vers ce poste (ports 80 et 443 ouverts) : certificat automatique.
+cabinet.example.com {
+	reverse_proxy 127.0.0.1:8000
+}
+
+# 2. Dans le cabinet seulement, sans Internet. Chaque poste doit accepter le certificat racine de Caddy.
+#cabinet.local {
+#	tls internal
+#	reverse_proxy 127.0.0.1:8000
+#}

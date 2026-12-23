@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block title %}Compte rendu reçu{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-3">Compte rendu reçu le {{ message.received_at|date:"d/m/Y à H:i" }}</h2>
+    <div class="card card-body mb-3">
+        <p class="mb-1"><strong>{{ message.patient_label|default:"Patient non précisé" }}</strong>{% if report.laboratory %}, envoyé par {{ report.laboratory }}{% endif %}</p>
+        <p class="mb-0 small text-muted">{% if report.order_number %}Demande annoncée : {{ report.order_number }}. {% endif %}<a href="{{ message.file.url }}">Fichier d'origine</a></p>
+        {% for warning in report.warnings %}<p class="text-danger mb-0">{{ warning }}</p>{% endfor %}
+        {% if message.status == 'pending' and message.reason %}<p class="mb-0">{{ message.reason }}</p>{% endif %}
+        {% if message.status == 'attached' and order %}<p class="mb-0"><span class="badge bg-success">Rattaché</span> <a href="{% url 'analyses:analyses_test_detail' order.pk %}">Ouvrir la demande A{{ order.pk }}</a></p>{% endif %}
+    </div>
+
+    {% if message.status == 'pending' %}
+    <form method="get" class="card card-body mb-3">
+        <h5>1. La demande</h5>
+        {% for item in orders %}
+        <div class="form-check"><input class="form-check-input" type="radio" name="order" value="{{ item.pk }}" id="order{{ item.pk }}" {% if item.pk == order.pk %}checked{% endif %} onchange="this.form.submit()"><label class="form-check-label" for="order{{ item.pk }}">A{{ item.pk }}, {{ item.patient.last_name|upper }} {{ item.patient.first_name }}, né(e) le {{ item.patient.date_of_birth|date:"d/m/Y" }}, {{ item.get_kind_display|lower }} du {{ item.created_at|date:"d/m/Y" }} ({{ item.status_label|lower }})</label></div>
+        {% empty %}<p class="text-muted">Aucune demande trouvée pour ce nom et cette date de naissance.</p>{% endfor %}
+        <div class="d-flex flex-wrap gap-2 mt-2"><input name="other_order" class="form-control w-auto" placeholder="Autre n°, par exemple A123" aria-label="Autre numéro de demande"><button class="btn btn-outline-secondary">Choisir</button></div>
+    </form>
+    {% endif %}
+
+    <form method="post" class="card card-body mb-3">{% csrf_token %}
+        <h5>{% if message.status == 'pending' %}2. {% endif %}Les résultats</h5>
+        {% if order and message.status == 'pending' %}<input type="hidden" name="order" value="{{ order.pk }}"><p>Pour <strong>{{ order.patient.last_name|upper }} {{ order.patient.first_name }}</strong>, né(e) le {{ order.patient.date_of_birth|date:"d/m/Y" }}, demande A{{ order.pk }}.</p>
+        {% if not same_patient %}<div class="alert alert-danger"><strong>L'identité ne correspond pas exactement</strong> au compte rendu.<div class="form-check"><input class="form-check-input" type="checkbox" name="confirm_patient" id="confirm_patient"><label class="form-check-label" for="confirm_patient">J'ai vérifié : c'est bien ce patient</label></div></div>{% endif %}{% endif %}
+        <div class="table-responsive"><table class="table align-middle" id="lab-lines">
+            <thead><tr><th>Laboratoire</th><th>Résultat</th><th>Normes</th>{% if message.status == 'pending' %}<th>Analyse du catalogue</th>{% endif %}</tr></thead>
+            <tbody>
+            {% for row in rows %}
+            <tr>
+                <td>{{ row.line.label }}</td>
+                <td style="white-space: pre-line;">{{ row.line.text }}{% if row.line.flag_label %} <span class="badge {% if row.line.flag == 'critical_low' or row.line.flag == 'critical_high' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ row.line.flag_label }}</span>{% endif %}{% if row.line.comment %}<small class="d-block text-muted">{{ row.line.comment }}</small>{% endif %}</td>
+                <td>{{ row.line.normal }}</td>
+                {% if message.status == 'pending' %}<td>{% if row.cancelled %}Annulé par le laboratoire{% elif not row.usable %}Pas définitif{% else %}<select name="{{ row.name }}" class="form-select" aria-label="Analyse pour {{ row.line.label }}"><option value="">Ne pas importer</option>{% for test in tests %}<option value="{{ test.pk }}" {% if test.pk == row.test.pk %}selected{% endif %}>{{ test.name_fr }}{% if test.unit %} ({{ test.unit }}){% endif %}</option>{% endfor %}</select>{% if row.test and not row.known %}<small class="text-muted">Proposée d'après le nom : vérifiez</small>{% endif %}{% endif %}</td>{% endif %}
+            </tr>
+            {% empty %}<tr><td colspan="4" class="text-muted">Aucun résultat chiffré.</td></tr>{% endfor %}
+            </tbody>
+        </table></div>
+        {% if report.documents %}<p>{{ report.documents|length }} document(s) PDF joint(s).</p>{% endif %}
+        {% if message.status == 'pending' %}
+        {% if filled %}<div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="replace" id="replace"><label class="form-check-label" for="replace">Remplacer les résultats déjà saisis s'ils sont différents</label></div>{% endif %}
+        <p class="small text-muted">Votre choix est retenu : le prochain compte rendu avec les mêmes codes se rattachera seul si le numéro de demande et l'identité correspondent.</p>
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-primary" {% if not order %}disabled{% endif %}>Enregistrer dans la demande</button>
+            <button class="btn btn-outline-danger" formaction="{% url 'lab_import:reject' message.pk %}" formnovalidate onclick="return confirm('Écarter ce compte rendu ?')">Écarter</button>
+            <a href="{% url 'lab_import:list' %}" class="btn btn-secondary">Retour</a>
+        </div>
+        {% elif message.status == 'rejected' %}<button class="btn btn-outline-primary" formaction="{% url 'lab_import:reopen' message.pk %}">Reprendre ce compte rendu</button>{% endif %}
+    </form>
+</div>
+{% endblock %}

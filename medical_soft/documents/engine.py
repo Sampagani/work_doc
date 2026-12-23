@@ -212,6 +212,7 @@ def build_analysis(record, sections):
     blocks = [Block('text', f"{number}/ {result.medical_test.name_fr or result.medical_test.name_en or '-'}", bold=True)
               for number, result in enumerate(record.test_results.select_related('medical_test'), start=1)]
     blocks += _text('Renseignements cliniques', record.clinical_info) + _text('Précisions', record.notes)
+    blocks.append(Block('text', f"Demande n° A{record.pk}, à rappeler avec les résultats."))
     return Document('analysis', record, record.patient, title, _local_day(record.created_at), blocks,
                     doctor=_signatory(record), back_url=reverse('analyses:analyses_test_detail', args=[record.pk]))
 

@@ -52,6 +52,8 @@ CSRF_TRUSTED_ORIGINS = _env_list('DJANGO_CSRF_TRUSTED_ORIGINS')
 # Cookies envoyés uniquement en HTTPS, sauf en développement.
 SESSION_COOKIE_SECURE = _env_bool('DJANGO_SECURE_COOKIES', not DEBUG)
 CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
+# À remplir seulement quand HTTPS fonctionne : le navigateur refusera ensuite toute connexion non chiffrée.
+SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', 0))
 
 # Application definition
 
@@ -82,7 +84,9 @@ INSTALLED_APPS = [
     'orientations',  # Add this line
     'riskcalculation',
     'documents',
-    
+    'system',
+    'reminders',
+    'lab_import',
 ]
 
 MIDDLEWARE = [
@@ -93,6 +97,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'accounts.middleware.TwoFactorMiddleware',
     'accounts.middleware.AccessLogMiddleware',
     'accounts.middleware.StaffAccessMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
@@ -126,13 +131,30 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
-# Database settings (use sqlite for now)
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': 'db.sqlite3',
+# PostgreSQL dès que DJANGO_DB_NAME est rempli dans .env, sinon SQLite (un seul poste serveur).
+if os.environ.get('DJANGO_DB_NAME'):
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ['DJANGO_DB_NAME'],
+            'USER': os.environ.get('DJANGO_DB_USER', ''),
+            'PASSWORD': os.environ.get('DJANGO_DB_PASSWORD', ''),
+            'HOST': os.environ.get('DJANGO_DB_HOST', 'localhost'),
+            'PORT': os.environ.get('DJANGO_DB_PORT', '5432'),
+            'CONN_MAX_AGE': 60,
+            'CONN_HEALTH_CHECKS': True,
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+            # Deux postes qui enregistrent ensemble attendent leur tour au lieu d'échouer.
+            'OPTIONS': {'timeout': 20, 'transaction_mode': 'IMMEDIATE'},
+        }
+    }
+DATABASE_ROUTERS = ['system.router.TemporaryRouter']
 
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [
@@ -163,8 +185,11 @@ STATICFILES_DIRS = [
     BASE_DIR / "static",
 ]
 
-STATIC_ROOT = 'staticfiles'
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage'},
+}
 
 # Media settings
 MEDIA_URL = '/media/'
@@ -190,25 +215,21 @@ LOGGING = {
     },
 }
 
-# PWA settings
+# Application installable (voir progressive_web_app/views.py)
 PWA_APP_NAME = "Medical Soft"
-PWA_APP_DESCRIPTION = "A Medical Practice Management System"
-PWA_APP_THEME_COLOR = "#007bff"
-PWA_APP_BACKGROUND_COLOR = "#ffffff"
-PWA_APP_DISPLAY = "standalone"
-PWA_APP_START_URL = "/"
-PWA_APP_ICONS = [
-    {
-        "src": "static/images/icon-192x192.png",
-        "sizes": "192x192",
-        "type": "image/png"
-    },
-    {
-        "src": "static/images/icon-512x512.png",
-        "sizes": "512x512",
-        "type": "image/png"
-    }
-]
+PWA_APP_THEME_COLOR = "#212529"
+
+# Sauvegardes chiffrées. Un autre dossier se choisit dans la page « Sauvegardes ».
+BACKUP_FOLDER = BASE_DIR / 'sauvegardes'
+
+# Dossier où le laboratoire, ou son logiciel, dépose les résultats (HL7 ou FHIR). Vide : envoi par la page.
+LAB_INBOX = os.environ.get('DJANGO_LAB_INBOX', '')
+
+# Envoi des rappels : « twilio », « http » (autre fournisseur) ou vide (WhatsApp ouvert à la main).
+REMINDER_PROVIDER = os.environ.get('REMINDER_PROVIDER', '').strip().lower()
+TWILIO = {name: os.environ.get(f'TWILIO_{name}', '') for name in (
+    'ACCOUNT_SID', 'API_KEY', 'API_SECRET', 'SMS_FROM', 'WHATSAPP_FROM', 'WHATSAPP_CONTENT_SID')}
+SMS_HTTP = {name: os.environ.get(f'SMS_HTTP_{name}', '') for name in ('URL', 'AUTHORIZATION', 'BODY')}
 
 # CORS settings
 CORS_ALLOWED_ORIGINS = _env_list('DJANGO_CORS_ALLOWED_ORIGINS')

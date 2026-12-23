@@ -1,0 +1,13 @@
+{% extends 'accounts/two_factor_base.html' %}
+{% block content %}
+<h1 class="h4">Code de votre téléphone</h1>
+<p>Ouvrez l'application d'authentification et tapez le code à 6 chiffres.</p>
+<form method="post">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <input name="code" class="form-control form-control-lg mb-3" autocomplete="one-time-code" required autofocus maxlength="20" aria-label="Code">
+    <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="remember" id="remember"><label class="form-check-label" for="remember">Poste du cabinet : ne plus demander pendant 30 jours</label></div>
+    <button class="btn btn-primary w-100">Continuer</button>
+</form>
+<p class="small text-muted mt-3 mb-2">Téléphone perdu : tapez un de vos codes de secours, ou demandez à l'administrateur.</p>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-link p-0">Se connecter avec un autre compte</button></form>
+{% endblock %}

@@ -14,7 +14,7 @@ Le détail technique (champs, relations, règles) est dans [REFERENCE_MEDICAL_SO
 - **Fait, l'agenda et la caisse (lot 5) :** agenda par médecin et par salle, paiements séparés avec reçu, caisse clôturée chaque jour, dépenses, relances, tâches.
 - **Premier écart restant, des bases à charger :** interactions et nomenclature des médicaments ; SCORE2-OP reste désactivé.
 - **Fait, les documents (lot 6) :** vrais PDF en A4 ou A5, en-tête, cachet et signature, certificats numérotés, modèles modifiables, carnet de confrères.
-- **Second écart restant, la mise en ligne :** pas de sauvegarde automatique ni d'accès sécurisé depuis l'extérieur.
+- **Mise en ligne :** le code est prêt (lot 7). Restent à faire au cabinet : créer la clé de sauvegarde, choisir le dossier hors du cabinet, et installer HTTPS avant tout accès extérieur.
 
 ## Les 7 lots
 
@@ -26,7 +26,7 @@ Le détail technique (champs, relations, règles) est dans [REFERENCE_MEDICAL_SO
 | **4** ✅ | Analyses, alertes et scores (**programmé**, sauf SCORE2-OP ; deux bases restent à charger) | 21 | S'appuie sur les données du lot 3 |
 | **5** ✅ | Agenda, caisse et gestion du cabinet (**programmé**) | 31 | Organisation et revenus fiables |
 | **6** ✅ | Documents professionnels en PDF (**programmé** ; le QR code attend la mise en ligne) | 13 | Image du cabinet, traçabilité |
-| **7** | Mise en ligne, sauvegardes, connexions externes | 7 | À faire quand tout le reste est stable |
+| **7** ✅ | Mise en ligne, sauvegardes, connexions externes (**programmé** ; à mettre en service avec `MISE_EN_LIGNE.md`) | 7 | Protège les données du cabinet |
 
 Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ signale une fonction déjà programmée.
 
@@ -61,6 +61,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 - Nom d'utilisateur et mot de passe.
 - Blocage de 15 minutes après 5 échecs, déconnexion après 30 minutes sans activité.
 - Changement de mot de passe par l'utilisateur. Pas de mot de passe oublié.
+- Double authentification avec le téléphone, codes de secours, poste connu pendant 30 jours. L'administrateur peut la rendre obligatoire.
 
 **Évolution proposée**
 
@@ -69,7 +70,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 | 1 ✅ | Blocage temporaire après plusieurs échecs |
 | 1 ✅ | Déconnexion automatique après inactivité |
 | 1 ✅ | Changement de mot de passe par l'utilisateur |
-| 7 | Double authentification pour les médecins et les administrateurs |
+| 7 ✅ | Double authentification pour les médecins et les administrateurs |
 
 ### Page 3. Création de compte
 
@@ -332,6 +333,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 - Durée selon le motif, le médecin ou le cabinet.
 - Créneaux libres proposés, et rendez-vous répétés.
 - Avertissement en cas de chevauchement.
+- Page « Rappels aux patients » (`/reminders/`) : les rendez-vous du lendemain, l'accord de chacun et l'état du rappel.
 
 **Évolution proposée**
 
@@ -340,7 +342,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 | 5 ✅ | Médecin, motif et durée variable selon le type |
 | 5 ✅ | Proposition des créneaux libres |
 | 5 ✅ | Rendez-vous répétés pour le suivi chronique |
-| 7 | Rappel par SMS ou WhatsApp, avec l'accord du patient |
+| 7 ✅ | Rappel par SMS ou WhatsApp, avec l'accord du patient |
 
 ### Page 16. Rendez-vous manqués
 
@@ -486,6 +488,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 - Un champ par analyse, avec l'unité et les valeurs normales du patient. Un texte (« négatif ») reste possible.
 - Une autre unité que celle du catalogue n'est pas comparée.
 - PDF ou photo du compte rendu.
+- Page « Résultats du laboratoire » (`/lab/`) : lecture des fichiers HL7 et FHIR. Au moindre doute sur le patient, une personne rattache.
 
 **Évolution proposée**
 
@@ -494,7 +497,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 | 4 ✅ | Résultat en nombre, avec unité et bornes selon le sexe et l'âge |
 | 4 ✅ | Signalement automatique : bas, normal, élevé, critique |
 | 4 ✅ | Joindre le PDF du laboratoire |
-| 7 | Import automatique depuis un laboratoire (HL7 ou FHIR), si le laboratoire le propose |
+| 7 ✅ | Import automatique depuis un laboratoire (HL7 ou FHIR), si le laboratoire le propose |
 
 ### Page 24. Impression des analyses
 
@@ -801,6 +804,7 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 - Journal d'accès et seuils des constantes.
 - Outil technique, à éviter au quotidien.
 - Page « Réglages du cabinet » (`/dashboard/settings/`), réservée à l'administrateur.
+- Page « Sauvegardes » (`/system/backups/`) : état, clé, sauvegarde immédiate, test de restauration, téléchargement.
 
 **Évolution proposée**
 
@@ -808,7 +812,7 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 |:-:|---|
 | 1 ✅ | **Journal d'accès** : qui a ouvert, modifié ou imprimé quel dossier, et quand |
 | 2 ✅ | Page « Réglages du cabinet » : nom, adresse, logo, horaires, jours fermés, durée des rendez-vous |
-| 7 | Page « Sauvegardes » : dernière sauvegarde, bouton de sauvegarde, test de restauration |
+| 7 ✅ | Page « Sauvegardes » : dernière sauvegarde, bouton de sauvegarde, test de restauration |
 
 ## 13. Fonctions communes à toutes les pages
 
@@ -819,9 +823,9 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 | 2 ✅ | Icônes et bibliothèques hébergées dans l'application, pour fonctionner sans Internet |
 | 2 ✅ | Recherche de patient depuis n'importe quelle page |
 | 2 ✅ | Présentation adaptée au téléphone et à la tablette |
-| 7 | Sauvegarde automatique chaque jour, chiffrée, avec une copie hors du cabinet |
-| 7 | PostgreSQL à la place de SQLite quand plusieurs postes écrivent en même temps |
-| 7 | HTTPS, serveur de production et application installable (PWA) |
+| 7 ✅ | Sauvegarde automatique chaque jour, chiffrée, avec une copie hors du cabinet |
+| 7 ✅ | PostgreSQL à la place de SQLite quand plusieurs postes écrivent en même temps |
+| 7 ✅ | HTTPS, serveur de production et application installable (PWA) |
 
 ## 14. Ce que le code ne peut pas régler seul
 
@@ -833,7 +837,9 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 | Factures et reçus | Faire vérifier par votre comptable les mentions obligatoires et les règles fiscales |
 | Signature électronique | Vérifier sa valeur légale pour une ordonnance |
 | Texte du consentement | Le faire valider selon la loi de votre pays |
-| SMS et WhatsApp | Un fournisseur payant et l'accord du patient |
+| SMS et WhatsApp automatiques | Un compte chez un fournisseur payant, et l'accord du patient |
+| Résultats du laboratoire | Un laboratoire qui envoie du HL7 ou du FHIR et rappelle notre numéro de demande |
+| Accès depuis l'extérieur | Un nom de domaine, un poste serveur allumé et HTTPS, ou un VPN |
 
 ## 15. Décisions du cabinet
 

@@ -5,6 +5,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib.auth.decorators import login_required
 from . import views # Import views from config
+from progressive_web_app import views as pwa
 from django.contrib.auth import views as auth_views
 
 urlpatterns = [
@@ -23,6 +24,14 @@ urlpatterns = [
     path('riskcalculation/', include('riskcalculation.urls', namespace='riskcalculation')), # NEW
     path('documents/', include('documents.urls', namespace='documents')),
     path('messaging/', include('messaging.urls', namespace='messaging')),
+    path('system/', include('system.urls', namespace='system')),
+    path('reminders/', include('reminders.urls', namespace='reminders')),
+    path('lab/', include('lab_import.urls', namespace='lab_import')),
+
+    # Application installable. Le script doit être à la racine pour couvrir toutes les pages.
+    path('manifest.webmanifest', pwa.manifest, name='manifest'),
+    path('sw.js', pwa.service_worker, name='service_worker'),
+    path('offline/', pwa.offline, name='offline'),
 
     # Fichiers des patients : jamais servis sans connexion (ne pas exposer /media/ via le serveur web).
     re_path(r'^media/(?P<path>.*)$', login_required(views.patient_file), {'document_root': settings.MEDIA_ROOT}, name='media'),

@@ -172,6 +172,8 @@ def analyses_test_delete(request, pk):
     if request.method == 'POST':
         with transaction.atomic():
             _delete_files(order.documents.all())
+            # Le compte rendu du laboratoire n'est pas perdu : il attend une autre demande.
+            order.lab_messages.update(status='pending', reason="La demande a été supprimée.", handled_at=None)
             order.delete()
         messages.success(request, "Demande supprimée.")
     return redirect('analyses:patient_analyses_list', consultation_id=consultation_id)

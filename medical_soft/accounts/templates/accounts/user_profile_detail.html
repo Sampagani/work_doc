@@ -69,6 +69,11 @@
                         <a href="{% url 'accounts:password_change' %}" class="btn btn-outline-primary me-2">
                             <i class="fas fa-key me-1"></i> Changer mon mot de passe
                         </a>
+                        <a href="{% url 'accounts:two_factor_setup' %}" class="btn btn-outline-primary me-2">
+                            <i class="fas fa-mobile-screen me-1"></i> Double authentification
+                        </a>
+                        {% elif has_two_factor %}
+                        <form method="post" action="{% url 'accounts:two_factor_reset' profile.pk %}" class="d-inline" onsubmit="return confirm('Retirer le téléphone associé à ce compte ?')">{% csrf_token %}<button class="btn btn-outline-danger me-2">Téléphone perdu</button></form>
                         {% endif %}
                         {% endif %}
                         <a href="{% url 'accounts:profile_list' %}" class="btn btn-secondary">

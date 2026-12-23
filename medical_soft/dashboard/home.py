@@ -9,21 +9,26 @@ from accounts.models import AccessLog, LoginFailure
 from accounts.permissions import ACCOUNTANT, NURSE, SECRETARY, can_prescribe, can_see_revenue, is_admin, is_care_staff
 from analyses.services import unread_orders
 from appointments.models import Appointment
+from accounts.two_factor import active_device, is_concerned
 from appointments.services import mark_missed
 from billing.reports import home_figures
 from billing.services import unpaid_patients
 from medical_records.dossier import due_vaccinations
 from medical_records.models import Consultation, WaitingList
 from messaging.models import Task
+from lab_import.services import waiting as waiting_lab_messages
 from prescriptions.services import ending_treatments
+from system.backup import backup_state
 
 def home_context(user):
     context = {'my_tasks': Task.objects.filter(
         assigned_to=user, done_at=None, due_on__lte=timezone.localdate()).select_related('patient')}
     if can_see_revenue(user):
         context['revenue'] = home_figures()
+    context['suggest_two_factor'] = is_concerned(user) and active_device(user) is None
     if is_care_staff(user):
         mark_missed()
+        context['lab_messages_count'] = waiting_lab_messages().count()
         context['today_appointments'] = Appointment.objects.filter(
             date=timezone.localdate()).exclude(status='cancelled').select_related('patient').order_by('start_time')
         context['waiting_entries'] = WaitingList.objects.select_related('patient')
@@ -41,6 +46,7 @@ def home_context(user):
         context['unpaid_count'] = patients.count()
         context['unpaid_total'] = patients.aggregate(total=Sum('total_unpaid'))['total'] or 0
     if is_admin(user):
+        context['backup'] = backup_state()
         since = timezone.now() - timedelta(days=1)
         accounts = get_user_model().objects.filter(is_active=True)
         context['admin_stats'] = {

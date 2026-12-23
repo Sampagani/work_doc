@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+
+{% block title %}Rappels aux patients{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="mb-0"><i class="fas fa-comment-sms me-2"></i>Rappels aux patients</h2>
+        {% if is_clinic_admin %}<a href="{% url 'reminders:settings' %}" class="btn btn-outline-secondary">Réglages</a>{% endif %}
+    </div>
+    <form method="get" class="d-flex flex-wrap gap-2 mb-3">
+        <input type="date" name="day" value="{{ day|date:'Y-m-d' }}" class="form-control w-auto" aria-label="Jour des rendez-vous">
+        <button class="btn btn-outline-primary">Voir ce jour</button>
+    </form>
+    <p>Rendez-vous du <strong>{{ day|date:"l j F Y" }}</strong>. {% if config.automatic and can_send %}Les rappels partent seuls {{ config.days_before }} jour{{ config.days_before|pluralize }} avant, à partir de {{ config.hour|time:"H:i" }}.{% elif not can_send %}Aucun fournisseur n'est réglé : « WhatsApp » ouvre le message déjà écrit, vous l'envoyez vous-même.{% endif %}</p>
+    {% if waiting %}<form method="post" action="{% url 'reminders:send_all' %}" class="mb-3">{% csrf_token %}<input type="hidden" name="day" value="{{ day|date:'Y-m-d' }}"><button class="btn btn-primary">Envoyer les {{ waiting }} rappel{{ waiting|pluralize }} en attente</button></form>{% endif %}
+    <div class="table-responsive"><table class="table align-middle" id="reminder-list">
+        <thead><tr><th>Heure</th><th>Patient</th><th>Rappel</th><th></th></tr></thead>
+        <tbody>
+        {% for row in rows %}
+        <tr>
+            <td>{{ row.appointment.start_time|time:"H:i" }}</td>
+            <td><a href="{% url 'medical_records:patient_detail' row.appointment.patient_id %}">{{ row.appointment.patient.last_name|upper }} {{ row.appointment.patient.first_name }}</a><small class="d-block text-muted">{{ row.appointment.patient.phone_number|default:"pas de numéro" }}</small></td>
+            <td>{% if row.reminder %}<span class="badge {% if row.reminder.is_done %}bg-success{% elif row.reminder.status == 'failed' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ row.reminder.get_status_display }}</span> <small class="text-muted">{{ row.reminder.get_channel_display }}, {{ row.reminder.updated_at|date:"d/m H:i" }}</small>{% if row.reminder.error %}<small class="d-block text-danger">{{ row.reminder.error }}</small>{% endif %}{% else %}<span class="text-muted">Pas encore</span>{% endif %}
+                {% if row.reason %}<small class="d-block text-danger">{{ row.reason }}{% if row.reason == "Pas d'accord du patient" %} : <a href="{% url 'documents:consent_list' row.appointment.patient_id %}">le demander</a>{% endif %}</small>{% endif %}</td>
+            <td><div class="d-flex flex-wrap gap-1">{% if row.coming and not row.reminder.is_done %}
+                {% if not row.reason %}{% if can_send %}<form method="post" action="{% url 'reminders:send' row.appointment.pk %}">{% csrf_token %}<button class="btn btn-sm btn-primary">{% if row.reminder %}Renvoyer{% else %}Envoyer{% endif %}</button></form>{% endif %}
+                <form method="post" action="{% url 'reminders:whatsapp' row.appointment.pk %}" target="_blank">{% csrf_token %}<button class="btn btn-sm btn-success">WhatsApp</button></form>{% endif %}
+                <form method="post" action="{% url 'reminders:called' row.appointment.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Appelé</button></form>{% endif %}</div></td>
+        </tr>
+        {% empty %}<tr><td colspan="4" class="text-muted">Aucun rendez-vous attendu ce jour-là.</td></tr>{% endfor %}
+        </tbody>
+    </table></div>
+</div>
+{% endblock %}

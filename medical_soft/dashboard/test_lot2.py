@@ -73,7 +73,7 @@ class Lot2Tests(TestCase):
             'nurse': {'appointments', 'waiting', 'open', 'treatments', 'vaccines', 'results'},
             'secretary': {'appointments', 'waiting', 'open', 'treatments', 'vaccines', 'unpaid'},
             'accountant': {'revenue', 'unpaid'},
-            'admin': {'admin'},
+            'admin': {'admin', 'backup'},
         }
         for role, blocks in expected.items():
             self.client.force_login(self.users[role])
@@ -322,7 +322,7 @@ class Lot2Tests(TestCase):
         request.user = self.users['accountant']
         response = patient_file(request, ClinicSettings.load().logo.name, document_root=MEDIA)
         self.assertEqual(response.status_code, 200)
-        response.close()
+        b''.join(response.streaming_content)
 
     # Catalogues
     def test_medicine_delete_page_names_the_medicine(self):

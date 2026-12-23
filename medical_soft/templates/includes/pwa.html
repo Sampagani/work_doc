@@ -1,0 +1,5 @@
+{% load static %}<link rel="manifest" href="{% url 'manifest' %}">
+<link rel="icon" href="{% static 'pwa/icon-192.png' %}">
+<link rel="apple-touch-icon" href="{% static 'pwa/icon-192.png' %}">
+<meta name="theme-color" content="#212529">
+<script src="{% static 'pwa/register.js' %}" data-worker="{% url 'service_worker' %}" defer></script>

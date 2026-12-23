@@ -62,7 +62,11 @@ VIEW_ROLES = {
 REVENUE_VIEWS = {'billing:revenue_report', 'billing:invoice_export', 'billing:expense_list', 'billing:expense_cancel'}
 
 # Pages réservées à l'administrateur.
-ADMIN_VIEWS = {'appointments:setup', 'dashboard:clinic_settings', 'dashboard:medicine_import', 'dashboard:safety_rules'}
+ADMIN_VIEWS = {
+    'appointments:setup', 'dashboard:clinic_settings', 'dashboard:medicine_import', 'dashboard:safety_rules',
+    'system:backups', 'system:backup_now', 'system:key_create', 'system:key_show', 'system:key_confirm',
+    'system:backup_test', 'system:backup_download', 'reminders:settings', 'lab_import:codes', 'lab_import:code_delete',
+}
 
 # Actions de la page de consultation interdites à l'infirmier.
 NURSE_FORBIDDEN_ACTIONS = {'save_examination', 'end_consultation'}

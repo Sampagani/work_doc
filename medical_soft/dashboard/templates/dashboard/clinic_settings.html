@@ -42,6 +42,11 @@
             <div class="card-header">Dossier du patient</div>
             <div class="card-body">{% bootstrap_field form.show_obstetrics %}</div>
         </div>
+        <div class="card mb-3">
+            <div class="card-header">Sécurité</div>
+            <div class="card-body">{% bootstrap_field form.require_two_factor %}
+                <a href="{% url 'system:backups' %}">Sauvegardes</a></div>
+        </div>
         <button type="submit" class="btn btn-primary">Enregistrer</button>
         <a href="{% url 'appointments:setup' %}" class="btn btn-outline-secondary">Motifs de rendez-vous, salles et assurances</a>
     </form>

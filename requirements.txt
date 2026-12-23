@@ -10,3 +10,7 @@ djangorestframework
 Pillow
 reportlab>=4.2,<6
 whitenoise
+cryptography>=43
+waitress>=3,<4
+# Base PostgreSQL, si plusieurs postes travaillent ensemble
+psycopg[binary]>=3.2,<4

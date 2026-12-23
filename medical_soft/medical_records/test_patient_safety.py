@@ -262,7 +262,7 @@ class SafetyTests(TestCase):
         self.addCleanup(pattern.default_args.__setitem__, 'document_root', original)
         response = self.client.get('/media/consultation_files/ancien.html')
         self.assertEqual(response.headers['Content-Disposition'], 'attachment')
-        response.close()
+        b''.join(response.streaming_content)
 
     # Archivage et suppression
     def archive(self):

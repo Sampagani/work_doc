@@ -26,6 +26,10 @@
         {% endif %}
     </div>
 
+    {% if backup and backup.level != 'ok' %}<div class="alert {% if backup.level == 'danger' %}alert-danger{% else %}alert-warning{% endif %}" id="home-backup"><i class="fas fa-database me-2"></i>{{ backup.text }} <a href="{% url 'system:backups' %}" class="alert-link">Ouvrir les sauvegardes</a></div>{% endif %}
+    {% if lab_messages_count %}<div class="alert alert-warning" id="home-lab"><i class="fas fa-file-import me-2"></i>{{ lab_messages_count }} compte{{ lab_messages_count|pluralize }} rendu{{ lab_messages_count|pluralize }} du laboratoire à rattacher. <a href="{% url 'lab_import:list' %}" class="alert-link">Les voir</a></div>{% endif %}
+    {% if suggest_two_factor %}<div class="alert alert-light border small" id="home-two-factor"><i class="fas fa-mobile-screen me-2"></i>Protégez votre compte avec votre téléphone, surtout si l'application s'ouvre hors du cabinet. <a href="{% url 'accounts:two_factor_setup' %}">Activer</a></div>{% endif %}
+
     <div class="row g-3">
         {% if revenue %}
         <div class="col-md-6 col-xl-4" id="home-revenue">

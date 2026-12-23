@@ -143,4 +143,3 @@ class AccessControlTests(TestCase):
             self.client.force_login(self.doctor)
             response = self.client.get('/media/photo.txt')
             self.assertEqual(b''.join(response.streaming_content), b'PHOTO')
-            response.close()

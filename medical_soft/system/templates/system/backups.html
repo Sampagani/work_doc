@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block title %}Sauvegardes{% endblock %}
+
+{% block content %}
+<div class="container mt-4" style="max-width: 1000px;">
+    <h2 class="mb-3"><i class="fas fa-database me-2"></i>Sauvegardes</h2>
+
+    <div class="alert {% if state.level == 'ok' %}alert-success{% elif state.level == 'warning' %}alert-warning{% else %}alert-danger{% endif %} d-flex flex-wrap justify-content-between align-items-center gap-2" id="backup-state">
+        <span><strong>{{ state.text }}</strong>{% if state.last %}<br>Dernière réussie : {{ state.last.started_at|date:"l j F Y à H:i" }}, {{ state.last.patients }} patient{{ state.last.patients|pluralize }}, {{ state.last.files }} fichier{{ state.last.files|pluralize }}, {{ state.last.size|filesizeformat }}.{% endif %}</span>
+        {% if config.key %}<form method="post" action="{% url 'system:backup_now' %}" onsubmit="const b=this.querySelector('button');b.disabled=true;b.textContent='Sauvegarde en cours…'">{% csrf_token %}<button class="btn btn-primary">Sauvegarder maintenant</button></form>{% endif %}
+    </div>
+    {% if development %}<div class="alert alert-info">L'application tourne en mode développement : la sauvegarde automatique ne démarre qu'avec le vrai serveur (voir MISE_EN_LIGNE.md).</div>{% endif %}
+
+    <div class="card mb-3" id="backup-key">
+        <div class="card-header">Clé de sauvegarde</div>
+        <div class="card-body">
+            {% if shown_key %}
+            <p class="mb-1">Recopiez ou imprimez cette clé, puis rangez le papier <strong>hors du cabinet</strong> :</p>
+            <p class="fs-5 font-monospace fw-bold border rounded p-2 text-break" id="shown-key">{{ shown_key }}</p>
+            <p>Si le poste est volé ou en panne, les sauvegardes sont illisibles sans elle. Personne ne peut la retrouver.</p>
+            {% elif not config.key %}
+            <p>Les sauvegardes sont chiffrées. Commencez par créer la clé qui permet de les relire.</p>
+            <form method="post" action="{% url 'system:key_create' %}">{% csrf_token %}<button class="btn btn-primary">Créer la clé</button></form>
+            {% endif %}
+            {% if config.key and not config.key_confirmed %}
+            <form method="post" action="{% url 'system:key_confirm' %}" class="row g-2 mb-2">{% csrf_token %}
+                <div class="col-sm-8"><input name="key" class="form-control font-monospace" required autocomplete="off" aria-label="Clé recopiée depuis le papier" placeholder="Retapez la clé depuis votre papier"></div>
+                <div class="col-sm-4"><button class="btn btn-success w-100">Je l'ai notée</button></div>
+            </form>
+            {% endif %}
+            {% if config.key and not shown_key %}
+            {% if config.key_confirmed %}<p class="mb-2">La clé a été notée sur papier.</p>{% endif %}
+            <form method="post" action="{% url 'system:key_show' %}" class="row g-2">{% csrf_token %}
+                <div class="col-sm-8"><input type="password" name="password" class="form-control" required autocomplete="current-password" aria-label="Votre mot de passe" placeholder="Votre mot de passe"></div>
+                <div class="col-sm-4"><button class="btn btn-outline-secondary w-100">Afficher la clé</button></div>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header">Réglages</div>
+        <div class="card-body">
+            <form method="post">{% csrf_token %}
+                {% bootstrap_form form %}
+                <p class="small text-muted">Dossier utilisé : {{ folder }}. Base : {{ database }}. L'application garde toutes les sauvegardes de 14 jours, puis une par semaine et une par mois pendant un an.</p>
+                <button class="btn btn-primary">Enregistrer</button>
+            </form>
+        </div>
+    </div>
+
+    <h4>Historique</h4>
+    <div class="table-responsive"><table class="table table-sm align-middle" id="backup-list">
+        <thead><tr><th>Date</th><th>État</th><th>Contenu</th><th>Copie</th><th>Test de restauration</th><th></th></tr></thead>
+        <tbody>
+        {% for backup in page_obj %}
+        <tr>
+            <td class="text-nowrap">{{ backup.started_at|date:"d/m/Y H:i" }}<small class="d-block text-muted">{% if backup.automatic %}automatique{% else %}{{ backup.created_by.display_name|default:"commande" }}{% endif %}</small></td>
+            <td><span class="badge {% if backup.status == 'ok' %}bg-success{% elif backup.status == 'failed' %}bg-danger{% else %}bg-secondary{% endif %}">{{ backup.get_status_display }}</span>{% if backup.message %}<small class="d-block text-danger">{{ backup.message }}</small>{% endif %}</td>
+            <td>{% if backup.status == 'ok' %}{{ backup.patients }} patient{{ backup.patients|pluralize }}, {{ backup.files }} fichier{{ backup.files|pluralize }}<small class="d-block text-muted">{{ backup.size|filesizeformat }}</small>{% endif %}</td>
+            <td>{% if backup.status == 'ok' %}{{ backup.get_copy_status_display }}{% endif %}</td>
+            <td>{% if backup.tested_at %}<span class="{% if backup.test_ok %}text-success{% else %}text-danger{% endif %}">{% if backup.test_ok %}Réussi{% else %}Échec{% endif %}</span>, {{ backup.tested_at|date:"d/m/Y H:i" }}<small class="d-block text-muted">{{ backup.test_message }}</small>{% endif %}</td>
+            <td class="text-nowrap">{% if backup.status == 'ok' and backup.on_disk %}
+                <form method="post" action="{% url 'system:backup_test' backup.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Tester</button></form>
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'system:backup_download' backup.pk %}">Télécharger</a>{% elif backup.status == 'ok' %}<span class="text-danger">Fichier absent</span>{% endif %}</td>
+        </tr>
+        {% empty %}<tr><td colspan="6" class="text-muted">Aucune sauvegarde.</td></tr>{% endfor %}
+        </tbody>
+    </table></div>
+    {% include 'includes/pages.html' %}
+    <p class="small text-muted">Le test déchiffre la sauvegarde dans un dossier provisoire, relit chaque fichier et compte les données, sans toucher à celles du cabinet. La vraie restauration se fait application arrêtée : voir MISE_EN_LIGNE.md.</p>
+</div>
+{% endblock %}

@@ -1,4 +1,5 @@
 """Diagnostics codés, brouillons d'examen et suppression définitive d'un dossier patient."""
+from django.apps import apps
 from django.db import transaction
 
 from analyses.models import AnalysesTest, LabDocument, MedicalTestResult
@@ -71,11 +72,14 @@ def delete_patient_permanently(patient):
     files += [record.file for record in LabDocument.objects.filter(analyses_test__patient=patient)]
     files += [record.reply_file for record in patient.orientation_letters.all()]
     files += [record.signed_file for record in patient.consents.all()]
+    lab_messages = apps.get_model('lab_import.LabMessage').objects.filter(order__patient=patient)
+    files += [record.file for record in lab_messages]
     orders = list(AnalysesTest.history.filter(patient_id=patient.pk).values_list('id', flat=True))
     files = [(file.storage, file.name) for file in files + [patient.profile_image] if file]
     patient_id = patient.pk
 
     with transaction.atomic():
+        lab_messages.delete()
         patient.delete()
         Patient.history.filter(id=patient_id).delete()
         MedicalHistory.history.filter(patient_id=patient_id).delete()

@@ -36,6 +36,9 @@
             {% endfor %}
         </ul>
         {% endif %}
+        {% for message in analyses_test.lab_messages.all %}
+        <div class="alert alert-light border mt-3 mb-0" id="lab-message"><a href="{% url 'lab_import:detail' message.pk %}"><i class="fas fa-file-import me-1"></i>Compte rendu envoyé par le laboratoire</a>, {{ message.received_at|date:"d/m/Y H:i" }}{% if message.comments %}<div class="mt-1"><strong>Remarques :</strong><br>{{ message.comments|linebreaksbr }}</div>{% endif %}</div>
+        {% endfor %}
         <div class="d-flex flex-wrap gap-2 mt-3">
             {% if can_prescribe and analyses_test.to_read %}
             <form method="post" action="{% url 'analyses:analyses_test_read' analyses_test.pk %}">{% csrf_token %}<input type="hidden" name="received_at" value="{{ analyses_test.received_at.isoformat }}"><button class="btn btn-success"><i class="fas fa-check-double me-1"></i>Marquer comme lu</button></form>

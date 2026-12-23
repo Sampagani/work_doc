@@ -66,6 +66,19 @@
 - **Consentements (`Consent`) :** une décision n'est jamais effacée, elle est seulement retirée. Le texte proposé se règle dans « Réglages du cabinet ».
 - **Tests :** `documents/test_lot6.py`.
 
+**Mise à jour du lot 7** (mode d'emploi : `MISE_EN_LIGNE.md`) **:**
+
+- **Démarrage :** `python -m django serve` (ou `Demarrer.bat`) lance Waitress et, chaque minute, les travaux automatiques. `runserver` ne lance pas ces travaux ; `run_jobs` les fait une fois.
+- **Sauvegardes (`system`) :** un fichier `.msauv` par sauvegarde, avec la base et `media/`. Chiffrement AES-256-GCM, clé dérivée par scrypt. Chaque fichier est relu après l'écriture. Commandes `backup_now` et `restore_backup`.
+- **Clé de sauvegarde :** aussi gardée dans la base, pour les sauvegardes automatiques. Elle protège les copies extérieures, pas le poste serveur.
+- **PostgreSQL :** utilisé dès que `DJANGO_DB_NAME` est rempli. `import_sqlite` copie toutes les tables et compare le nombre de lignes. Les sauvegardes ont le même format avec les deux bases.
+- **`TemporaryRouter` :** certaines anciennes migrations écrivent dans la base « default » ; ce routeur les dirige vers la base provisoire pendant une copie ou un test.
+- **Double authentification (`TwoFactor`) :** codes TOTP (RFC 6238), chaque code sert une fois, 8 codes de secours. Tant que le code n'est pas donné, aucune page ne s'ouvre. Dépannage : `reset_two_factor`.
+- **Rappels (`reminders`) :** seulement avec le dernier consentement « rappel » accepté. Un seul rappel par rendez-vous, date et heure. Un envoi sans réponse du fournisseur n'est jamais refait seul.
+- **Laboratoire (`lab_import`) :** HL7 v2 (ORU^R01) et FHIR R4 (JSON). Rattachement automatique si le numéro de demande `A<n°>`, le nom, le prénom et la date de naissance concordent, si toutes les analyses sont associées et si aucun résultat différent n'existe. Sinon, « À rattacher ». Une unité différente de celle du catalogue n'est jamais comparée aux bornes. Pas de connexion directe (MLLP, SFTP).
+- **Application installable :** `/manifest.webmanifest` et `/sw.js`. Le navigateur ne garde que les fichiers statiques et la page « hors ligne », jamais un dossier patient.
+- **Tests :** `system/test_lot7.py`. Toute la suite passe avec SQLite et avec PostgreSQL 16.
+
 **Comment lire les constats :**
 
 | Marque | Sens |
@@ -145,7 +158,7 @@ Les 7 bugs critiques et les 19 bugs importants trouvés à l'analyse sont trait�
 | Couche | Technologie | Remarque |
 |---|---|---|
 | Serveur | Django (projet généré avec la 5.0, testé avec la 5.1.15) | Votre version exacte est inconnue, faute de `requirements.txt` |
-| Base de données | SQLite, fichier `db.sqlite3` | Convient à un petit cabinet sur un seul poste serveur |
+| Base de données | SQLite, fichier `db.sqlite3`, ou PostgreSQL (lot 7) | SQLite convient à un petit cabinet sur un seul poste serveur |
 | Écrans | Templates Django rendus par le serveur | Pas de React ni de Vue |
 | Style | Bootstrap 5 (local) et CSS dans chaque page | |
 | Icônes | Font Awesome 6 | **Chargé depuis Internet** (cdnjs) |
@@ -211,11 +224,11 @@ flowchart LR
 | `AUTH_USER_MODEL` | `accounts.UserProfile` | Utilisateur personnalisé |
 | `LOGIN_URL` | `accounts:login` | |
 | `STATIC_ROOT` | `staticfiles` | |
-| `STATICFILES_STORAGE` | WhiteNoise compressé | Réglage supprimé dans Django 5.1, donc ignoré à partir de cette version ; il faut passer par `STORAGES` |
+| `STORAGES` | WhiteNoise compressé | Remplace `STATICFILES_STORAGE` depuis le lot 7 |
 | `MEDIA_ROOT` | `media/` | Photos, ECG et fichiers des patients |
 | `CRISPY_TEMPLATE_PACK` | `bootstrap5` | |
 | `HOSPITAL_NAME`, `HOSPITAL_ADDRESS`, `HOSPITAL_CONTACT` | textes d'exemple (« My Clinic »…) | Jamais personnalisés ; ils ne servent qu'à un modèle de lettre inutilisé |
-| `PWA_APP_*` | nom, couleur `#007bff`, icônes… | Sans effet : aucun manifeste ni service worker |
+| `PWA_APP_*` | nom et couleur | Utilisés par le manifeste depuis le lot 7 |
 | `LOGGING` | console, pour `prescriptions` | |
 
 ### 3.3 Valeurs écrites en dur dans le code
@@ -848,7 +861,7 @@ Réservé à l'administrateur : comptes, journal d'accès, suppression définiti
 - Une consultation supprimée par un médecin emporte encore ses ordonnances.
 - La liste des factures montre encore les totaux du jour à la secrétaire.
 
-Nouveaux réglages de `.env` : `DJANGO_LOGIN_MAX_FAILURES`, `DJANGO_LOGIN_LOCK_MINUTES`, `DJANGO_SESSION_TIMEOUT_MINUTES`, `DJANGO_MAX_UPLOAD_MB`.
+Nouveaux réglages de `.env` : `DJANGO_LOGIN_MAX_FAILURES`, `DJANGO_LOGIN_LOCK_MINUTES`, `DJANGO_SESSION_TIMEOUT_MINUTES`, `DJANGO_MAX_UPLOAD_MB`. Depuis le lot 7 : `DJANGO_DB_*`, `DJANGO_HSTS_SECONDS`, `DJANGO_LAB_INBOX`, `REMINDER_PROVIDER`, `TWILIO_*` et `SMS_HTTP_*`, décrits dans `.env.example`.
 
 ### 6.4 Ce que les corrections ont changé
 
@@ -1735,7 +1748,7 @@ La colonne « Bug » décrit l'ancien comportement. Tests : `medical_records/tes
 | `requirements.txt` | Réinstallation incertaine |
 | Migration en retard : `prescriptions/0008_alter_prescription_patient` | Le code et la base ne sont pas parfaitement alignés ✅ |
 | Tests | 11 tests sur les accès, réussis ✅ ; les 2 anciens tests d'ordonnances échouent ✅ ; 36 tests sur les bugs corrigés, réussis ✅ |
-| Sauvegarde | Aucune procédure prévue. **`db.sqlite3` et `media/` contiennent tout** |
+| Sauvegarde | Automatique et chiffrée depuis le lot 7, page « Sauvegardes ». Le fichier `.env` est à copier à part |
 
 ---
 

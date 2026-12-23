@@ -217,6 +217,7 @@ from .lockout import is_locked
 from .models import UserProfile, Doctor, Secretary
 from django.db.models import Q
 from .permissions import PRESCRIBERS, STAFF_USER_TYPES, is_admin
+from .two_factor import active_device
 
 
 class AdminRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
@@ -341,6 +342,7 @@ class UserProfileDetailView(LoginRequiredMixin, generic.DetailView):
         profile = self.get_object()
         if hasattr(profile, 'doctor_profile'):
             context['doctor_profile'] = profile.doctor_profile
+        context['has_two_factor'] = active_device(profile) is not None
         # Add similar logic for secretary if needed
         return context
 
