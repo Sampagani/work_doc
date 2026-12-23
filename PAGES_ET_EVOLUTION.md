@@ -1,0 +1,778 @@
+# Medical Soft : fonctionnalités page par page et évolution
+
+Ce document liste les 40 écrans de l'application (une page regroupe voir, ajouter, modifier et supprimer quand il s'agit du même sujet). Pour chacun : ce qu'il fait aujourd'hui et ce qui l'amènerait au niveau d'un logiciel médical professionnel.
+
+Le détail technique (champs, relations, règles) est dans [REFERENCE_MEDICAL_SOFT.md](REFERENCE_MEDICAL_SOFT.md).
+
+## L'essentiel
+
+- **Base solide :** le parcours complet existe déjà, de l'accueil du patient à la facture.
+- **Premier écart, la sécurité du patient :** les allergies n'apparaissent pas pendant la prescription, une secrétaire peut créer une ordonnance, et rien ne dit qui a ouvert un dossier.
+- **Deuxième écart, les données en texte libre :** une analyse saisie « 1,2 » ne peut ni déclencher une alerte ni tracer une courbe.
+- **Troisième écart, la gestion :** pas d'agenda par médecin, pas de paiements séparés, pas de reçu.
+
+## Les 7 lots
+
+| Lot | Contenu | Évolutions | Pourquoi dans cet ordre |
+|:-:|---|:-:|---|
+| **1** | Sécurité du patient et droits d'accès | 22 | Évite un accident ou une fuite |
+| **2** | Accueil utile, français partout, défauts visibles | 15 | Gain immédiat chaque jour |
+| **3** | Dossier et consultation structurés | 20 | Consultation plus rapide et plus complète |
+| **4** | Analyses, alertes et scores | 21 | S'appuie sur les données du lot 3 |
+| **5** | Agenda, caisse et gestion du cabinet | 31 | Organisation et revenus fiables |
+| **6** | Documents professionnels en PDF | 13 | Image du cabinet, traçabilité |
+| **7** | Mise en ligne, sauvegardes, connexions externes | 4 | À faire quand tout le reste est stable |
+
+Dans les tableaux, la colonne « Lot » renvoie à cette liste.
+
+## 1. Accès et comptes
+
+### Page 1. Accueil
+
+`/`
+
+**Aujourd'hui**
+
+- Page de présentation avec des boutons vers les patients et les rendez-vous.
+- Aucune information sur la journée.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 2 | Vrai tableau de bord : rendez-vous du jour, salle d'attente, consultation en cours, impayés, résultats à lire |
+| 2 | Contenu adapté au rôle : médecin, secrétaire, administrateur |
+| 5 | Recette du jour et du mois, nombre de consultations, comparaison avec le mois précédent |
+
+### Page 2. Connexion
+
+`/accounts/login/`
+
+**Aujourd'hui**
+
+- Nom d'utilisateur et mot de passe.
+- Pas de mot de passe oublié, pas de limite d'essais.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 1 | Blocage temporaire après plusieurs échecs |
+| 1 | Déconnexion automatique après inactivité |
+| 1 | Changement de mot de passe par l'utilisateur |
+| 7 | Double authentification pour les médecins et les administrateurs |
+
+### Page 3. Création de compte
+
+`/accounts/signup/`
+
+**Aujourd'hui**
+
+- Réservée à l'administrateur.
+- Rôles : médecin, secrétaire.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 1 | Rôles plus fins : médecin, remplaçant, infirmier, secrétaire, comptable |
+| 6 | Pour un médecin : numéro d'ordre, cachet et signature, repris sur les documents |
+
+### Page 4. Liste des comptes
+
+`/accounts/profiles/`
+
+**Aujourd'hui**
+
+- Liste des médecins et des secrétaires.
+- Lien vers chaque profil.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 1 | Activer ou désactiver un compte ici, sans passer par `/admin` |
+| 1 | Dernière connexion et état du compte |
+
+### Page 5. Profil : voir, modifier, supprimer
+
+`/accounts/profile/<id>/ · edit/ · delete/`
+
+**Aujourd'hui**
+
+- Nom, contact, photo, spécialité, dernière connexion.
+- Chacun modifie le sien ; l'administrateur modifie tous les profils.
+- Suppression refusée si le médecin a des consultations ou des documents.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 1 | Protéger aussi la suppression depuis `/admin` |
+| 5 | Horaires, jours de congé et durée de consultation propres à chaque médecin |
+
+
+## 2. Patients
+
+### Page 6. Liste des patients
+
+`/medical/patients/`
+
+**Aujourd'hui**
+
+- Recherche par nom ou téléphone, 15 patients par page.
+- Indicateurs : total, attente, vus, en retard.
+- Filtres, mais seulement sur la page affichée.
+- Démarrer une consultation, mettre en attente, prendre rendez-vous.
+- Liste d'attente.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 2 | Filtres et compteurs calculés sur **tous** les patients |
+| 2 | Recherche par date de naissance et numéro de dossier |
+| 2 | Alerte si le patient existe déjà (même nom et même date de naissance) |
+| 5 | File d'attente avec heure d'arrivée, temps d'attente, priorité et urgence |
+| 5 | Export Excel, limité aux personnes autorisées |
+
+### Page 7. Ajouter ou modifier un patient
+
+`/medical/patients/add/ · <id>/edit/`
+
+**Aujourd'hui**
+
+- Identité, sexe, naissance, taille, téléphone, adresse.
+- Photo par fichier ou webcam.
+- Onglet des antécédents en modification.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 1 | Allergies en liste structurée : substance, réaction, gravité |
+| 2 | Boutons « Enregistrer et consulter » et « Enregistrer et mettre en attente » (le serveur sait déjà le faire) |
+| 3 | Groupe sanguin, profession, tabac, contact d'urgence, médecin traitant |
+| 5 | Assurance : organisme, numéro, taux de prise en charge |
+| 6 | Consentement du patient, daté et conservé |
+
+### Page 8. Fiche patient
+
+`/medical/patients/<id>/`
+
+**Aujourd'hui**
+
+- Quatre onglets : profil, antécédents, notes, analyses.
+- L'onglet « Consultation Notes » reste vide.
+- Saisie rapide des derniers résultats d'analyses.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 1 | Bandeau rouge permanent : allergies et maladies graves |
+| 2 | Remplir l'onglet des consultations avec les vraies visites |
+| 3 | Dossier complet sur une ligne de temps : visites, ordonnances, analyses, documents, rendez-vous |
+| 3 | Liste des problèmes actifs et des traitements en cours |
+| 5 | Solde du patient et lien vers ses factures |
+
+### Page 9. Suppression d'un patient
+
+`/medical/patients/<id>/delete/`
+
+**Aujourd'hui**
+
+- Accessible par l'adresse seulement, sans bouton.
+- Efface tout le dossier, factures comprises. Une secrétaire peut le faire.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 1 | Remplacer la suppression par un **archivage** réversible |
+| 1 | Suppression définitive réservée à l'administrateur, en tapant le nom du patient |
+
+### Page 10. Antécédents
+
+`/medical/patients/<id>/medical_history/ · add/ · edit/`
+
+**Aujourd'hui**
+
+- Cinq zones de texte : maladies, chirurgies, allergies, vaccins, famille.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 3 | Maladies chroniques codées (CIM-10), avec date de début et état |
+| 3 | Carnet de vaccination avec dates et rappels |
+| 3 | Antécédents obstétricaux et mode de vie, si utile à la spécialité |
+
+### Page 11. Rapport patient
+
+`/medical/patient/<id>/report/`
+
+**Aujourd'hui**
+
+- Trois onglets : consultations et actes, évolution des ordonnances, évolution des analyses.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 4 | Courbes des analyses et des constantes dans le temps |
+| 6 | Résumé PDF du dossier, à remettre à un confrère |
+| 3 | Comparaison de deux visites côte à côte |
+
+
+## 3. Consultation
+
+### Page 12. Page de consultation
+
+`/medical/consultation/<id>/`
+
+**Aujourd'hui**
+
+- Constantes : tension, température, pouls, poids ; IMC et quatre graphiques.
+- Antécédents, examen avec dictée vocale, actes, ECG, fichiers.
+- Suivi planifié au premier créneau libre.
+- Fin de consultation avec facture automatique.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 1 | Allergies visibles en permanence |
+| 1 | Contrôle des valeurs impossibles et couleur pour les valeurs anormales (seuils fixés par le médecin) |
+| 1 | Fichiers limités aux PDF et images, avec une taille maximale |
+| 3 | Constantes en plus : SpO2, glycémie, fréquence respiratoire, tour de taille, douleur |
+| 3 | Brancher les 500 phrases toutes faites déjà présentes dans le projet |
+| 3 | Diagnostic codé CIM-10, avec recherche |
+| 3 | Modèles de consultation par motif (HTA, diabète, douleur thoracique…) |
+| 3 | Enregistrement automatique du brouillon |
+| 3 | Verrouillage après la fin ; toute correction est ajoutée, datée et signée |
+| 4 | Interprétation d'ECG structurée : rythme, fréquence, axe, PR, QRS, QTc |
+
+### Page 13. Historique des consultations
+
+`/medical/consultation/<id>/history/`
+
+**Aujourd'hui**
+
+- Cinq visites par page, avec actes, analyses et ordonnances.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 3 | Recherche par date, diagnostic ou médicament |
+| 3 | Bouton « Reprendre » pour copier l'examen ou le traitement précédent |
+
+
+## 4. Rendez-vous
+
+### Page 14. Agenda et liste
+
+`/appointments/`
+
+**Aujourd'hui**
+
+- Calendrier par semaine, sans le vendredi.
+- Liste des rendez-vous à venir, recherche par patient.
+- Changement de statut en un clic.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 2 | Heures au format 24 h et jours affichés réglables |
+| 1 | Changement de statut protégé (POST), pour éviter un clic accidentel |
+| 5 | Agenda jour, semaine, mois, **par médecin et par salle** |
+| 5 | Déplacer un rendez-vous à la souris |
+| 5 | Statuts « confirmé », « arrivé », « en consultation » |
+
+### Page 15. Ajouter, voir, modifier, supprimer un rendez-vous
+
+`/appointments/add/ · <id>/ · <id>/edit/ · <id>/delete/`
+
+**Aujourd'hui**
+
+- Durée fixe de 20 minutes.
+- Avertissement en cas de chevauchement.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 5 | Médecin, motif et durée variable selon le type |
+| 5 | Proposition des créneaux libres |
+| 5 | Rendez-vous répétés pour le suivi chronique |
+| 7 | Rappel par SMS ou WhatsApp, avec l'accord du patient |
+
+### Page 16. Rendez-vous manqués
+
+`/appointments/missed/`
+
+**Aujourd'hui**
+
+- Patients absents, délai écoulé, dernière visite.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 5 | Bouton « Reprogrammer » et suivi des relances |
+| 5 | Marquage automatique en « manqué » en fin de journée |
+| 5 | Taux d'absence par mois |
+
+
+## 5. Ordonnances
+
+### Page 17. Nouvelle ordonnance
+
+`/prescriptions/create/`
+
+**Aujourd'hui**
+
+- Recherche par nom ou DCI dès 2 lettres.
+- Dosage, forme, fréquence, durée, instructions.
+- Doublons refusés.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 1 | **Allergies en rouge en haut de l'écran**, avec blocage à confirmer si le nom ou la DCI correspond |
+| 1 | Création réservée au médecin ; la secrétaire peut seulement imprimer |
+| 3 | Posologie claire : matin, midi, soir, coucher |
+| 3 | Modèles et favoris par maladie |
+| 4 | Alerte d'interactions et de contre-indications : **exige une base de médicaments officielle ou sous licence** |
+| 4 | Rappel de la fonction rénale (DFG) quand elle est connue |
+
+### Page 18. Ordonnance spéciale (maladie chronique)
+
+`/prescriptions/create/special/ · special/edit/<id>/`
+
+**Aujourd'hui**
+
+- Préremplie avec la dernière ordonnance spéciale.
+- Ouvre la page d'impression après l'enregistrement.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 3 | Renouvellement en un clic, avec les changements mis en évidence |
+| 3 | Date de fin de traitement et alerte avant l'échéance |
+
+### Page 19. Liste, détail et suppression d'ordonnances
+
+`/prescriptions/list/<id>/ · <id>/ · <id>/delete/`
+
+**Aujourd'hui**
+
+- Dix dernières ordonnances du patient.
+- Suppression par l'auteur ou un administrateur.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 1 | Annuler au lieu de supprimer, avec le motif |
+| 3 | Toutes les ordonnances, avec recherche et bouton « Refaire » |
+
+### Page 20. Impression de l'ordonnance
+
+`/prescriptions/<id>/print/`
+
+**Aujourd'hui**
+
+- A5, recto et verso, pour papier à en-tête.
+- Date et nom du patient au choix.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 6 | En-tête, cachet et signature imprimés, sans papier préimprimé |
+| 6 | Format A4 ou A5 au choix, et vrai PDF |
+| 6 | QR code pour vérifier l'authenticité (exige une application en ligne) |
+
+
+## 6. Analyses
+
+### Page 21. Demande d'analyses
+
+`/analyses/create/<id>/`
+
+**Aujourd'hui**
+
+- Cases à cocher à partir du catalogue, analyses prioritaires en tête.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 4 | Bilans groupés : lipidique, rénal, thyroïdien, préopératoire |
+| 4 | Recherche, catégories et mention « urgent » |
+| 4 | Demandes d'imagerie : écho, radio, scanner, IRM |
+
+### Page 22. Liste, détail et suppression d'analyses
+
+`/analyses/consultation/<id>/ · <id>/`
+
+**Aujourd'hui**
+
+- Demandes du patient, résultats et valeurs normales en texte.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 4 | Statuts : demandé, reçu, **lu par le médecin** |
+| 4 | Liste des résultats en attente de lecture, sur l'accueil |
+| 1 | Suppression réservée au médecin |
+
+### Page 23. Saisie des résultats
+
+`/analyses/<id>/update_results/`
+
+**Aujourd'hui**
+
+- Un champ de texte libre par analyse.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 4 | Résultat en nombre, avec unité et bornes selon le sexe et l'âge |
+| 4 | Signalement automatique : bas, normal, élevé, critique |
+| 4 | Joindre le PDF du laboratoire |
+| 7 | Import automatique depuis un laboratoire (HL7 ou FHIR), si le laboratoire le propose |
+
+### Page 24. Impression des analyses
+
+`/analyses/<id>/print/`
+
+**Aujourd'hui**
+
+- A5, liste numérotée avec le nom anglais.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 2 | Corriger « None » quand le nom anglais manque, et imprimer en français |
+| 6 | En-tête et renseignements cliniques pour le laboratoire |
+
+
+## 7. Lettres et certificats
+
+### Page 25. Lettre d'orientation
+
+`/orientations/letter/create/<id>/ · <id>/ · update/ · delete/ · print/`
+
+**Aujourd'hui**
+
+- Préremplie avec les antécédents, les allergies et le motif.
+- S'imprime sans date.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 2 | Ajouter la date sur l'impression |
+| 6 | Carnet de confrères : nom, spécialité, téléphone |
+| 6 | Choix des éléments à joindre : traitement, analyses, ECG |
+| 6 | Suivi de la réponse du confrère |
+
+### Page 26. Certificat médical
+
+`/orientations/certificate/create/<id>/ · <id>/ · update/ · delete/ · print/`
+
+**Aujourd'hui**
+
+- Six types, dont l'arrêt de travail avec calcul des jours.
+- Le certificat de maladie chronique n'affiche ni n'imprime les traitements.
+- Quelques fautes dans les textes imprimés.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 2 | Corriger les fautes et le certificat de maladie chronique |
+| 1 | Création réservée au médecin |
+| 6 | Numéro unique et duplicata identifié |
+| 6 | Éditeur de modèles, sans toucher au code |
+
+### Page 27. Listes des lettres et des certificats
+
+`/orientations/patient/<id>/letters/ · certificates/`
+
+**Aujourd'hui**
+
+- Deux listes séparées pour chaque patient.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 6 | Un seul écran « Documents » : lettres, certificats, ordonnances, fichiers, avec filtre |
+
+
+## 8. Risque cardiovasculaire
+
+Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel qui aide à décider d'un traitement peut aussi être soumis à la réglementation des dispositifs médicaux : à vérifier dans votre pays.
+
+### Page 28. SCORE2
+
+`/riskcalculation/score2/<id>/`
+
+**Aujourd'hui**
+
+- Risque à 10 ans, de 40 à 69 ans. Niveau et conseil.
+- Le résultat n'est pas enregistré.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 4 | Enregistrer chaque résultat dans le dossier, avec sa courbe |
+| 4 | Remplir seul l'âge, la tension et le cholestérol connus |
+| 4 | Simuler l'effet d'un arrêt du tabac ou d'une baisse de tension |
+
+### Page 29. SCORE2-OP
+
+`/riskcalculation/score2_op/<id>/`
+
+**Aujourd'hui**
+
+- **Désactivé** : les coefficients sont incohérents.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 4 | Remettre les coefficients de la [publication officielle](https://doi.org/10.1093/eurheartj/ehab312), les tester sur des cas connus, puis réactiver |
+
+### Page 30. SCORE2-Diabetes
+
+`/riskcalculation/score2_diabetes/<id>/`
+
+**Aujourd'hui**
+
+- Risque du patient diabétique, avec HbA1c et DFG.
+- Le résultat n'est pas enregistré.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 4 | Mêmes améliorations que SCORE2 |
+| 4 | Autres scores de cardiologie : CHA₂DS₂-VASc, HAS-BLED, DFG CKD-EPI, avec la source affichée |
+
+
+## 9. Facturation
+
+### Page 31. Liste des factures
+
+`/billing/`
+
+**Aujourd'hui**
+
+- Groupées par date, avec total, remise, payé et reste.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 2 | Écran entièrement en français |
+| 5 | Filtres par période, statut et médecin |
+| 5 | Export Excel pour le comptable |
+
+### Page 32. Détail d'une facture
+
+`/billing/<id>/`
+
+**Aujourd'hui**
+
+- Statut, paiement, remise et note.
+- Le montant saisi **remplace** le précédent.
+- Pas d'impression.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 5 | **Paiements séparés** : date, montant, mode, encaissé par. Les montants s'additionnent |
+| 5 | Reçu et facture à imprimer, avec numérotation continue |
+| 5 | Actes ajoutés après la fin de la consultation |
+| 5 | Toute annulation ou remise garde son auteur et son motif |
+
+### Page 33. Factures d'un patient
+
+`/billing/patient/<id>/`
+
+**Aujourd'hui**
+
+- Toutes les factures du patient, avec le reste à payer.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 5 | Relevé de compte imprimable et solde total |
+
+### Page 34. Impayés
+
+`/billing/unpaid/`
+
+**Aujourd'hui**
+
+- Factures en attente ou partiellement payées.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 5 | Ancienneté de la dette, total général et suivi des relances |
+
+### Page 35. Revenus
+
+`/billing/revenue/`
+
+**Aujourd'hui**
+
+- Par jour, semaine et mois, en tableau et en graphique.
+- Visible par la secrétaire.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 1 | Accès réservé au médecin et au comptable |
+| 5 | Caisse du jour avec clôture |
+| 5 | Dépenses et bénéfice |
+| 5 | Revenus par médecin, par acte et par mode de paiement |
+
+
+## 10. Messagerie
+
+### Page 36. Boîte de réception, conversation, nouveau message
+
+`/messaging/ · conversation/<id>/ · start/`
+
+**Aujourd'hui**
+
+- Conversations à deux, messages lus et non lus.
+- Il faut recharger la page pour voir les nouveaux messages.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 5 | Arrivée des messages en direct |
+| 5 | Lien vers un patient dans un message |
+| 5 | Tâches : « rappeler ce patient », avec date et responsable |
+
+
+## 11. Catalogues
+
+### Page 37. Médicaments
+
+`/dashboard/medicines/ · create/ · update/ · delete/`
+
+**Aujourd'hui**
+
+- Liste, ajout, modification, suppression.
+- Douze champs, dont DCI, classe, dosage et prix.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 2 | Corriger la page de suppression, qui affiche « Delete Medical Test » |
+| 4 | Import et mise à jour depuis la nomenclature officielle de votre pays |
+| 4 | Statut « retiré du marché » au lieu d'une suppression |
+
+### Page 38. Analyses
+
+`/dashboard/medicaltests/ · create/ · delete/`
+
+**Aujourd'hui**
+
+- Ajout et suppression, **pas de modification**.
+- Valeurs normales en texte.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 2 | Ajouter la modification |
+| 4 | Unité, bornes par sexe et âge, catégorie |
+
+### Page 39. Actes médicaux
+
+`/dashboard/medicalacts/ · create/ · update/ · delete/`
+
+**Aujourd'hui**
+
+- Nom, description et prix obligatoire.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 5 | Durée, catégorie et tarif par assurance |
+| 5 | Historique des changements de prix |
+
+
+## 12. Administration
+
+### Page 40. Administration Django
+
+`/admin/`
+
+**Aujourd'hui**
+
+- Toutes les données brutes, pour l'administrateur.
+- Outil technique, à éviter au quotidien.
+
+**Évolution proposée**
+
+| Lot | Fonction |
+|:-:|---|
+| 1 | **Journal d'accès** : qui a ouvert, modifié ou imprimé quel dossier, et quand |
+| 2 | Page « Réglages du cabinet » : nom, adresse, logo, horaires, jours fermés, durée des rendez-vous |
+| 7 | Page « Sauvegardes » : dernière sauvegarde, bouton de sauvegarde, test de restauration |
+
+## 13. Fonctions communes à toutes les pages
+
+| Lot | Fonction |
+|:-:|---|
+| 1 | Actions sensibles en POST, et plus aucune donnée clinique écrite dans la console |
+| 2 | Interface entièrement en français |
+| 2 | Icônes et bibliothèques hébergées dans l'application, pour fonctionner sans Internet |
+| 2 | Recherche de patient depuis n'importe quelle page |
+| 2 | Présentation adaptée au téléphone et à la tablette |
+| 7 | Sauvegarde automatique chaque jour, chiffrée, avec une copie hors du cabinet |
+| 7 | PostgreSQL à la place de SQLite quand plusieurs postes écrivent en même temps |
+| 7 | HTTPS, serveur de production et application installable (PWA) |
+
+## 14. Ce que le code ne peut pas régler seul
+
+| Sujet | Ce qu'il faut |
+|---|---|
+| Interactions entre médicaments | Une base officielle ou sous licence. Des règles inventées seraient dangereuses |
+| Scores et seuils d'alerte | La validation écrite d'un médecin |
+| Protection des données de santé | Vérifier la loi de votre pays avant toute mise en ligne |
+| Signature électronique | Vérifier sa valeur légale pour une ordonnance |
+| SMS et WhatsApp | Un fournisseur payant et l'accord du patient |
+
+## 15. Décisions du cabinet
+
+1. La secrétaire peut-elle créer une ordonnance ou un certificat ? *Proposition : non.*
+2. Qui voit les revenus ? *Proposition : le médecin et le comptable.*
+3. Chaque médecin voit-il tous les patients ? *Proposition : oui, avec un journal d'accès.*
+4. Combien de médecins et de postes utilisent l'application en même temps ?
+5. L'application reste-t-elle au cabinet, ou sera-t-elle en ligne ?

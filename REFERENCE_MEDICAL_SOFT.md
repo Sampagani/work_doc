@@ -1668,7 +1668,6 @@ La colonne « Bug » décrit l'ancien comportement. Tests : `medical_records/tes
 | `/medical/patients/<id>/delete/` | Suppression d'un patient |
 | `/medical/patients/<id>/medical_history/` | Lecture seule des antécédents |
 | `/prescriptions/<id>/` | Détail d'une ordonnance |
-| `/billing/patient/<id>/` | Écran manquant |
 | Demande `order_test` et `TestOrder` | Remplacées par le module `analyses` |
 | Enchaînement après création d'un patient (`next_action`) | Le serveur sait enchaîner vers la consultation ou l'attente, aucun bouton ne le propose. 💡 Facile à activer et très utile |
 | `PrintPosition` | Position d'impression réglable, non branchée |
