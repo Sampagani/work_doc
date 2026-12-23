@@ -1,0 +1,165 @@
+<!-- templates/includes/navbar.html -->
+{% load static %}
+<nav class="navbar navbar-expand-lg navbar-dark fixed-top" style="background: linear-gradient(to right, #212529 0%, #212529 15%, #5A9BD5 100%); box-shadow: 0px 2px 10px rgba(0, 0, 0, 0.1);">
+    <div class="container-fluid">
+        <!-- Mobile Sidebar Toggle Button -->
+        <button class="navbar-toggler d-lg-none me-2" type="button" id="mobileSidebarToggle" aria-label="Toggle sidebar">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <!-- Brand -->
+        <a class="navbar-brand" href="{% url 'home' %}">
+            <i class="fas fa-medkit me-2"></i> Medical Soft
+        </a>
+
+        <!-- Standard Navbar Collapse Toggle -->
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+                aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <!-- Navigation Content -->
+        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0 mx-lg-auto">
+                <!-- Home -->
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'home' %}">
+                        <i class="fas fa-home me-1"></i> Home
+                    </a>
+                </li>
+
+                {% if user.is_authenticated %}
+                    <!-- Patients Dropdown -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle {% if request.resolver_match.app_name == 'medical_records' and request.resolver_match.url_name != 'consultation_page' %}active{% endif %}" href="#" id="patientDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-injured me-1"></i> Patients
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="patientDropdown">
+                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'patient_list' %}active{% endif %}" href="{% url 'medical_records:patient_list' %}"><i class="fas fa-list me-1"></i> Patient List</a></li>
+                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'patient_add' %}active{% endif %}" href="{% url 'medical_records:patient_add' %}"><i class="fas fa-plus me-1"></i> Add Patient</a></li>
+                        </ul>
+                    </li>
+
+                    <!-- Appointments Dropdown -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle {% if request.resolver_match.app_name == 'appointments' %}active{% endif %}" href="#" id="appointmentDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-calendar-alt me-1"></i> Appointments
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="appointmentDropdown">
+                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'appointment_list' %}active{% endif %}" href="{% url 'appointments:appointment_list' %}"><i class="fas fa-list me-1"></i> Appointment List</a></li>
+                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'appointment_add' %}active{% endif %}" href="{% url 'appointments:appointment_add' %}"><i class="fas fa-plus me-1"></i> Add Appointment</a></li>
+                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'missed_appointments_list' %}active{% endif %}" href="{% url 'appointments:missed_appointments_list' %}"><i class="fas fa-exclamation-triangle me-1"></i> Missed Appointments</a></li>
+                        </ul>
+                    </li>
+                    <!-- Billing Dropdown -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle {% if request.resolver_match.app_name == 'billing' %}active{% endif %}" href="#" id="billingDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-file-invoice-dollar me-1"></i> Billing
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="billingDropdown">
+                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'invoice_list' %}active{% endif %}" href="{% url 'billing:invoice_list' %}"><i class="fas fa-file-invoice me-1"></i> Invoices</a></li>
+                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'unpaid_invoice_list' %}active{% endif %}" href="{% url 'billing:unpaid_invoice_list' %}"><i class="fas fa-exclamation-circle me-1"></i> Unpaid List</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'revenue_report' %}active{% endif %}" href="{% url 'billing:revenue_report' %}"><i class="fas fa-chart-line me-1"></i> Revenue Report</a></li>
+                        </ul>
+                    </li>
+
+                    <!-- Dashboard Dropdown -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle {% if request.resolver_match.app_name == 'dashboard' %}active{% endif %}" href="#" id="dashboardDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-chart-line me-1"></i> Dashboard
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="dashboardDropdown">
+                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'medicine_list' %}active{% endif %}" href="{% url 'dashboard:medicine_list' %}"><i class="fas fa-list me-1"></i> Medicine List</a></li>
+                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'medicine_create' %}active{% endif %}" href="{% url 'dashboard:medicine_create' %}"><i class="fas fa-plus me-1"></i> Add Medicine</a></li>
+                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'medicaltest_list' %}active{% endif %}" href="{% url 'dashboard:medicaltest_list' %}"><i class="fas fa-vials me-1"></i> Medical Test List</a></li>
+                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'medicaltest_create' %}active{% endif %}" href="{% url 'dashboard:medicaltest_create' %}"><i class="fas fa-plus me-1"></i> Add Medical Test</a></li>
+                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'medicalact_list' %}active{% endif %}" href="{% url 'dashboard:medicalact_list' %}"><i class="fas fa-file-medical-alt me-1"></i> Medical Act List</a></li>
+                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'medicalact_create' %}active{% endif %}" href="{% url 'dashboard:medicalact_create' %}"><i class="fas fa-plus me-1"></i> Add Medical Act</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item {% if request.resolver_match.app_name == 'accounts' and request.resolver_match.url_name == 'profile_list' %}active{% endif %}" href="{% url 'accounts:profile_list' %}"><i class="fas fa-users-cog me-1"></i> User Profiles</a></li>
+                        </ul>
+                    </li>
+                    <!-- Messaging Link/Dropdown with Conditional Bell -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle {% if request.resolver_match.app_name == 'messaging' %}active{% endif %}" href="#" id="messagingDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-envelope me-1"></i> Messages
+                            {% if global_unread_message_count > 0 %}
+                                <i class="fas fa-bell text-danger ms-1 bell-animation" title="{{ global_unread_message_count }} new message{{ global_unread_message_count|pluralize }}"></i>
+                            {% else %}
+                                <i class="fas fa-bell text-white-50 ms-1" title="No new messages"></i> {# Default bell color, slightly muted #}
+                            {% endif %}
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="messagingDropdown">
+                            <li>
+                                <a class="dropdown-item d-flex justify-content-between align-items-center {% if request.resolver_match.url_name == 'inbox' %}active{% endif %}" href="{% url 'messaging:inbox' %}">
+                                    <span><i class="fas fa-inbox me-2"></i>Inbox</span>
+                                    {% if global_unread_message_count > 0 %}
+                                        <span class="badge bg-primary rounded-pill">{{ global_unread_message_count }}</span>
+                                    {% endif %}
+                                </a>
+                            </li>
+                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'start_conversation' %}active{% endif %}" href="{% url 'messaging:start_conversation' %}"><i class="fas fa-pen-to-square me-2"></i>New Message</a></li>
+                        </ul>
+                    </li>
+                    <!-- Logout -->
+                    <li class="nav-item">
+                        <form method="post" action="{% url 'logout' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-link nav-link">
+                                <i class="fas fa-sign-out-alt me-1"></i> Log Out
+                            </button>
+                        </form>
+                    </li>
+                {% else %}
+
+                    <!-- Log In -->
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'login' %}active{% endif %}" href="{% url 'accounts:login' %}">
+                            <i class="fas fa-sign-in-alt me-1"></i> Log In
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<style>
+    /* ... (existing navbar styles, ensure padding-top on body is correct) ... */
+    body {
+        padding-top: 56px !important; 
+        margin-top: 0 !important;
+        padding-left: 0 !important; 
+    }
+    /* ... other existing styles ... */
+
+    /* Styles for the notification bell animation */
+    .bell-animation {
+        animation: ring 1.5s ease-in-out infinite;
+        transform-origin: top center;
+    }
+
+    @keyframes ring {
+        0% { transform: rotate(0); }
+        10% { transform: rotate(14deg); }
+        20% { transform: rotate(-10deg); }
+        30% { transform: rotate(8deg); }
+        40% { transform: rotate(-4deg); }
+        50% { transform: rotate(2deg); }
+        60% { transform: rotate(0); }
+        100% { transform: rotate(0); }
+    }
+
+    .navbar-nav .nav-link .fa-bell {
+        font-size: 0.9em; /* Slightly smaller bell to fit nicely */
+        vertical-align: middle; /* Align bell better with text */
+    }
+    .navbar-nav .nav-link .fa-bell.text-danger { /* Ensure red color for danger class */
+        color: #dc3545 !important; 
+    }
+    .navbar-nav .nav-link .fa-bell.text-white-50 { /* Muted bell when no new messages */
+        color: rgba(255, 255, 255, 0.5) !important;
+    }
+
+</style>

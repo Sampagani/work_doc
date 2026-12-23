@@ -1,0 +1,99 @@
+{% load static %}
+<!-- appointments/_appointment_row.html -->
+<tr>
+    <td class="d-flex align-items-center">
+        {% if appointment.patient.profile_image %}
+            <img src="{{ appointment.patient.profile_image.url }}" class="rounded-circle me-3" style="width: 45px; height: 45px; object-fit: cover;box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.5);">
+        {% else %}
+            {% if appointment.patient.gender == 'male' %}
+                <img src="{% static 'images/male1.jpg' %}" class="rounded-circle me-3" style="width: 45px; height: 45px; object-fit: cover;box-shadow: 2px 2px 3px rgba(117, 115, 115, 0.5);">
+            {% elif appointment.patient.gender == 'female' %}
+                <img src="{% static 'images/femelle1.jpg' %}" class="rounded-circle me-3" style="width: 45px; height: 45px; object-fit: cover;box-shadow: 2px 2px 3px rgba(117, 115, 115, 0.5);">
+            {% else %}
+                <img src="https://i.imgur.com/Qtrsrk5.jpg" class="rounded-circle me-3" style="width: 45px; height: 45px; object-fit: cover;box-shadow: 2px 2px 3px rgba(117, 115, 115, 0.5);">
+            {% endif %}
+        {% endif %}
+        <p class="h6">
+            <span>{{ appointment.patient.last_name|upper }} {{ appointment.patient.first_name }}</span><br>
+            <span class="text-muted" style="font-size: 0.9em;">
+                {% if appointment.patient.age %}{{ appointment.patient.age }} yrs{% endif %}
+            </span>
+        </p>
+    </td>
+    <td data-label="Date">{{ appointment.date }}</td>
+    <td>{{ appointment.start_time }} - {{ appointment.end_time|time:"h:i A" }}</td>
+    <td>
+        <span class="badge {% if appointment.status == 'scheduled' %}bg-info{% elif appointment.status == 'completed' %}bg-success{% elif appointment.status == 'missed' %}bg-warning{% elif appointment.status == 'cancelled' %}bg-danger{% endif %}">
+            {{ appointment.get_status_display }}
+        </span>
+    </td>
+    <td class="text-end">
+        <!-- Desktop buttons -->
+        <div class="d-none d-md-inline-block">
+            <a href="{% url 'appointments:appointment_detail' pk=appointment.pk %}" class="btn btn-sm btn-info" title="View Details">
+                <i class="fas fa-eye"></i>
+            </a>
+            <a href="{% url 'appointments:appointment_edit' pk=appointment.pk %}" class="btn btn-sm btn-warning" title="Edit">
+                <i class="fas fa-edit"></i>
+            </a>
+            <a href="{% url 'appointments:appointment_delete' pk=appointment.pk %}" class="btn btn-sm btn-danger" title="Delete">
+                <i class="fas fa-trash-alt"></i>
+            </a>
+            <div class="dropdown d-inline-block">
+                <button class="btn btn-sm btn-secondary dropdown-toggle" type="button" id="statusDropdown{{ appointment.pk }}" data-bs-toggle="dropdown" aria-expanded="false" title="Change Status">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="statusDropdown{{ appointment.pk }}">
+                    <li><a class="dropdown-item" href="{% url 'appointments:appointment_status_update' pk=appointment.pk status='scheduled' %}">Scheduled</a></li>
+                    <li><a class="dropdown-item" href="{% url 'appointments:appointment_status_update' pk=appointment.pk status='completed' %}">Completed</a></li>
+                    <li><a class="dropdown-item" href="{% url 'appointments:appointment_status_update' pk=appointment.pk status='missed' %}">Missed</a></li>
+                    <li><a class="dropdown-item" href="{% url 'appointments:appointment_status_update' pk=appointment.pk status='cancelled' %}">Cancelled</a></li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Mobile dropdown -->
+        <div class="dropdown d-md-none">
+            <button class="btn btn-sm btn-primary dropdown-toggle" type="button" id="actionsDropdown{{appointment.pk}}" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fas fa-ellipsis-v"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end mobile-actions-dropdown" aria-labelledby="actionsDropdown{{appointment.pk}}">
+                <li>
+                    <a class="dropdown-item view-action" href="{% url 'appointments:appointment_detail' pk=appointment.pk %}">
+                        <i class="fas fa-eye me-2"></i> View
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item edit-action" href="{% url 'appointments:appointment_edit' pk=appointment.pk %}">
+                        <i class="fas fa-edit me-2"></i> Edit
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item delete-action" href="{% url 'appointments:appointment_delete' pk=appointment.pk %}">
+                        <i class="fas fa-trash-alt me-2"></i> Delete
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item status-action" href="{% url 'appointments:appointment_status_update' pk=appointment.pk status='scheduled' %}">
+                        <i class="fas fa-sync-alt me-2"></i> Set Scheduled
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item status-action" href="{% url 'appointments:appointment_status_update' pk=appointment.pk status='completed' %}">
+                        <i class="fas fa-check-circle me-2"></i> Set Completed
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item status-action" href="{% url 'appointments:appointment_status_update' pk=appointment.pk status='missed' %}">
+                        <i class="fas fa-times-circle me-2"></i> Set Missed
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item status-action" href="{% url 'appointments:appointment_status_update' pk=appointment.pk status='cancelled' %}">
+                        <i class="fas fa-ban me-2"></i> Set Cancelled
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </td>
+</tr>

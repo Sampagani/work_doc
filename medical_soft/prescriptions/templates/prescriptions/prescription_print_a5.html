@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Ordonnance</title>
+    <style>
+        @page {
+            size: A5 portrait;
+            margin: 0;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        .page-wrapper {
+            width: 148.5mm;
+            min-height: 210mm;
+            position: relative;
+            box-sizing: border-box;
+            padding-bottom: 10mm;
+        }
+
+        .data-text { font-size: 14px; }
+        .patient-name-container { position: absolute; top: 40mm; left: 40mm; }
+        .patient-age-container { position: absolute; top: 40mm; left: 125mm; }
+        .date-info-container { position: absolute; top: 32mm; left: 95mm; }
+        .main-title { position: absolute; top: 60mm; width: 100%; text-align: center; font-size: 14px; font-weight: bold; }
+
+        .content-area {
+            padding-top: 70mm;
+            padding-left: 20mm;
+            padding-right: 10mm;
+        }
+
+        .medications-list { list-style-type: none; padding: 0; margin: 0; }
+        .medications-list li { margin-bottom: 5mm; font-size: 12px; page-break-inside: avoid; }
+        .medication-item-line1 { font-weight: bold; }
+        .medication-item-line2 { display: flex; justify-content: space-between; align-items: center; margin-left: 5mm; margin-right: 5mm; gap: 10px; }
+        .drug-info { flex-shrink: 0; }
+        .instructions { flex-grow: 1; text-align: center; font-style: italic; color: #444; }
+        .drug-quantity { flex-shrink: 0; white-space: nowrap; }
+
+        .medications-page2 { display: none; }
+        /* .verso-headers { display: none; } */
+
+        .action-buttons-container { padding: 15px 10mm; text-align: left; }
+        .print-button, .custom-button, .continue-print-button {
+            margin-right: 10px; padding: 10px 15px; font-size: 14px; cursor: pointer;
+            background-color: #007BFF; color: white; border: none; border-radius: 4px;
+            text-decoration: none; display: inline-block;
+        }
+        .custom-button { background-color: #6c757d; }
+        .continue-print-button { background-color: #28a745; display: none; }
+        .print-instructions { font-size: 11px; margin-top: 10px; color: #333; max-width: 300px; }
+
+        @media print {
+            body { height: auto; width: auto; }
+            .page-wrapper { min-height: 0; width: 100%; padding-bottom: 10mm; }
+            .action-buttons-container { display: none !important; }
+
+            body.printing-recto .medications-page2,
+            body.printing-recto .verso-headers { display: none !important; }
+            body.printing-verso .medications-page1,
+            body.printing-verso .recto-headers { display: none !important; }
+            /* body.printing-verso .verso-headers { display: block !important; } */
+        }
+    </style>
+</head>
+<body>
+
+    <div class="page-wrapper" id="pageWrapper">
+        <div class="recto-headers">
+            {% if show_date and date %}<div class="date-info-container"><span class="data-text">{{ date }}</span></div>{% endif %}
+            {% if show_patient_name and patient_last_name and patient_first_name %}<div class="patient-name-container"><span class="data-text">{{ patient_last_name|upper }} {{ patient_first_name }}</span></div>{% endif %}
+            {% if show_patient_name and patient_age %}<div class="patient-age-container"><span class="data-text">{{ patient_age }} ans</span></div>{% endif %}
+            <div class="main-title">ORDONNANCE</div>
+        </div>
+        <!-- <div class="verso-headers"> ... </div> -->
+        <div class="content-area">
+            <ul class="medications-list medications-page1">
+                {% for med in medications_page1 %}
+                    <li>
+                        <div class="medication-item-line1">{{ med.original_index }}/ {{ med.name }}</div>
+                        <div class="medication-item-line2">
+                            <span class="drug-info">{{ med.dosage }} - {{ med.form }}{% if med.frequency != "---" and med.frequency %} / {{ med.frequency }}{% endif %}</span>
+                            {% if med.instructions %}<span class="instructions">{{ med.instructions }}</span>{% endif %}
+                            {% if med.frequency != "---" and med.frequency and med.quantity %}<span class="drug-quantity">Qps : {{ med.quantity }}</span>{% endif %}
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+            <ul class="medications-list medications-page2">
+                {% for med in medications_page2 %}
+                    <li>
+                        <div class="medication-item-line1">{{ med.original_index }}/ {{ med.name }}</div>
+                        <div class="medication-item-line2">
+                            <span class="drug-info">{{ med.dosage }} - {{ med.form }}{% if med.frequency != "---" and med.frequency %} / {{ med.frequency }}{% endif %}</span>
+                            {% if med.instructions %}<span class="instructions">{{ med.instructions }}</span>{% endif %}
+                            {% if med.frequency != "---" and med.frequency and med.quantity %}<span class="drug-quantity">Qps : {{ med.quantity }}</span>{% endif %}
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="action-buttons-container">
+        <button id="printRectoButton" class="print-button">🖨️ Imprimer Page 1 (Recto)</button>
+        <button id="continueToVersoButton" class="continue-print-button">Continuer pour Page 2 (Verso)</button>
+        {% if consultation_id %}<a href="{% url 'medical_records:consultation_page' consultation_id=consultation_id %}" class="custom-button">❌ Annuler</a>{% endif %}
+        <p class="print-instructions" id="printInstructions">
+            <strong>Pour imprimer :</strong><br>
+            1. Cliquez sur "Imprimer Page 1".<br>
+            2. Dans les paramètres d'impression, assurez-vous que l'échelle est à 100% (Taille réelle).<br>
+            {% if has_verso_page %}
+            3. Après l'impression de la Page 1, replacez le papier imprimé dans l'imprimante pour imprimer au verso.<br>
+            4. Cliquez sur "Continuer pour Page 2 (Verso)" puis imprimez.
+            {% else %}
+            <!-- No specific instruction needed if not has_verso_page, or a generic one -->
+            {% endif %}
+        </p>
+    </div>
+
+    <script>
+        const printRectoButton = document.getElementById('printRectoButton');
+        const continueToVersoButton = document.getElementById('continueToVersoButton');
+        const printInstructions = document.getElementById('printInstructions');
+        const body = document.body;
+
+        const hasVersoPageString = "{{ has_verso_page|lower }}"; // Renders "true" or "false"
+        const hasVersoPage = (hasVersoPageString === "true");
+        console.log("Initial JS - hasVersoPage:", hasVersoPage, "(from string: '"+hasVersoPageString+"')");
+
+        function prepareForPrint(isVerso) {
+            console.log("prepareForPrint called with isVerso:", isVerso);
+            if (isVerso) {
+                body.classList.remove('printing-recto');
+                body.classList.add('printing-verso');
+            } else {
+                body.classList.remove('printing-verso');
+                body.classList.add('printing-recto');
+            }
+
+            const page1Meds = document.querySelector('.medications-page1');
+            const page2Meds = document.querySelector('.medications-page2');
+            const rectoHeaders = document.querySelector('.recto-headers');
+            // const versoHeaders = document.querySelector('.verso-headers');
+
+            if (page1Meds) page1Meds.style.display = isVerso ? 'none' : 'block';
+            if (page2Meds) page2Meds.style.display = isVerso ? 'block' : 'none';
+            if (rectoHeaders) rectoHeaders.style.display = isVerso ? 'none' : 'block';
+            // if (versoHeaders) versoHeaders.style.display = isVerso ? 'block' : 'none';
+            console.log("prepareForPrint finished. Body classes:", body.className);
+        }
+
+        if (printRectoButton) {
+            printRectoButton.addEventListener('click', () => {
+                console.log("Print Recto Button Clicked. Current hasVersoPage:", hasVersoPage);
+                prepareForPrint(false);
+                
+                window.print(); // This is blocking
+
+                // This code runs AFTER the print dialog is closed
+                console.log("Print dialog for recto closed. Updating UI.");
+                if (hasVersoPage) {
+                    console.log("Has verso page. Hiding recto button, showing continue button.");
+                    printRectoButton.style.display = 'none';
+                    if (continueToVersoButton) {
+                        continueToVersoButton.style.display = 'inline-block';
+                    } else {
+                        console.error("continueToVersoButton element not found!");
+                    }
+                    if (printInstructions) {
+                        printInstructions.innerHTML = `
+                            <strong>Instruction:</strong><br>
+                            1. Replacez le papier imprimé dans l'imprimante pour imprimer au verso.<br>
+                            2. Cliquez sur "Continuer pour Page 2 (Verso)".`;
+                    } else {
+                         console.error("printInstructions element not found!");
+                    }
+                } else {
+                    console.log("No verso page. Disabling recto button.");
+                    if (printInstructions) {
+                        printInstructions.innerHTML = `<strong>Impression terminée.</strong>`;
+                    }
+                    printRectoButton.disabled = true;
+                }
+            });
+        } else {
+            console.error("printRectoButton element not found!");
+        }
+
+        if (hasVersoPage && continueToVersoButton) {
+            continueToVersoButton.addEventListener('click', function handleContinueClick() {
+                console.log("Continue to Verso Button - First Click (Prepare UI for Verso)");
+                prepareForPrint(true);
+                
+                continueToVersoButton.textContent = '🖨️ Imprimer Page 2 (Verso)';
+                if (printInstructions) {
+                    printInstructions.innerHTML = `
+                        <strong>Prêt pour Page 2:</strong><br>
+                        1. Assurez-vous que le papier est correctement placé pour l'impression au verso.<br>
+                        2. Cliquez sur "Imprimer Page 2 (Verso)".<br>
+                        3. Dans les paramètres d'impression, assurez-vous que l'échelle est à 100% (Taille réelle).`;
+                }
+
+                // Re-assign click handler for the actual print action
+                continueToVersoButton.onclick = () => {
+                    console.log("Continue to Verso Button - Second Click (Actual Print Verso)");
+                    // prepareForPrint(true); // Already set, but can be re-asserted if needed
+                    window.print(); // This is blocking
+
+                    // This code runs AFTER the print dialog for verso is closed
+                    console.log("Print dialog for verso closed.");
+                    continueToVersoButton.textContent = 'Page 2 Imprimée';
+                    continueToVersoButton.disabled = true;
+                    if (printInstructions) {
+                        printInstructions.innerHTML = `<strong>Impression terminée.</strong>`;
+                    }
+                };
+            });
+        } else if (continueToVersoButton) { // If no verso page, ensure continue button is hidden
+            console.log("No verso page, ensuring continueToVersoButton (if exists) is hidden.");
+            continueToVersoButton.style.display = 'none';
+        } else if (hasVersoPage && !continueToVersoButton) {
+            console.error("hasVersoPage is true, but continueToVersoButton element not found!");
+        }
+
+        // Initial setup for screen view (show recto content)
+        prepareForPrint(false);
+        console.log("Initial page setup for recto view complete.");
+    </script>
+
+</body>
+</html>

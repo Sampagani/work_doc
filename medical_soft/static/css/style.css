@@ -1,0 +1,38 @@
+/* static/css/style.css */
+
+/* Ensure the search results are positioned correctly within the input-group */
+.input-group {
+    position: relative; /* Add this to make absolute positioning work correctly */
+}
+
+.input-group .search-results {
+    position: absolute;
+    background-color: white;
+    border: 1px solid #ddd;
+    margin-top: 5px;
+    max-height: 200px;
+    overflow-y: auto;
+    width: calc(100% - 2px); /* Match input width, subtract border */
+    z-index: 1000; /* Ensure it's above other elements */
+    border-radius: 0 0 0.375rem 0.375rem;
+    left: 1px; /* Align with left border of input */
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1); /* Add a subtle shadow */
+}
+.search-result-item {
+    padding: 8px;
+    cursor: pointer;
+    display: block; /* Make each item a block for better spacing */
+}
+.search-result-item:hover {
+    background-color: #f0f0f0;
+}
+.search-result-item.no-results {
+    cursor: default;
+    color: gray;
+}
+.search-result-item.error {
+    color: red;
+}
+
+
+  

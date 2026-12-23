@@ -1,0 +1,210 @@
+{% load static %}
+{% load django_bootstrap5 %}
+{% load crispy_forms_tags %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accueil</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" integrity="sha512-9usAa10IRO0HhonpyAIVpjrylPvoDwiPUiKdWk5t3PyolY1cOd4DSE0Ga+ri4AuTroPR5aQvXU9xC6qOPnzFeg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link href="{% static 'bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
+    {% bootstrap_css %}
+    {% block head %}{% endblock %}
+    <style>
+        body {
+            background-color: #f8f9fa; /* Light grey background */
+            min-height: 100vh;
+            color: black;
+            /* Remove top padding if navbar is fixed */
+            /* padding-top: 56px; */ /* Removed or commented out */
+        }
+
+        /* Flex container for sidebar and content */
+        .page-container {
+            display: flex;
+            flex-direction: row;
+            min-height: 100vh;
+            padding-top: 56px; /* Add padding to account for fixed navbar */
+        }
+
+        /* Sidebar styling (assuming it's included via base.html or similar) */
+        /* You might need to adjust this selector based on your actual sidebar implementation */
+        #sidebar {
+            width: 280px; /* Example fixed width */
+            flex-shrink: 0; /* Prevent sidebar from shrinking */
+            /* Other styles like background, position:fixed might be in the sidebar include */
+        }
+
+        /* Main content area */
+        .main-content {
+            flex-grow: 1; /* Takes remaining space */
+            padding: 20px;
+            display: flex;
+            flex-direction: column; /* Stack messages and home content */
+            margin-left: 0; /* Default for small screens */
+            transition: margin-left 0.3s ease; /* Smooth transition */
+        }
+
+        /* Adjust main content margin when sidebar is expected */
+        @media (min-width: 992px) { /* lg breakpoint */
+            .main-content {
+                 margin-left: 280px; /* Match sidebar width */
+            }
+             /* Handle cases where sidebar might be toggled off on large screens if you have that feature */
+            body.sidebar-collapsed .main-content {
+                margin-left: 0;
+            }
+        }
+
+        /* Flash messages positioned inside the main content */
+        .messages-container {
+            width: 100%;
+            display: flex;
+            justify-content: center; /* Center horizontally */
+            align-items: center; /* Center vertically */
+            margin-bottom: 20px; /* Add some space below messages */
+        }
+
+        .alert {
+            width: 100%; /* Make alerts take full width of their container */
+            max-width: 600px; /* Limit max width */
+        }
+
+        /* Center home content */
+        .home-container {
+            display: flex; /* Use flexbox for layout */
+            align-items: center; /* Vertically center items */
+            justify-content: center; /* Horizontally center content */
+            padding: 30px; /* Increased padding */
+            border-radius: 10px;
+            width: 90%; /* Increased width */
+            margin: auto; /* Center horizontally */
+            background-color: rgba(255, 255, 255, 0.9); /* Slightly more opaque white background */
+            color: black;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15); /* Enhanced shadow */
+            flex-grow: 1; /* Allow container to grow if content is short */
+        }
+
+        .home-image {
+            max-width: 40%; /* Keep image size relative */
+            height: auto;
+            margin-right: 30px; /* Increased margin */
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .home-text {
+            text-align: left;
+            flex: 1; /* Allow text to take remaining space */
+        }
+
+        .home-text h1 {
+            color: #0d6efd; /* Bootstrap primary blue */
+            margin-bottom: 1rem;
+            font-size: 2.5rem; /* Larger heading */
+        }
+
+        .home-text p {
+            color: #495057; /* Darker grey text */
+            line-height: 1.7; /* Increased line height */
+            font-size: 1.1rem; /* Slightly larger text */
+        }
+
+        /* Style links within the text */
+        .home-text a {
+             color: #0d6efd;
+             font-weight: 500;
+             text-decoration: none;
+        }
+         .home-text a:hover {
+            text-decoration: underline;
+         }
+
+        /* Logout button styling */
+        .home-text .btn-warning {
+            margin-top: 1rem; /* Add space above button */
+        }
+
+
+        /* Responsive adjustments */
+        @media (max-width: 991.98px) { /* Adjust content area margin when sidebar is likely hidden */
+             .main-content {
+                margin-left: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            /* Stack image and text vertically on smaller screens */
+            .home-container {
+                width: 95%; /* Adjust width for smaller screens */
+                flex-direction: column; /* Stack items */
+                text-align: center; /* Center text */
+            }
+
+            .home-image {
+                max-width: 60%; /* Adjust image size */
+                margin-right: 0; /* Remove right margin */
+                margin-bottom: 20px; /* Add space below image */
+            }
+
+            .home-text {
+                 text-align: center; /* Ensure text remains centered */
+            }
+             .home-text h1 {
+                 font-size: 2rem; /* Adjust heading size */
+             }
+              .home-text p {
+                 font-size: 1rem; /* Adjust paragraph size */
+             }
+        }
+    </style>
+</head>
+<body>
+
+    {# Assume base.html includes the navbar and potentially the sidebar structure #}
+    {% include 'includes/sidebar.html' %} {# Ensure sidebar is included if not in base #}
+
+    <div class="main-content">
+        {# Flash messages should ideally be handled in base.html #}
+        {% if messages %}
+            <div class="messages-container">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {# Main Home Content #}
+        <div class="home-container">
+            <img src="{% static 'images/home_background.jpg' %}" alt="Medical illustration" class="home-image"> {# Consider a more relevant image #}
+            <div class="home-text">
+                {% if show_auth_links %}
+                    <h1>Bienvenue sur Medical Soft !</h1>
+                    <p>Votre solution de gestion de cabinet médical.</p>
+                    <p>Veuillez <a href="{% url 'accounts:login' %}">vous connecter</a> pour commencer.</p>
+                {% else %}
+                    <h1>Bienvenue, {{ user.first_name|default:user.username }} !</h1>
+                    <p>Vous êtes connecté avec succès. Accédez aux fonctionnalités via la barre de navigation ou le menu latéral.</p>
+                    {# Optionally add quick links here #}
+                    <p>
+                        <a href="{% url 'medical_records:patient_list' %}" class="btn btn-primary me-2">Voir les Patients</a>
+                        <a href="{% url 'appointments:appointment_list' %}" class="btn btn-info">Voir les RDV</a>
+                    </p>
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-warning"><i class="fas fa-sign-out-alt me-1"></i> Se déconnecter</button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+
+    {% bootstrap_javascript %}
+    {% block scripts %}{% endblock %}
+</body>
+</html>

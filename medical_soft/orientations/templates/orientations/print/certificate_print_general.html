@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Certificat Médical Général</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @page {
+            size: A5 portrait;
+            margin: 0;
+        }
+
+        body {
+            width: 148.5mm;
+            height: 210mm;
+            margin: 0;
+            padding: 0; /* Padding is handled by content elements */
+            font-family: Arial, sans-serif;
+            position: relative;
+        }
+        
+        /* --- START: Precise Positioning for Header --- */
+        .data-text { font-size: 14px; font-weight: bold; }
+        .date-info-container { position: absolute; top: 32mm; left: 95mm; }
+        .patient-name-container { position: absolute; top: 40mm; left: 40mm; }
+        .patient-age-container { position: absolute; top: 40mm; left: 125mm; }
+        /* --- END: Precise Positioning for Header --- */
+
+        /* --- START: Original Styles Preserved --- */
+        .centered-text { text-align: center; font-weight: bold; font-size: 14px; }
+        .content-area { position: absolute; top: 280px; left: 50px; right: 20px; font-size: 12px; line-height: 1.6; }
+        .footer { position: absolute; bottom: 20mm; right: 20px; font-size: 12px; text-align: right; }
+        /* --- END: Original Styles Preserved --- */
+
+        /* --- START: Enhanced Button Styles --- */
+        .no-print {
+            text-align: center; 
+            margin: 20px; 
+            position: absolute; 
+            bottom: 10mm; 
+            left: 0; 
+            right: 0;
+        }
+
+        .print-button, .custom-button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            color: white;
+            background-color: #007bff;
+            border-radius: 5px;
+            text-decoration: none;
+            margin: 5px;
+        }
+
+        .custom-button {
+            background-color: #6c757d;
+        }
+        /* --- END: Enhanced Button Styles --- */
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="date-info-container">
+        {% if show_date and date %}
+            <span class="data-text">Le : {{ date|date:"d/m/Y" }}</span>
+        {% endif %}
+    </div>
+
+    <div class="patient-name-container">
+        {% if show_patient_name and patient_last_name and patient_first_name %}
+            <span class="data-text">{{ patient_last_name|upper }} {{ patient_first_name }}</span>
+        {% endif %}
+    </div>
+    
+    <div class="patient-age-container">
+        {% if show_patient_name and patient_age is not None %}
+            <span class="data-text">{{ patient_age }} ans</span>
+        {% endif %}
+    </div>
+    <div class="centered-text" style="position: absolute; top: 230px; width: 100%;">
+        CERTIFICAT MÉDICAL GÉNÉRAL
+    </div>
+
+    <div class="content-area">
+        <p>Je soussigné(e), Dr. {{ certificate.doctor.first_name }} {{ certificate.doctor.last_name }}, certifie avoir examiné ce jour :</p>
+        <p style="text-align: center; font-weight: bold;">{{ certificate.patient.first_name }} {{ certificate.patient.last_name }}</p>
+        {% if certificate.diagnosis %}
+            <p>Et avoir constaté ce qui suit :</p>
+            <p><strong>Diagnostic :</strong> {{ certificate.diagnosis }}</p>
+        {% endif %}
+        {% if certificate.notes %}
+            <p><strong>Notes supplémentaires :</strong></p>
+            <p>{{ certificate.notes|linebreaksbr }}</p>
+        {% endif %}
+        <p>Ce certificat est délivré à la demande de l'intéressé(e) pour servir et valoir ce que de droit.</p>
+    </div>
+
+    <div class="footer">
+        <p><strong>Dr. {{ certificate.doctor.first_name }} {{ certificate.doctor.last_name }}</strong></p>
+        <p>Signature et Cachet</p>
+    </div>
+    <div class="no-print">
+        <button onclick="window.print()" class="print-button">
+            <i class="fas fa-print"></i> Imprimer
+        </button>
+        <a href="{% url 'medical_records:consultation_page' consultation_id=consultation_id %}" class="custom-button">
+            <i class="fas fa-arrow-left"></i> Retour Consultation
+        </a>
+    </div>
+    </body>
+</html>

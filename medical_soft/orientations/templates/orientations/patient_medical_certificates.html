@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+{% load static %}
+
+{% block title %}Medical Certificates - {{ patient.first_name }} {{ patient.last_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid pt-3"> {# This is the main content container for this page #}
+    <h2 class="mb-3">Medical Certificates for {{ patient.first_name }} {{ patient.last_name }}</h2>
+    <div class="card shadow-sm">
+        <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="fas fa-file-medical-alt me-2"></i>Certificates List</h5>
+            {# The 'consultation' object here is the latest one for the patient, passed by the view #}
+            {% if consultation %} 
+            <a href="{% url 'orientations:medical_certificate_create' consultation_id=consultation.id %}" class="btn btn-sm btn-light">
+                <i class="fas fa-plus me-1"></i> New Certificate
+            </a>
+            {% else %}
+             {# If no consultation ever for this patient, maybe link to patient detail or disable new cert #}
+             <span class="text-muted small">No consultation context to create new certificate.</span>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            {% if certificates %}
+            <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Certificate Date</th>
+                            <th>Type</th>
+                            <th>Diagnosis (Excerpt)</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for certificate in certificates %}
+                            <tr>
+                                <td class="text-nowrap">{{ certificate.certificate_date|date:"F j, Y" }}</td>
+                                <td>{{ certificate.get_certificate_type_display }}</td>
+                                <td>{{ certificate.diagnosis|truncatewords:10|default_if_none:"-" }}</td>
+                                <td class="text-end text-nowrap">
+                                    <a href="{% url 'orientations:medical_certificate_detail' pk=certificate.pk %}" class="btn btn-sm btn-outline-info me-1" title="View Details">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="{% url 'orientations:medical_certificate_update' pk=certificate.pk %}" class="btn btn-sm btn-outline-warning me-1" title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <a href="{% url 'orientations:medical_certificate_print' pk=certificate.pk %}" class="btn btn-sm btn-outline-primary me-1" title="Print" target="_blank">
+                                        <i class="fas fa-print"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" title="Delete" data-bs-toggle="modal" data-bs-target="#deleteCertConfirmModal{{ certificate.pk }}">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+
+                                    <!-- Delete Confirmation Modal for each certificate -->
+                                    <div class="modal fade" id="deleteCertConfirmModal{{ certificate.pk }}" tabindex="-1" aria-labelledby="deleteCertConfirmModalLabel{{ certificate.pk }}" aria-hidden="true">
+                                      <div class="modal-dialog modal-dialog-centered">
+                                        <div class="modal-content">
+                                          <div class="modal-header bg-danger text-white">
+                                            <h5 class="modal-title" id="deleteCertConfirmModalLabel{{ certificate.pk }}"><i class="fas fa-exclamation-triangle me-2"></i>Confirm Deletion</h5>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                          </div>
+                                          <div class="modal-body">
+                                            <p class="mb-2">Are you sure you want to delete the {{ certificate.get_certificate_type_display }}?</p>
+                                            <p>Dated: <strong>{{ certificate.certificate_date|date:"F j, Y" }}</strong></p>
+                                          </div>
+                                          <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                            <form method="post" action="{% url 'orientations:medical_certificate_delete' pk=certificate.pk %}" style="display: inline;">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-danger"><i class="fas fa-trash-alt me-1"></i>Delete</button>
+                                            </form>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+                <div class="alert alert-info" role="alert">
+                    No medical certificates found for this patient.
+                    {% if consultation %}
+                    Click <a href="{% url 'orientations:medical_certificate_create' consultation_id=consultation.id %}" class="alert-link">here</a> to create one.
+                    {% else %}
+                         (Please start a consultation to create a new certificate).
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            {% if certificates.has_other_pages %}
+                <nav aria-label="Page navigation" class="mt-3">
+                    <ul class="pagination justify-content-center">
+                        {% if certificates.has_previous %}
+                            <li class="page-item"><a class="page-link" href="?page=1" aria-label="First">« First</a></li>
+                            <li class="page-item"><a class="page-link" href="?page={{ certificates.previous_page_number }}" aria-label="Previous">‹</a></li>
+                        {% endif %}
+                        {% for page_num in certificates.paginator.page_range %}
+                            {% if certificates.number == page_num %}
+                                <li class="page-item active" aria-current="page"><span class="page-link">{{ page_num }}</span></li>
+                            {% elif page_num > certificates.number|add:'-3' and page_num < certificates.number|add:'3' %}
+                                <li class="page-item"><a class="page-link" href="?page={{ page_num }}">{{ page_num }}</a></li>
+                            {% elif page_num == certificates.number|add:'-3' or page_num == certificates.number|add:'3' %}
+                                <li class="page-item disabled"><span class="page-link">...</span></li>
+                            {% endif %}
+                        {% endfor %}
+                        {% if certificates.has_next %}
+                            <li class="page-item"><a class="page-link" href="?page={{ certificates.next_page_number }}" aria-label="Next">›</a></li>
+                            <li class="page-item"><a class="page-link" href="?page={{ certificates.paginator.num_pages }}" aria-label="Last">Last »</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+
+            <div class="mt-3">
+                {# The 'consultation' here is the latest one for the patient #}
+                {% if consultation %} 
+                    <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-secondary">
+                       <i class="fas fa-arrow-left me-1"></i> Back to Latest Consultation
+                    </a>
+                {% else %}
+                     <a href="{% url 'medical_records:patient_detail' pk=patient.pk %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-1"></i> Back to Patient Details
+                     </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,219 @@
+<!-- appointments/templates/appointments/appointment_list.html -->
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+{% load custom_filters %} {# For get_item in _calendar.html #}
+
+{% block title %}Appointment List{% endblock %}
+
+{% block content %}
+<div class="container mt-3 mb-3"> {# Changed to mt-3 mb-3 for consistent spacing #}
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
+        <h2 class="mb-2 mb-md-0">Appointment Dashboard</h2>
+        <a href="{% url 'appointments:appointment_add' %}" class="btn btn-success">
+            <i class="fas fa-plus me-1"></i> Add Appointment
+        </a>
+    </div>
+
+    <!-- Search Form -->
+    <form method="get" class="mb-3">
+        <div class="input-group">
+            <input type="text" name="q" class="form-control" placeholder="Search by patient name..." value="{{ query }}">
+            {% if week_offset != 0 %} {# Preserve week offset if it's not the default #}
+            <input type="hidden" name="week" value="{{ week_offset }}">
+            {% endif %}
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-search"></i> <span class="d-none d-sm-inline">Search</span>
+            </button>
+            {% if query %}
+                <a href="{% url 'appointments:appointment_list' %}{% if week_offset != 0 %}?week={{ week_offset }}{% endif %}" class="btn btn-outline-secondary" title="Clear Search">
+                    <i class="fas fa-times"></i>
+                </a>
+            {% endif %}
+        </div>
+    </form>
+
+    <!-- Calendar Navigation -->
+    <div class="d-flex justify-content-between align-items-center mb-3 p-2 rounded shadow-sm" style="background-color: #e9ecef;">
+        <a href="{% url 'appointments:appointment_list' %}?week={{ week_offset|add:"-1" }}{% if query %}&q={{ query }}{% endif %}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-chevron-left"></i> Prev
+        </a>
+        <h5 class="mb-0 text-center text-secondary">
+            {% if days_of_week %}
+                {{ days_of_week.0|date:"d M" }} - {{ days_of_week.5|date:"d M  Y" }} {# Corrected to show 6 days #}
+            {% else %}
+                Calendar
+            {% endif %}
+        </h5>
+        <a href="{% url 'appointments:appointment_list' %}?week={{ week_offset|add:"1" }}{% if query %}&q={{ query }}{% endif %}" class="btn btn-outline-secondary btn-sm">
+            Next <i class="fas fa-chevron-right"></i>
+        </a>
+    </div>
+
+    <!-- Calendar Display -->
+    <div class="mb-4 calendar-container">
+        {% include 'appointments/_calendar.html' with appointments_by_day=appointments_by_day days_of_week=days_of_week current_week_start=current_week_start week_offset=week_offset %}
+    </div>
+
+    <h3 class="mb-3">Scheduled Appointments List</h3>
+    {% if page_obj %}
+        <div class="table-responsive-container"> {# Wrapper for responsive table styles #}
+            <table class="table table-hover align-middle responsive-table">
+                <thead class="table-light d-none d-md-table-header-group"> {# Hide thead on mobile, styles handle labels #}
+                    <tr>
+                        <th>Patient Info</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appointment in page_obj %}
+                        {% include 'appointments/_appointment_row.html' with appointment=appointment %}
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4">
+                                <p class="mb-2">No appointments found matching your criteria.</p>
+                                {% if query %}
+                                    <a href="{% url 'appointments:appointment_list' %}{% if week_offset != 0 %}?week={{ week_offset }}{% endif %}" class="btn btn-sm btn-outline-primary">Clear Search and View All</a>
+                                {% else %}
+                                    <a href="{% url 'appointments:appointment_add' %}" class="btn btn-sm btn-primary">Schedule a New Appointment</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination Controls -->
+        {% if page_obj.has_other_pages %}
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center flex-wrap">
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1{% if query %}&q={{ query }}{% endif %}{% if week_offset != 0 %}&week={{ week_offset }}{% endif %}" aria-label="First">« First</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if week_offset != 0 %}&week={{ week_offset }}{% endif %}" aria-label="Previous">‹ Prev</a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled"><span class="page-link">« First</span></li>
+                    <li class="page-item disabled"><span class="page-link">‹ Prev</span></li>
+                {% endif %}
+
+                {% for page_num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == page_num %}
+                        <li class="page-item active" aria-current="page"><span class="page-link">{{ page_num }}</span></li>
+                    {% elif page_num > page_obj.number|add:'-3' and page_num < page_obj.number|add:'3' %}
+                        <li class="page-item"><a class="page-link" href="?page={{ page_num }}{% if query %}&q={{ query }}{% endif %}{% if week_offset != 0 %}&week={{ week_offset }}{% endif %}">{{ page_num }}</a></li>
+                    {% elif page_num == page_obj.number|add:'-3' or page_num == page_obj.number|add:'3' %}
+                         <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if week_offset != 0 %}&week={{ week_offset }}{% endif %}" aria-label="Next">Next ›</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if query %}&q={{ query }}{% endif %}{% if week_offset != 0 %}&week={{ week_offset }}{% endif %}" aria-label="Last">Last »</a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled"><span class="page-link">Next ›</span></li>
+                    <li class="page-item disabled"><span class="page-link">Last »</span></li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    {% else %} {# This case should ideally not be hit if paginator always has pages, but good for robustness #}
+        <div class="alert alert-info mt-4">No appointments scheduled. <a href="{% url 'appointments:appointment_add' %}" class="alert-link">Add a new appointment</a>.</div>
+    {% endif %}
+</div>
+{% endblock %} {# Correctly ends the 'content' block #}
+
+{% block extra_css %} {# This block is now correctly placed AFTER the content block #}
+{{ block.super }}
+<style>
+    .fs-08rem { /* Custom font size for badges */
+        font-size: 0.8rem;
+    }
+    .calendar-container .table { /* Styles for the calendar table from _calendar.html */
+        table-layout: fixed; /* Distribute column width evenly */
+        border-collapse: collapse; /* Ensure borders don't add extra space */
+    }
+    .calendar-container .table td,
+    .calendar-container .table th {
+        text-align: center;
+        vertical-align: top;
+        height: 90px; /* Slightly reduced height */
+        font-size: 0.8rem; /* Slightly reduced font size for headers */
+        /* MODIFIED PADDING FOR td */
+        padding: 0.2rem 0.1rem; /* Reduced vertical and horizontal padding */
+    }
+    .calendar-container .table td div { /* Appointment badges in calendar */
+        font-size: 0.7rem; /* Slightly reduced font size for badges */
+        /* MODIFIED PADDING FOR BADGES */
+        padding: 0.15rem 0.2rem; /* Reduced padding for badges */
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-bottom: 0.15rem !important; /* Reduced margin */
+    }
+    .calendar-container .table th {
+        background-color: #08805c;
+        color: white;
+        font-weight: normal;
+        /* MODIFIED PADDING FOR th */
+        padding: 0.4rem 0.1rem; /* Reduced vertical and horizontal padding */
+    }
+
+    /* Responsive Table Styles for the appointment list */
+    @media (max-width: 767.98px) { /* Apply up to md breakpoint */
+        .responsive-table thead {
+            display: none;
+        }
+        .responsive-table tbody tr {
+            display: block;
+            margin-bottom: 1rem;
+            border: 1px solid #dee2e6;
+            border-radius: 0.25rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .responsive-table tbody td {
+            display: flex; /* Use flex for better alignment */
+            justify-content: space-between; /* Align label and value */
+            align-items: center; /* Vertically center content */
+            padding: 0.75rem;
+            border-bottom: 1px solid #e9ecef;
+            text-align: right; /* Align value to the right */
+        }
+        .responsive-table tbody td:last-child {
+            border-bottom: none;
+        }
+        .responsive-table tbody td::before {
+            content: attr(data-label);
+            font-weight: bold;
+            margin-right: 0.5rem; /* Space between label and value */
+            text-align: left; /* Align label to the left */
+            flex-shrink: 0; /* Prevent label from shrinking */
+        }
+        .responsive-table .d-flex.align-items-center { /* Adjust patient info cell on mobile */
+            flex-direction: row; /* Keep image and text side-by-side */
+            justify-content: flex-start !important; /* Align to start */
+        }
+        .responsive-table .text-end { /* Override text-end for mobile td for actions */
+             justify-content: flex-end !important;
+        }
+    }
+
+    /* Ensure dropdown menus are not overly wide */
+    .dropdown-menu {
+        min-width: auto; /* Allow dropdown to be narrower */
+        font-size: 0.9rem;
+    }
+    .dropdown-item i.fa-fw {
+        width: 1.25em; /* For icon alignment */
+    }
+</style>
+{% endblock %}

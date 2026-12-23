@@ -1,0 +1,286 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+{% load static %}
+
+{% block title %}{% if form_type == 'Create' %}Create{% else %}Update{% endif %} Medical Certificate{% endblock %}
+
+{% block content %}
+<div class="container-fluid pt-3">
+    <h2>{% if form_type == 'Create' %}Create Medical Certificate{% else %}Update Medical Certificate{% endif %}</h2>
+    <p><strong>Patient: </strong>{{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }}</p>
+    <p><strong>Consultation Date:</strong> {{ consultation.started_at|date:"j F Y à H:i" }}</p>
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+
+                {% bootstrap_field form.certificate_type layout='vertical' %}
+
+                {# Diagnosis Field Wrapper #}
+                <div class="form-field-wrapper diagnosis-field d-none">
+                    <div class="mb-3">
+                        {% bootstrap_field form.diagnosis layout='vertical' %}
+                        <button type="button" class="btn btn-sm btn-danger record-button mt-1" data-target="{{ form.diagnosis.id_for_label }}" title="Record Diagnosis">
+                            <i class="fas fa-microphone"></i>
+                        </button>
+                    </div>
+                </div>
+
+                {# Notes Field Wrapper #}
+                <div class="form-field-wrapper notes-field d-none">
+                    <div class="mb-3">
+                        {% bootstrap_field form.notes layout='vertical' %}
+                        <button type="button" class="btn btn-sm btn-danger record-button mt-1" data-target="{{ form.notes.id_for_label }}" title="Record Notes">
+                            <i class="fas fa-microphone"></i>
+                        </button>
+                    </div>
+                </div>
+
+                {# Sick Leave Start Date Field Wrapper #}
+                <div class="form-field-wrapper sick-leave-start-date-field d-none">
+                    {% bootstrap_field form.sick_leave_start_date layout='vertical' %}
+                </div>
+
+                {# Other Sick Leave Fields Wrapper (End Date, Number of Days, Reason) #}
+                <div class="form-field-wrapper other-sick-leave-fields d-none">
+                    {% bootstrap_field form.sick_leave_end_date layout='vertical' %}
+                    {% bootstrap_field form.number_of_day layout='vertical' %}
+                    <div class="mb-3">
+                        {% bootstrap_field form.sick_leave_reason layout='vertical' %}
+                        <button type="button" class="btn btn-sm btn-danger record-button mt-1" data-target="{{ form.sick_leave_reason.id_for_label }}" title="Record Sick Leave Reason">
+                            <i class="fas fa-microphone"></i>
+                        </button>
+                    </div>
+                </div>
+
+                {# Chronic Illness Pathology Wrapper #}
+                <div class="form-field-wrapper chronic-illness-pathology-field d-none">
+                    <div class="mb-3">
+                        {% bootstrap_field form.chronic_illness_pathology layout='vertical' %}
+                        <button type="button" class="btn btn-sm btn-danger record-button mt-1" data-target="{{ form.chronic_illness_pathology.id_for_label }}" title="Record Pathology">
+                            <i class="fas fa-microphone"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                {# Chronic Illness Treatments Wrapper #}
+                <div class="form-field-wrapper chronic-illness-treatments-field d-none"> {# Added a separate wrapper #}
+                    <div class="mb-3">
+                        {% bootstrap_field form.chronic_illness_treatments layout='vertical' %}
+                        <button type="button" class="btn btn-sm btn-danger record-button mt-1" data-target="{{ form.chronic_illness_treatments.id_for_label }}" title="Record Treatments">
+                            <i class="fas fa-microphone"></i>
+                        </button>
+                    </div>
+                </div>
+
+
+                {% bootstrap_form_errors form %}
+
+                <div class="mt-3">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-1"></i> {% if form_type == 'Create' %}Create{% else %}Update{% endif %}
+                    </button>
+                    {% if certificate %}
+                        <a href="{% url 'orientations:medical_certificate_detail' pk=certificate.pk %}" class="btn btn-secondary ms-2">
+                            <i class="fas fa-times me-1"></i> Cancel
+                        </a>
+                    {% elif consultation %}
+                        <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-secondary ms-2">
+                            <i class="fas fa-times me-1"></i> Cancel
+                        </a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ block.super }}
+<script>
+    // Speech Recognition Script (remains the same as before)
+    let recognition;
+    let currentTextarea; 
+
+    if ('webkitSpeechRecognition' in window) {
+        recognition = new webkitSpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.lang = 'fr-FR';
+
+        recognition.onstart = function() {
+            const activeButton = document.querySelector(`.record-button[data-target="${currentTextarea.id}"]`);
+            if (activeButton) {
+                activeButton.innerHTML = '<i class="fas fa-microphone-slash"></i>'; 
+                activeButton.classList.remove('btn-danger');
+                activeButton.classList.add('btn-warning');
+                activeButton.title = "Stop Recording";
+            }
+            recognition.isStarted = true;
+        };
+
+        recognition.onresult = function(event) {
+            const transcript = event.results[0][0].transcript;
+            if (currentTextarea.value.trim() !== "") {
+                currentTextarea.value += " " + transcript;
+            } else {
+                currentTextarea.value = transcript;
+            }
+        };
+
+        recognition.onend = function() {
+            if (currentTextarea) {
+                const endedButton = document.querySelector(`.record-button[data-target="${currentTextarea.id}"]`);
+                if (endedButton) {
+                    endedButton.innerHTML = '<i class="fas fa-microphone"></i>'; 
+                    endedButton.classList.remove('btn-warning');
+                    endedButton.classList.add('btn-danger');
+                    const originalTitle = endedButton.getAttribute('data-original-title');
+                    endedButton.title = originalTitle || 'Record Diagnosis';
+                }
+            }
+            currentTextarea = null;
+            recognition.isStarted = false;
+        };
+
+        recognition.onerror = function(event) {
+            console.error('Speech recognition error:', event.error);
+            if (currentTextarea) {
+                 const errorButton = document.querySelector(`.record-button[data-target="${currentTextarea.id}"]`);
+                 if (errorButton) {
+                    errorButton.innerHTML = '<i class="fas fa-microphone"></i>';
+                    errorButton.classList.remove('btn-warning');
+                    errorButton.classList.add('btn-danger');
+                    const originalTitle = errorButton.getAttribute('data-original-title');
+                    errorButton.title = originalTitle || 'Record Diagnosis';
+                 }
+            }
+             currentTextarea = null;
+             recognition.isStarted = false;
+        };
+        recognition.isStarted = false;
+    } else {
+        document.querySelectorAll('.record-button').forEach(button => {
+            button.disabled = true;
+            button.title = 'Voice input not supported';
+            button.classList.add('disabled');
+            button.innerHTML = '<i class="fas fa-microphone-slash text-muted"></i>';
+         });
+    }
+
+    document.querySelectorAll('.record-button').forEach(button => {
+        button.setAttribute('data-original-title', button.title);
+        button.addEventListener('click', function() {
+            if (!recognition) return;
+            const targetId = button.getAttribute('data-target');
+            const targetTextareaElement = document.getElementById(targetId);
+            if (!targetTextareaElement) return;
+
+            if (recognition.isStarted && currentTextarea === targetTextareaElement) {
+                recognition.stop();
+            } else if (!recognition.isStarted) {
+                currentTextarea = targetTextareaElement;
+                try {
+                    recognition.start();
+                } catch (e) {
+                     console.error("Error starting recognition:", e);
+                     if (currentTextarea) {
+                         button.innerHTML = '<i class="fas fa-microphone"></i>';
+                         button.classList.remove('btn-warning');
+                         button.classList.add('btn-danger');
+                         button.title = button.getAttribute('data-original-title') || 'Record Diagnosis';
+                         currentTextarea = null;
+                     }
+                     recognition.isStarted = false;
+                }
+            } else if (recognition.isStarted && currentTextarea !== targetTextareaElement) {
+                 const activeButton = document.querySelector(`.record-button[data-target="${currentTextarea.id}"]`);
+                 if(activeButton) {
+                     activeButton.classList.add('border', 'border-dark');
+                     setTimeout(() => { activeButton.classList.remove('border', 'border-dark'); }, 1500);
+                 }
+             }
+        });
+    });
+
+    // Conditional Field Visibility Script (MODIFIED)
+    document.addEventListener('DOMContentLoaded', function() {
+        const certificateTypeSelect = document.getElementById('id_certificate_type');
+        
+        // Get references to all potentially conditional field wrappers
+        const diagnosisField = document.querySelector('.diagnosis-field');
+        const notesField = document.querySelector('.notes-field');
+        const startDateField = document.querySelector('.sick-leave-start-date-field');
+        const otherSickLeaveFields = document.querySelector('.other-sick-leave-fields');
+        const chronicIllnessPathologyField = document.querySelector('.chronic-illness-pathology-field');
+        const chronicIllnessTreatmentsField = document.querySelector('.chronic-illness-treatments-field'); // New selector
+
+        const allConditionalFields = [
+            diagnosisField, notesField, startDateField, otherSickLeaveFields, 
+            chronicIllnessPathologyField, chronicIllnessTreatmentsField
+        ].filter(el => el != null); // Filter out nulls if elements don't exist
+
+        const startDateLabelElement = startDateField ? startDateField.querySelector('label[for="id_sick_leave_start_date"]') : null;
+        let originalStartDateLabel = '';
+        if (startDateLabelElement) {
+            originalStartDateLabel = startDateLabelElement.textContent;
+        }
+
+        function toggleCertificateFields() {
+            if (!certificateTypeSelect) return;
+            const selectedType = certificateTypeSelect.value;
+
+            // 1. Hide all conditional fields by default
+            allConditionalFields.forEach(field => field.classList.add('d-none'));
+
+            // 2. Reset start date label to original
+            if (startDateLabelElement) {
+                startDateLabelElement.textContent = originalStartDateLabel;
+            }
+
+            // 3. Show fields based on selected type
+            switch (selectedType) {
+                case 'general':
+                    if (diagnosisField) diagnosisField.classList.remove('d-none');
+                    if (notesField) notesField.classList.remove('d-none');
+                    break;
+                case 'sick_leave':
+                    if (startDateField) startDateField.classList.remove('d-none');
+                    if (otherSickLeaveFields) otherSickLeaveFields.classList.remove('d-none');
+                    break;
+                case 'chronic_illness':
+                    if (chronicIllnessPathologyField) chronicIllnessPathologyField.classList.remove('d-none');
+                    // For "chronic_illness", only pathology is required according to the new rules.
+                    // If "chronic_illness_treatments" was also required for this type, you would uncomment the next line:
+                    // if (chronicIllnessTreatmentsField) chronicIllnessTreatmentsField.classList.remove('d-none');
+                    break;
+                case 'good_heart':
+                    // No optional fields shown
+                    break;
+                case 'no_contraindication':
+                    // No optional fields shown
+                    break;
+                case 'return_work':
+                    if (startDateField) {
+                        startDateField.classList.remove('d-none');
+                        if (startDateLabelElement) {
+                            startDateLabelElement.textContent = "Date de reprise du travail";
+                        }
+                    }
+                    break;
+                default:
+                    // For any other or unhandled type, perhaps show diagnosis and notes as a fallback
+                    // or keep all hidden as per the default.
+                    // For now, keeping all hidden by default if type is not matched.
+                    break;
+            }
+        }
+
+        if (certificateTypeSelect) {
+            certificateTypeSelect.addEventListener('change', toggleCertificateFields);
+            toggleCertificateFields(); // Run once on load to set initial state
+        }
+    });
+</script>
+{% endblock %}

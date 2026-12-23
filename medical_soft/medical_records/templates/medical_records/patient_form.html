@@ -1,0 +1,176 @@
+<!-- medical_records/templates/medical_records/patient_form.html -->
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>{% if form_type == 'Add' %}Add New Patient{% else %}Edit Patient{% endif %}</h2>
+    <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="pills-profile-tab" data-bs-toggle="pill"
+                    data-bs-target="#pills-profile" type="button" role="tab" aria-controls="pills-profile"
+                    aria-selected="true">Patient Profile
+            </button>
+        </li>
+        {% if form_type == 'Edit' %}
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="pills-medical-history-tab" data-bs-toggle="pill"
+                    data-bs-target="#pills-medical-history" type="button" role="tab"
+                    aria-controls="pills-medical-history" aria-selected="false">Medical History
+            </button>
+        </li>
+        {% endif %}
+    </ul>
+    <div class="tab-content" id="pills-tabContent">
+        <div class="tab-pane fade show active" id="pills-profile" role="tabpanel"
+             aria-labelledby="pills-profile-tab">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                {# Render other fields using bootstrap_field #}
+                {% bootstrap_field form.first_name %}
+                {% bootstrap_field form.last_name %}
+                {% bootstrap_field form.gender %}
+                {% bootstrap_field form.height %}
+                {% bootstrap_field form.phone_number %}
+                {% bootstrap_field form.address %}
+
+                {# Explicitly render the date_of_birth field #}
+                <div class="mb-3">
+                    <label for="{{ form.date_of_birth.id_for_label }}" class="form-label">{{ form.date_of_birth.label }}</label>
+                    <input type="date"
+                           name="{{ form.date_of_birth.name }}"
+                           id="{{ form.date_of_birth.id_for_label }}"
+                           class="form-control"
+                           {% if form.date_of_birth.value %}value="{{ form.date_of_birth.value|date:'Y-m-d' }}"{% endif %}
+                           >
+                    {% if form.date_of_birth.errors %}
+                        <div class="invalid-feedback">
+                            {{ form.date_of_birth.errors|join:", " }}
+                        </div>
+                    {% endif %}
+                </div>
+                
+                {% bootstrap_field form.profile_image %}
+
+                <!-- Webcam Capture Section -->
+                <div class="mb-3">
+                    <button type="button" class="btn btn-sm btn-danger" id="webcam_capture" title="Open Webcam">
+                        <i class="fas fa-camera" style="font-size: 1.5em;"></i>
+                    </button>
+                    <input type="hidden" id="captured_image_data" name="captured_image_data">
+                    <div id="image_preview" style="margin-top: 10px;">
+                        <!-- Image preview will be displayed here -->
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">{% if form_type == 'Add' %}Add Patient{% else %}Save
+                    Changes{% endif %}</button>
+                <a href="{% url 'medical_records:patient_list' %}" class="btn btn-secondary ms-2">Cancel</a>
+            </form>
+        </div>
+        {% if form_type == 'Edit' %}
+        <div class="tab-pane fade" id="pills-medical-history" role="tabpanel"
+             aria-labelledby="pills-medical-history-tab">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="medical_history_form_submitted" value="1">
+                {% bootstrap_form medical_history_form %}
+                <button type="submit" class="btn btn-primary">Save Medical History</button>
+                <a href="{% url 'medical_records:patient_detail' pk=patient.pk %}"
+                   class="btn btn-secondary ms-2">Cancel</a>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Webcam Modal -->
+<div class="modal fade" id="webcamModal" tabindex="-1" aria-labelledby="webcamModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="webcamModalLabel">Webcam Capture</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <video id="webcam_stream" width="460" height="320" autoplay></video>
+                <canvas id="webcam_canvas" width="460" height="320" style="display:none;"></canvas>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="capture_button">Take Picture</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ block.super }}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const webcamCaptureButton = document.getElementById('webcam_capture');
+    const webcamModal = new bootstrap.Modal(document.getElementById('webcamModal'));
+    const webcamStream = document.getElementById('webcam_stream');
+    const webcamCanvas = document.getElementById('webcam_canvas');
+    const captureButton = document.getElementById('capture_button');
+    const capturedImageDataInput = document.getElementById('captured_image_data');
+    const imagePreview = document.getElementById('image_preview');
+
+    webcamCaptureButton.addEventListener('click', function() {
+        webcamModal.show();
+        startWebcam();
+    });
+
+    function startWebcam() {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            navigator.mediaDevices.getUserMedia({ video: true })
+                .then(function(stream) {
+                    webcamStream.srcObject = stream;
+                })
+                .catch(function(error) {
+                    console.error("Error accessing webcam:", error);
+                    alert("Error accessing webcam. Please make sure you have a webcam and that the browser has permission to use it.  Also, this feature requires a secure (HTTPS) connection.");
+                });
+        } else {
+            alert('Sorry, your browser doesn\'t support webcam access!');
+        }
+    }
+
+    captureButton.addEventListener('click', function() {
+        const context = webcamCanvas.getContext('2d');
+        context.drawImage(webcamStream, 0, 0, 460, 320);
+        const imageDataURL = webcamCanvas.toDataURL('image/jpeg'); // or 'image/png'
+
+        capturedImageDataInput.value = imageDataURL;
+
+        // Display the captured image
+        const img = document.createElement('img');
+        img.src = imageDataURL;
+        img.style.maxWidth = '200px';
+        imagePreview.innerHTML = ''; // Clear previous preview
+        imagePreview.appendChild(img);
+
+        // Stop the webcam stream
+        const stream = webcamStream.srcObject;
+        const tracks = stream.getTracks();
+        tracks.forEach(track => track.stop());
+        webcamStream.srcObject = null;
+
+        webcamModal.hide();
+    });
+
+    // Ensure the webcam stream is stopped when the modal is hidden
+    webcamModal._element.addEventListener('hidden.bs.modal', function () {
+        if (webcamStream.srcObject) {
+            const stream = webcamStream.srcObject;
+            const tracks = stream.getTracks();
+            tracks.forEach(track => track.stop());
+            webcamStream.srcObject = null;
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load django_bootstrap5 %}
+
+{% block title %}{{ profile.username }} Profile{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Profile Details: {{ profile.get_full_name|default:profile.username }}</h2>
+
+    <div class="card mb-4">
+        <div class="row g-0">
+            <div class="col-md-3 text-center p-3">
+                {% if profile.profile_image %}
+                    <img src="{{ profile.profile_image.url }}" class="img-fluid rounded-circle mb-3" alt="{{ profile.username }}" style="max-width: 150px; max-height: 150px; object-fit: cover;">
+                {% else %}
+                    <i class="fas fa-user-circle fa-7x text-muted mb-3"></i>
+                {% endif %}
+                <h4>{{ profile.username }}</h4>
+                <span class="badge bg-info">{{ profile.get_user_type_display }}</span>
+            </div>
+            <div class="col-md-9">
+                <div class="card-body">
+                    <h5 class="card-title">User Information</h5>
+                    <hr>
+                    <dl class="row">
+                        <dt class="col-sm-3">Full Name</dt>
+                        <dd class="col-sm-9">{{ profile.get_full_name|default:"N/A" }}</dd>
+
+                        <dt class="col-sm-3">Email</dt>
+                        <dd class="col-sm-9">{{ profile.email|default:"N/A" }}</dd>
+
+                        <dt class="col-sm-3">Phone</dt>
+                        <dd class="col-sm-9">{{ profile.phone_number|default:"N/A" }}</dd>
+
+                        <dt class="col-sm-3">Address</dt>
+                        <dd class="col-sm-9">{{ profile.address|default:"N/A" }}</dd>
+
+                        <dt class="col-sm-3">Joined</dt>
+                        <dd class="col-sm-9">{{ profile.date_joined|date:"F j, Y" }}</dd>
+
+                        <dt class="col-sm-3">Last Login</dt>
+                        <dd class="col-sm-9">{{ profile.last_login|date:"F j, Y, P"|default:"Never" }}</dd>
+                    </dl>
+
+                    {% if doctor_profile %}
+                        <h5 class="card-title mt-4">Doctor Details</h5>
+                        <hr>
+                        <dl class="row">
+                            <dt class="col-sm-3">Speciality</dt>
+                            <dd class="col-sm-9">{{ doctor_profile.speciality|default:"N/A" }}</dd>
+                        </dl>
+                    {% endif %}
+
+                    {# Add similar section for Secretary if needed #}
+                    {# {% if secretary_profile %} ... {% endif %} #}
+
+                    <div class="mt-4">
+                        {% if profile.pk == request.user.pk or request.user.is_staff or request.user.is_superuser %}
+                        <a href="{% url 'accounts:profile_edit' pk=profile.pk %}" class="btn btn-warning me-2">
+                            <i class="fas fa-edit me-1"></i> Edit Profile
+                        </a>
+                        {% endif %}
+                        <a href="{% url 'accounts:profile_list' %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left me-1"></i> Back to List
+                        </a>
+                        {% if profile.pk != request.user.pk %}{% if request.user.is_staff or request.user.is_superuser %}
+                        <a href="{% url 'accounts:profile_delete' pk=profile.pk %}" class="btn btn-danger float-end">
+                            <i class="fas fa-trash-alt me-1"></i> Delete Profile
+                        </a>
+                        {% endif %}{% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

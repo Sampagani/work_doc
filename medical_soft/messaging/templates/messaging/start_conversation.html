@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load django_bootstrap5 %}
+
+{% block title %}Start New Conversation{% endblock %}
+
+{% block content %}
+<div class="container-fluid pt-3">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <h2 class="mb-4 text-center">Start a New Conversation</h2>
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <form method="post" id="startConversationForm">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            {% bootstrap_field form.recipient_username layout='vertical' field_class="form-control-lg" %}
+                            <div id="user-search-results" class="list-group mt-1" style="max-height: 200px; overflow-y: auto; display: none; border: 1px solid #dee2e6; border-radius: .375rem;">
+                                <!-- Search results will appear here -->
+                            </div>
+                            {% bootstrap_field form.recipient layout='vertical' %} {# Hidden field #}
+                             {% if form.recipient.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.recipient.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            {% bootstrap_field form.initial_message layout='vertical' field_class="form-control-lg" %}
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-paper-plane me-2"></i>Start Conversation & Send
+                            </button>
+                            <a href="{% url 'messaging:inbox' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-1"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                     {% if user_results and not form.is_bound %} {# Show initial search results if any from POST validation failure #}
+                        <div class="mt-3">
+                            <p class="text-muted small">Previous search results for "{{ recipient_username_query }}":</p>
+                            <div class="list-group" style="max-height: 150px; overflow-y: auto;">
+                                {% for user_res in user_results %}
+                                <a href="#" class="list-group-item list-group-item-action select-user-from-list" data-user-id="{{ user_res.pk }}" data-user-username="{{ user_res.username }}" data-user-fullname="{{ user_res.get_full_name|default:user_res.username }}">
+                                    {{ user_res.get_full_name|default:user_res.username }} ({{ user_res.username }})
+                                </a>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ block.super }}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('id_recipient_username');
+    const resultsContainer = document.getElementById('user-search-results');
+    const recipientHiddenInput = document.getElementById('id_recipient');
+    let searchTimeout;
+
+    if (searchInput && resultsContainer && recipientHiddenInput) {
+        searchInput.addEventListener('input', function() {
+            clearTimeout(searchTimeout);
+            const query = this.value.trim();
+            resultsContainer.innerHTML = ''; // Clear previous results
+            resultsContainer.style.display = 'none';
+            recipientHiddenInput.value = ''; // Clear hidden input if user types again
+
+            if (query.length < 2) {
+                return;
+            }
+
+            searchTimeout = setTimeout(() => {
+                fetch(`{% url 'messaging:ajax_search_users' %}?q=${encodeURIComponent(query)}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.users && data.users.length > 0) {
+                            resultsContainer.style.display = 'block';
+                            data.users.forEach(user => {
+                                const item = document.createElement('a');
+                                item.href = '#';
+                                item.classList.add('list-group-item', 'list-group-item-action', 'p-2');
+                                
+                                let userDisplay = `<span class="fw-medium">${user.full_name || user.username}</span> <small class="text-muted">(@${user.username})</small>`;
+                                if (user.profile_image_url) {
+                                    userDisplay = `<img src="${user.profile_image_url}" alt="${user.username}" class="rounded-circle me-2" style="width:25px; height:25px; object-fit:cover;"> ${userDisplay}`;
+                                } else {
+                                     userDisplay = `<span class="me-2 bg-secondary text-white rounded-circle d-inline-flex align-items-center justify-content-center" style="width:25px; height:25px; font-size:0.8rem;">${user.username.charAt(0).toUpperCase()}</span> ${userDisplay}`;
+                                }
+                                item.innerHTML = userDisplay;
+
+                                item.addEventListener('click', function(e) {
+                                    e.preventDefault();
+                                    searchInput.value = user.full_name || user.username; // Display name in search box
+                                    recipientHiddenInput.value = user.id; // Set the hidden input
+                                    resultsContainer.innerHTML = '';
+                                    resultsContainer.style.display = 'none';
+                                });
+                                resultsContainer.appendChild(item);
+                            });
+                        } else {
+                            const noResultsItem = document.createElement('div');
+                            noResultsItem.classList.add('list-group-item', 'text-muted', 'p-2');
+                            noResultsItem.textContent = 'No users found.';
+                            resultsContainer.appendChild(noResultsItem);
+                            resultsContainer.style.display = 'block';
+                        }
+                    })
+                    .catch(error => console.error('Error fetching users:', error));
+            }, 300); // Debounce search
+        });
+
+        // To handle selection from pre-filled list on form validation error
+        document.querySelectorAll('.select-user-from-list').forEach(item => {
+            item.addEventListener('click', function(e) {
+                e.preventDefault();
+                searchInput.value = this.dataset.userFullname;
+                recipientHiddenInput.value = this.dataset.userId;
+                document.querySelector('.list-group').style.display = 'none'; // Hide this list
+            });
+        });
+
+        // Hide results if clicked outside
+        document.addEventListener('click', function(e) {
+            if (!searchInput.contains(e.target) && !resultsContainer.contains(e.target)) {
+                resultsContainer.style.display = 'none';
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

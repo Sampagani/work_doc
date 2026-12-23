@@ -1,0 +1,46 @@
+
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+{% load crispy_forms_tags %}
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-md-3">
+            {% include 'includes/sidebar.html' with consultation=analyses_test.consultation analyses_test=analyses_test active_tab='analyses_update' %}
+        </div>
+        <!-- Main Content Area -->
+        <div class="col-md-9">
+            <h2>Update Analyses Test Results</h2>
+            <p><strong>Patient:</strong> {{ analyses_test.patient.first_name }} {{ analyses_test.patient.last_name }}</p>
+            <p><strong>Doctor:</strong> {{ analyses_test.doctor.first_name }} {{ analyses_test.doctor.last_name }}</p>
+            <p><strong>Created at:</strong> {{ analyses_test.created_at }}</p>
+            <p><strong>Medical Tests:</strong></p>
+            <ul>
+                {% for result in analyses_test.test_results.all %}
+                    <li>{{ result.medical_test.name_en }} / {{ result.medical_test.name_fr }}</li>
+                {% endfor %}
+            </ul>
+            <form method="post">
+                {% csrf_token %}
+                {{ formset.management_form }}
+                {% for form in formset %}
+                    {% if form.instance.medical_test %}
+                        <div class="mb-3">
+                            <label class="form-label">Enter Result for {{ form.instance.medical_test.name_en }}/{{ form.instance.medical_test.name_fr }}:</label>
+                            {{ form.test_result }}
+                        </div>
+                    {% else %}
+                        <div class="mb-3">
+                            <label class="form-label">Enter Result:</label>
+                            {{ form.test_result }}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+                <button type="submit" class="btn btn-primary">Update Results</button>
+                <a href="{% url 'analyses:analyses_test_detail' pk=analyses_test.pk %}" class="btn btn-secondary ms-2">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

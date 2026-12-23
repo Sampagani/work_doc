@@ -1,0 +1,101 @@
+<!-- prescriptions/templates/prescriptions/prescription_type_form_dell_item.html -->
+{% extends 'base.html' %}
+{% load static %}
+{% load django_bootstrap5 %}
+
+{% block title %}Manage Special Prescription Items - {{ consultation.patient.first_name }} {{ consultation.patient.last_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4">Manage Items for Special Prescription</h2>
+    <div class="card shadow-sm">
+        <div class="card-header bg-danger text-white"> {# Highlight that this is for deletion/management #}
+            <h5 class="mb-0"><i class="fas fa-edit me-2"></i>Manage Prescription Items</h5>
+        </div>
+        <div class="card-body">
+            <p><strong>Patient:</strong> {{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }}</p>
+            <p><strong>Consultation Date:</strong> {{ consultation.started_at|date:"j F Y, P" }}</p>
+
+            {% if prescription_items %}
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-1"></i>
+                    Click the <span class="badge bg-danger"><i class="fas fa-trash-alt"></i></span> button to remove an item. Changes are saved immediately.
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover" id="prescription-items-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Medicine</th>
+                                <th>Dosage</th>
+                                <th>Form</th>
+                                <th>Frequency</th>
+                                <th>Duration</th>
+                                <th>Instructions</th>
+                                <th class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for item in prescription_items %}
+                            <tr id="item-row-{{ item.id }}">
+                                <td>{{ item.medicine.Nom }}</td>
+                                <td>{{ item.dosage }}</td>
+                                <td>{{ item.get_form_display }}</td>
+                                <td>{{ item.get_frequency_display }}</td>
+                                <td>{{ item.quantity }}</td>
+                                <td>{{ item.instructions|default:"-" }}</td>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-danger btn-sm delete-item-btn"
+                                            data-item-id="{{ item.id }}"
+                                            data-item-name="{{ item.medicine.Nom }}"
+                                            title="Delete Item">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="alert alert-warning">No items found in the current special prescription to manage.</div>
+            {% endif %}
+
+            <div class="mt-4">
+                <a href="{% url 'prescriptions:special_prescription_form' %}?consultation_id={{ consultation.id }}" class="btn btn-primary">
+                    <i class="fas fa-plus me-1"></i> Add/Edit Prescription
+                </a>
+                <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-secondary ms-2">
+                   <i class="fas fa-arrow-left me-1"></i> Back to Consultation
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden form for deletion submission -->
+    <form id="deleteItemForm" method="post" style="display:none;">
+        {% csrf_token %}
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ block.super }}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const deleteButtons = document.querySelectorAll('.delete-item-btn');
+    const deleteForm = document.getElementById('deleteItemForm');
+
+    deleteButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const itemId = this.dataset.itemId;
+            const itemName = this.dataset.itemName;
+
+            if (confirm(`Are you sure you want to delete "${itemName}" from the prescription? This action is immediate.`)) {
+                deleteForm.action = `/prescriptions/delete-item/${itemId}/`;
+                deleteForm.submit();
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

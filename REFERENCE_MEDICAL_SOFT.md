@@ -1,0 +1,1730 @@
+# Medical Soft : document de référence complet
+
+> Application Django de gestion de cabinet médical : patients, rendez-vous, consultations, ordonnances, analyses, certificats, facturation, messagerie et calcul de risque cardiovasculaire.
+
+**Version analysée :** le code corrigé du dossier `medical_soft/` de ce dépôt. Si ces corrections ne sont pas installées sur votre PC, votre application se comporte différemment sur les points des sections [6.4](#64-ce-que-les-corrections-ont-changé) et [18.1](#181-bugs-critiques-corrigés).
+
+**Comment lire les constats :**
+
+| Marque | Sens |
+|---|---|
+| ✅ Testé | Reproduit en exécutant l'application sur une base temporaire, avec des patients fictifs |
+| 📖 Lu | Constaté dans le code, non exécuté |
+| 💡 Avis | Jugement ou recommandation |
+
+**Ce qui n'a pas été examiné :** votre vraie base de données, le dossier `media` (photos et fichiers des patients), l'impression sur une vraie imprimante, la webcam, la dictée vocale et la justesse médicale des calculateurs.
+
+---
+
+## Sommaire
+
+1. [L'essentiel en une page](#1-lessentiel-en-une-page)
+2. [Architecture technique](#2-architecture-technique)
+3. [Tous les paramètres](#3-tous-les-paramètres)
+4. [Données : modèles et champs](#4-données--modèles-et-champs)
+5. [Toutes les relations](#5-toutes-les-relations)
+6. [Rôles et droits d'accès](#6-rôles-et-droits-daccès)
+7. [Fonctionnalités par module](#7-fonctionnalités-par-module)
+8. [Parcours utilisateur](#8-parcours-utilisateur)
+9. [Interface (UI)](#9-interface-ui)
+10. [Interactions écran par écran](#10-interactions-écran-par-écran)
+11. [Documents imprimables](#11-documents-imprimables)
+12. [Règles de calcul et règles métier](#12-règles-de-calcul-et-règles-métier)
+13. [Toutes les adresses (routes)](#13-toutes-les-adresses-routes)
+14. [Tous les formulaires](#14-tous-les-formulaires)
+15. [Points d'accès JSON](#15-points-daccès-json)
+16. [Commandes, administration et outils internes](#16-commandes-administration-et-outils-internes)
+17. [Critique UX](#17-critique-ux)
+18. [Bugs et risques](#18-bugs-et-risques)
+19. [Code et fonctions inutilisés](#19-code-et-fonctions-inutilisés)
+20. [Plan d'action proposé](#20-plan-daction-proposé)
+21. [Glossaire](#21-glossaire)
+
+---
+
+## 1. L'essentiel en une page
+
+**À quoi sert l'application.** Suivre un patient de la salle d'attente à la facture : rendez-vous, liste d'attente, consultation, documents imprimés, facture créée automatiquement à la fin.
+
+**Pour qui.** Un cabinet avec un ou plusieurs médecins et une secrétaire. L'orientation est cardiologique : ECG, calculateurs SCORE2, certificat de bonne santé cardiaque.
+
+| Élément | Nombre |
+|---|---|
+| Modules (apps Django) | 11 |
+| Modèles de données | 27 |
+| Champs | 208 |
+| Relations | 38 |
+| Adresses (hors administration) | 85 |
+| Formulaires | 27 |
+| Fichiers d'écran (templates) | 86, dont 12 inutilisés |
+| Lignes de Python (hors migrations) | environ 6 200 |
+
+**Points forts**
+
+- Le parcours de consultation est complet et tout part d'une seule page.
+- Les ordonnances vont vite : recherche de médicament, valeurs par défaut, impression A5 recto verso.
+- Le rapport patient montre ce qui a changé d'une ordonnance à l'autre et l'évolution des analyses.
+- Les 115 pages parcourues automatiquement en compte médecin se sont ouvertes sans erreur ✅.
+
+**À traiter en premier**
+
+1. Le calculateur **SCORE2-OP est désactivé** : ses coefficients sont à remplacer et à faire valider.
+2. Aucun fichier `manage.py` ni `requirements.txt` : l'installation n'est pas reproductible ([18.4](#184-installation-et-exploitation)).
+3. Les réglages du cabinet sont à vérifier : horaires, jour de fermeture et fuseau horaire.
+
+Les 7 bugs critiques et les 19 bugs importants trouvés à l'analyse sont traités ([section 18](#181-bugs-critiques-corrigés)).
+
+---
+
+## 2. Architecture technique
+
+### 2.1 Composants
+
+| Couche | Technologie | Remarque |
+|---|---|---|
+| Serveur | Django (projet généré avec la 5.0, testé avec la 5.1.15) | Votre version exacte est inconnue, faute de `requirements.txt` |
+| Base de données | SQLite, fichier `db.sqlite3` | Convient à un petit cabinet sur un seul poste serveur |
+| Écrans | Templates Django rendus par le serveur | Pas de React ni de Vue |
+| Style | Bootstrap 5 (local) et CSS dans chaque page | |
+| Icônes | Font Awesome 6 | **Chargé depuis Internet** (cdnjs) |
+| Graphiques | Chart.js | Local dans `base.html`, chargé depuis Internet dans le rapport de revenus |
+| JavaScript | JavaScript simple et jQuery 3.6 (local) | |
+| Images | Pillow | Redimensionnement des photos de patients |
+| Historique | django-simple-history | Conserve les anciennes versions de certaines fiches |
+| Fichiers statiques | WhiteNoise | |
+
+Paquets déclarés dans l'application : `django-bootstrap5`, `django-crispy-forms` avec le pack Bootstrap 5, `djangorestframework`, `django-simple-history`, `django-cors-headers`, `django-chartjs`, `whitenoise`, `Pillow`. `djangorestframework` est installé, mais aucune API REST n'est définie. `docxtpl` et des outils Windows sont utilisés seulement par `prescriptions/utils.py`, un fichier que rien n'appelle.
+
+### 2.2 Modules
+
+| Module | Responsabilité | Dépend surtout de |
+|---|---|---|
+| `accounts` | Utilisateurs, rôles, connexion, protection des accès | aucun |
+| `medical_records` | Patients, antécédents, liste d'attente, consultations, actes, ECG, fichiers, médicaments | `accounts` |
+| `appointments` | Rendez-vous et calendrier | `medical_records` |
+| `prescriptions` | Ordonnances normales et spéciales | `medical_records` |
+| `analyses` | Demandes d'analyses et résultats | `medical_records` |
+| `orientations` | Lettres d'orientation et certificats | `medical_records` |
+| `billing` | Factures, paiements, revenus | `medical_records` |
+| `riskcalculation` | SCORE2, SCORE2-OP, SCORE2-Diabetes | `medical_records` |
+| `messaging` | Messages entre utilisateurs | `accounts` |
+| `dashboard` | Catalogues : médicaments, analyses, actes | `medical_records`, `analyses` |
+| `progressive_web_app` | Coquille vide : l'application n'est pas installable sur téléphone | aucun |
+
+### 2.3 Chemin d'une requête
+
+```mermaid
+flowchart LR
+    N[Navigateur] --> S[SecurityMiddleware] --> W[WhiteNoise] --> SE[Session] --> CO[CORS] --> CS[CSRF] --> AU[Authentification]
+    AU --> ST{StaffAccessMiddleware}
+    ST -- non connecté --> L[Page de connexion]
+    ST -- rôle patient --> F[Refus 403]
+    ST -- médecin ou secrétaire --> V[Vue] --> T[Écran HTML]
+    V <--> D[(SQLite)]
+```
+
+---
+
+## 3. Tous les paramètres
+
+### 3.1 Variables du fichier `.env`
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `DJANGO_SECRET_KEY` | aucun, **obligatoire** | Clé de chiffrement des sessions. L'application refuse de démarrer sans elle. À garder secrète |
+| `DJANGO_DEBUG` | `False` | `True` sur le poste de développement seulement |
+| `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` | Adresses autorisées, séparées par des virgules |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | vide | Origines autorisées pour les formulaires en HTTPS |
+| `DJANGO_CORS_ALLOWED_ORIGINS` | vide | Autres sites autorisés à lire l'application |
+| `DJANGO_SECURE_COOKIES` | l'inverse de `DEBUG` | Cookies envoyés en HTTPS uniquement. **À mettre à `False` si le cabinet utilise l'application en HTTP local**, sinon la connexion échoue |
+
+### 3.2 Réglages fixes (`config/settings.py`)
+
+| Réglage | Valeur | Commentaire |
+|---|---|---|
+| `LANGUAGE_CODE` | `fr` | Dates en français, mais textes d'écran en anglais |
+| `CLINIC_OPENING_TIME`, `CLINIC_CLOSING_TIME` | 9 h, 17 h | 💡 Heures utilisées pour les suivis. À adapter au cabinet |
+| `CLINIC_CLOSED_WEEKDAYS` | `{4}` (vendredi) | 💡 Jours sans suivi ; 0 = lundi, 6 = dimanche |
+| `TIME_ZONE` | `Europe/Paris` | 💡 La monnaie affichée est le DA. Si le cabinet est en Algérie, utiliser `Africa/Algiers` : sinon l'heure est décalée d'une heure en été |
+| `AUTH_USER_MODEL` | `accounts.UserProfile` | Utilisateur personnalisé |
+| `LOGIN_URL` | `accounts:login` | |
+| `STATIC_ROOT` | `staticfiles` | |
+| `STATICFILES_STORAGE` | WhiteNoise compressé | Réglage supprimé dans Django 5.1, donc ignoré à partir de cette version ; il faut passer par `STORAGES` |
+| `MEDIA_ROOT` | `media/` | Photos, ECG et fichiers des patients |
+| `CRISPY_TEMPLATE_PACK` | `bootstrap5` | |
+| `HOSPITAL_NAME`, `HOSPITAL_ADDRESS`, `HOSPITAL_CONTACT` | textes d'exemple (« My Clinic »…) | Jamais personnalisés ; ils ne servent qu'à un modèle de lettre inutilisé |
+| `PWA_APP_*` | nom, couleur `#007bff`, icônes… | Sans effet : aucun manifeste ni service worker |
+| `LOGGING` | console, pour `prescriptions` | |
+
+### 3.3 Valeurs écrites en dur dans le code
+
+Aucun écran ne permet de les changer.
+
+| Valeur | Réglage actuel | Module |
+|---|---|---|
+| Durée d'un rendez-vous | 20 minutes | `appointments` |
+| Jours affichés dans le calendrier | 6 jours, du samedi au jeudi | `appointments` |
+| Patients par page | 15 | `medical_records` |
+| Rendez-vous par page | 10 | `appointments` |
+| Factures par page | 10 | `billing` |
+| Certificats par page | 15 | `orientations` |
+| Consultations par page dans l'historique | 5 | `medical_records` |
+| Ordonnances listées | 10 dernières | `prescriptions` |
+| Médicaments sur le recto de l'ordonnance | 10 | `prescriptions` |
+| Validité d'une ordonnance | 30 jours | `prescriptions` |
+| Patient « en retard » | 90 jours ou plus sans visite | `medical_records` |
+| Patient « vu récemment » | moins de 30 jours | `medical_records` |
+| Taille maximale des photos | 300 × 300 pixels | `medical_records` |
+| Délais de suivi proposés | 1 ou 2 semaines ; 1, 2 ou 3 mois | `medical_records` |
+| Valeurs par défaut d'un médicament prescrit | 1.0, comprimé, par jour, 3 mois | `prescriptions` |
+| Monnaie | « DA », écrite dans les textes | `billing` |
+| Langue de la dictée vocale | `fr-FR` | `medical_records`, `orientations` |
+
+---
+
+## 4. Données : modèles et champs
+
+Tableaux générés depuis le code. « Obligatoire » décrit la règle du modèle ; un formulaire peut être plus strict.
+
+> **Attention :** deux modèles différents s'appellent `MedicalTest`. Celui de `analyses` sert réellement aux demandes d'analyses. Celui de `medical_records`, avec `TestOrder`, n'a aucun bouton dans l'interface.
+
+#### `accounts.UserProfile`
+
+Table `accounts_userprofile` · tri par défaut : aucun · historique des modifications : oui · dans l'admin : oui
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `password` | CharField | oui |  | max 128 |
+| `last_login` | DateTimeField | non |  |  |
+| `is_superuser` | BooleanField | non | `False` |  |
+| `username` | CharField | oui |  | max 150 ; unique |
+| `first_name` | CharField | non |  | max 150 |
+| `last_name` | CharField | non |  | max 150 |
+| `email` | CharField | non |  | max 254 |
+| `is_staff` | BooleanField | non | `False` |  |
+| `is_active` | BooleanField | non | `True` |  |
+| `date_joined` | DateTimeField | non | `now()` |  |
+| `user_type` | CharField | non | `'patient'` | max 20 ; valeurs : `doctor` (Doctor), `secretary` (Secretary), `patient` (Patient) |
+| `profile_image` | FileField | non |  | max 100 ; dossier `media/profile_images/` |
+| `phone_number` | CharField | non |  | max 20 |
+| `address` | CharField | non |  | max 255 |
+| `social_media_accounts` | JSONField | non |  |  |
+| `created_at` | DateTimeField | auto |  | rempli à la création |
+| `updated_at` | DateTimeField | auto |  | mis à jour à chaque enregistrement |
+| `groups` | ManyToManyField | non |  | → `auth.Group` ; suppression : **—** ; accès inverse `user_profiles_groups` |
+| `user_permissions` | ManyToManyField | non |  | → `auth.Permission` ; suppression : **—** ; accès inverse `user_profiles_permissions` |
+
+Propriétés et méthodes : `save_without_historical_record`.
+
+#### `accounts.Doctor`
+
+Table `accounts_doctor` · tri par défaut : aucun · historique des modifications : oui · dans l'admin : oui
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `user_profile` | OneToOneField | oui |  | → `accounts.UserProfile` ; suppression : **CASCADE** ; accès inverse `doctor_profile` ; clé primaire |
+| `speciality` | CharField | oui |  | max 100 |
+| `created_at` | DateTimeField | auto |  | rempli à la création |
+| `updated_at` | DateTimeField | auto |  | mis à jour à chaque enregistrement |
+
+Propriétés et méthodes : `save_without_historical_record`.
+
+#### `accounts.Secretary`
+
+Table `accounts_secretary` · tri par défaut : aucun · historique des modifications : oui · dans l'admin : oui
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `user_profile` | OneToOneField | oui |  | → `accounts.UserProfile` ; suppression : **CASCADE** ; accès inverse `secretary_profile` ; clé primaire |
+| `created_at` | DateTimeField | auto |  | rempli à la création |
+| `updated_at` | DateTimeField | auto |  | mis à jour à chaque enregistrement |
+
+Propriétés et méthodes : `save_without_historical_record`.
+
+#### `medical_records.Patient`
+
+Table `medical_records_patient` · tri par défaut : aucun · historique des modifications : oui · dans l'admin : oui
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `legacy_uuid` | CharField | non |  | max 36 ; unique ; Reference UUID from the old system. Can be left blank. |
+| `first_name` | CharField | oui |  | max 100 |
+| `last_name` | CharField | oui |  | max 100 |
+| `date_of_birth` | DateField | oui |  |  |
+| `gender` | CharField | oui |  | max 10 ; valeurs : `male` (Male), `female` (Female), `other` (Other) |
+| `phone_number` | CharField | non |  | max 20 |
+| `address` | CharField | non |  | max 255 |
+| `profile_image` | FileField | non |  | max 100 ; dossier `media/patient_images/` |
+| `height` | CharField | non |  | max 10 |
+| `created_at` | DateTimeField | auto |  | rempli à la création |
+| `updated_at` | DateTimeField | auto |  | mis à jour à chaque enregistrement |
+
+Propriétés et méthodes : `clean`, `age`, `save_without_historical_record`.
+
+#### `medical_records.WaitingList`
+
+Table `medical_records_waitinglist` · tri par défaut : `added_at` · historique des modifications : non · dans l'admin : oui
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `patient` | OneToOneField | oui |  | → `medical_records.Patient` ; suppression : **CASCADE** ; accès inverse `waiting_list_entry` |
+| `added_at` | DateTimeField | auto |  | rempli à la création |
+
+#### `medical_records.MedicalHistory`
+
+Table `medical_records_medicalhistory` · tri par défaut : aucun · historique des modifications : oui · dans l'admin : oui
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `patient` | OneToOneField | oui |  | → `medical_records.Patient` ; suppression : **CASCADE** ; accès inverse `medical_history` |
+| `past_illnesses` | TextField | non |  |  |
+| `surgeries` | TextField | non |  |  |
+| `allergies` | TextField | non |  |  |
+| `vaccinations` | TextField | non |  |  |
+| `family_history` | TextField | non |  |  |
+| `created_at` | DateTimeField | auto |  | rempli à la création |
+| `updated_at` | DateTimeField | auto |  | mis à jour à chaque enregistrement |
+
+Propriétés et méthodes : `save_without_historical_record`.
+
+#### `medical_records.Consultation`
+
+Table `medical_records_consultation` · tri par défaut : aucun · historique des modifications : non · dans l'admin : oui
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `patient` | ForeignKey | oui |  | → `medical_records.Patient` ; suppression : **CASCADE** ; accès inverse `patient_consultations` |
+| `doctor` | ForeignKey | oui |  | → `accounts.UserProfile` ; suppression : **CASCADE** ; accès inverse `doctor_consultations` |
+| `started_at` | DateTimeField | auto |  | rempli à la création |
+| `ended_at` | DateTimeField | non |  |  |
+| `type` | CharField | non | `'general'` | max 20 ; valeurs : `general` (General), `specialist` (Specialist), `follow_up` (Follow-up) |
+| `status` | CharField | non | `'scheduled'` | max 20 ; valeurs : `scheduled` (Scheduled), `in_progress` (In Progress), `completed` (Completed), `cancelled` (Cancelled) |
+| `blood_pressure` | CharField | non |  | max 20 |
+| `temperature` | CharField | non |  | max 10 |
+| `heart_rate` | IntegerField | non |  |  |
+| `weight` | CharField | non |  | max 10 |
+| `chief_complaint` | TextField | non |  |  |
+| `physical_examination` | TextField | non |  |  |
+| `clinical_notes` | TextField | non |  |  |
+| `diagnosis` | TextField | non |  |  |
+
+#### `medical_records.MedicalAct`
+
+Table `medical_records_medicalact` · tri par défaut : aucun · historique des modifications : non · dans l'admin : oui
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `name` | CharField | oui |  | max 200 |
+| `description` | TextField | non |  |  |
+| `price` | DecimalField | non |  | 10 chiffres dont 2 décimales |
+
+#### `medical_records.ConsultationAct`
+
+Table `medical_records_consultationact` · tri par défaut : aucun · historique des modifications : non · dans l'admin : oui
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `consultation` | ForeignKey | oui |  | → `medical_records.Consultation` ; suppression : **CASCADE** ; accès inverse `consultationact_set` |
+| `medical_act` | ForeignKey | oui |  | → `medical_records.MedicalAct` ; suppression : **CASCADE** ; accès inverse `consultationact_set` |
+| `performed_at` | DateTimeField | auto |  | rempli à la création |
+| `notes` | TextField | non |  |  |
+| `price` | DecimalField | non |  | 10 chiffres dont 2 décimales |
+
+#### `medical_records.MedicalTest`
+
+Table `medical_records_medicaltest` · tri par défaut : aucun · historique des modifications : non · dans l'admin : oui
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `name` | CharField | oui |  | max 200 |
+| `description` | TextField | non |  |  |
+
+#### `medical_records.TestOrder`
+
+Table `medical_records_testorder` · tri par défaut : aucun · historique des modifications : non · dans l'admin : oui
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `consultation` | ForeignKey | oui |  | → `medical_records.Consultation` ; suppression : **CASCADE** ; accès inverse `test_orders` |
+| `test` | ForeignKey | oui |  | → `medical_records.MedicalTest` ; suppression : **CASCADE** ; accès inverse `testorder_set` |
+| `ordered_at` | DateTimeField | auto |  | rempli à la création |
+| `status` | CharField | non | `'ordered'` | max 20 ; valeurs : `ordered` (Ordered), `in_progress` (In Progress), `completed` (Completed), `cancelled` (Cancelled) |
+| `results` | TextField | non |  |  |
+
+#### `medical_records.Medicine`
+
+Table `medical_records_medicine` · tri par défaut : aucun · historique des modifications : non · dans l'admin : oui
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `Nom` | CharField | non |  | max 255 |
+| `Dci` | CharField | non |  | max 255 |
+| `Classe_therapeutique` | CharField | non |  | max 255 |
+| `Classe_pharmacologique` | CharField | non |  | max 255 |
+| `Dosage` | CharField | non |  | max 255 |
+| `Princeps` | CharField | non |  | max 255 |
+| `Conditionnement` | CharField | non |  | max 255 |
+| `Laboratoire` | CharField | non |  | max 255 |
+| `Fome_galenique` | CharField | non |  | max 255 |
+| `Prix` | CharField | non |  | max 255 |
+| `Type` | CharField | non |  | max 255 |
+| `Remboursable` | CharField | non |  | max 255 |
+
+#### `medical_records.ECG`
+
+Table `medical_records_ecg` · tri par défaut : aucun · historique des modifications : non · dans l'admin : oui
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `consultation` | ForeignKey | non |  | → `medical_records.Consultation` ; suppression : **CASCADE** ; accès inverse `ecgs` |
+| `ecg_pdf` | FileField | non |  | max 100 ; dossier `media/ecg_pdfs/` |
+| `notes` | TextField | non |  |  |
+| `created_at` | DateTimeField | auto |  | rempli à la création |
+| `updated_at` | DateTimeField | auto |  | mis à jour à chaque enregistrement |
+
+#### `medical_records.ConsultationFile`
+
+Table `medical_records_consultationfile` · tri par défaut : aucun · historique des modifications : non · dans l'admin : oui
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `consultation` | ForeignKey | oui |  | → `medical_records.Consultation` ; suppression : **CASCADE** ; accès inverse `files` |
+| `file` | FileField | oui |  | max 100 ; dossier `media/consultation_files/` |
+| `description` | TextField | non |  |  |
+| `uploaded_at` | DateTimeField | auto |  | rempli à la création |
+
+#### `appointments.Appointment`
+
+Table `appointments_appointment` · tri par défaut : aucun · historique des modifications : non · dans l'admin : oui
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `patient` | ForeignKey | oui |  | → `medical_records.Patient` ; suppression : **CASCADE** ; accès inverse `appointments` |
+| `date` | DateField | oui |  |  |
+| `start_time` | TimeField | oui |  |  |
+| `end_time` | TimeField | oui |  |  |
+| `status` | CharField | non | `'scheduled'` | max 20 ; valeurs : `scheduled` (Scheduled), `completed` (Completed), `missed` (Missed), `cancelled` (Cancelled) |
+| `created_at` | DateTimeField | auto |  | rempli à la création |
+| `updated_at` | DateTimeField | auto |  | mis à jour à chaque enregistrement |
+| `notes` | TextField | non |  |  |
+
+Propriétés et méthodes : `clean`.
+
+#### `analyses.MedicalTest`
+
+Table `analyses_medicaltest` · tri par défaut : aucun · historique des modifications : non · dans l'admin : oui
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `name_en` | CharField | non |  | max 255 |
+| `name_fr` | CharField | oui |  | max 255 |
+| `normal_range` | CharField | non |  | max 255 |
+| `en_premier` | BooleanField | non | `False` |  |
+
+#### `analyses.AnalysesTest`
+
+Table `analyses_analysestest` · tri par défaut : aucun · historique des modifications : oui · dans l'admin : oui
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `doctor` | ForeignKey | oui |  | → `accounts.UserProfile` ; suppression : **CASCADE** ; accès inverse `analyses_tests` |
+| `patient` | ForeignKey | oui |  | → `medical_records.Patient` ; suppression : **CASCADE** ; accès inverse `analyses_tests` |
+| `consultation` | ForeignKey | oui |  | → `medical_records.Consultation` ; suppression : **CASCADE** ; accès inverse `analyses_tests` |
+| `created_at` | DateTimeField | auto |  | rempli à la création |
+| `updated_at` | DateTimeField | auto |  | mis à jour à chaque enregistrement |
+
+Propriétés et méthodes : `save_without_historical_record`.
+
+#### `analyses.MedicalTestResult`
+
+Table `analyses_medicaltestresult` · tri par défaut : aucun · historique des modifications : oui · dans l'admin : non
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `analyses_test` | ForeignKey | oui |  | → `analyses.AnalysesTest` ; suppression : **CASCADE** ; accès inverse `test_results` |
+| `medical_test` | ForeignKey | oui |  | → `analyses.MedicalTest` ; suppression : **PROTECT** ; accès inverse `test_results` |
+| `test_result` | CharField | non |  | max 255 |
+| `created_at` | DateTimeField | auto |  | rempli à la création |
+| `updated_at` | DateTimeField | auto |  | mis à jour à chaque enregistrement |
+
+Propriétés et méthodes : `save_without_historical_record`.
+
+#### `billing.Invoice`
+
+Table `billing_invoice` · tri par défaut : aucun · historique des modifications : non · dans l'admin : non
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `consultation` | OneToOneField | oui |  | → `medical_records.Consultation` ; suppression : **CASCADE** ; accès inverse `invoice` |
+| `patient` | ForeignKey | oui |  | → `medical_records.Patient` ; suppression : **CASCADE** ; accès inverse `invoices` |
+| `invoice_date` | DateField | auto |  | rempli à la création |
+| `total_amount` | DecimalField | oui |  | 10 chiffres dont 2 décimales |
+| `status` | CharField | non | `'pending'` | max 20 ; valeurs : `pending` (Pending), `partially_paid` (Partially Paid), `paid` (Paid), `cancelled` (Cancelled) |
+| `amount_paid` | DecimalField | non | `0` | 10 chiffres dont 2 décimales |
+| `discount_amount` | DecimalField | non | `0` | 10 chiffres dont 2 décimales |
+| `notes` | TextField | non |  |  |
+| `created_at` | DateTimeField | auto |  | rempli à la création |
+| `updated_at` | DateTimeField | auto |  | mis à jour à chaque enregistrement |
+
+Propriétés et méthodes : `unpaid_amount`.
+
+#### `billing.InvoiceItem`
+
+Table `billing_invoiceitem` · tri par défaut : aucun · historique des modifications : non · dans l'admin : non
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `invoice` | ForeignKey | oui |  | → `billing.Invoice` ; suppression : **CASCADE** ; accès inverse `items` |
+| `medical_act` | ForeignKey | oui |  | → `medical_records.MedicalAct` ; suppression : **PROTECT** ; accès inverse `invoiceitem_set` |
+| `price` | DecimalField | oui |  | 10 chiffres dont 2 décimales |
+
+#### `prescriptions.Prescription`
+
+Table `prescriptions_prescription` · tri par défaut : aucun · historique des modifications : non · dans l'admin : oui
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `doctor` | ForeignKey | oui |  | → `accounts.UserProfile` ; suppression : **PROTECT** ; accès inverse `prescriptions_created` |
+| `patient` | ForeignKey | oui |  | → `medical_records.Patient` ; suppression : **CASCADE** ; accès inverse `prescriptions` |
+| `consultation` | ForeignKey | oui |  | → `medical_records.Consultation` ; suppression : **CASCADE** ; accès inverse `prescriptions` |
+| `prescription_id` | CharField | non | `uuid4()` | max 50 ; unique |
+| `created_at` | DateTimeField | non | `now()` |  |
+| `updated_at` | DateTimeField | auto |  | mis à jour à chaque enregistrement |
+| `valid_until` | DateField | non | `default_valid_until()` |  |
+| `type` | BooleanField | non | `False` |  |
+
+Propriétés et méthodes : `default_valid_until`.
+
+#### `prescriptions.PrescriptionItem`
+
+Table `prescriptions_prescriptionitem` · tri par défaut : aucun · historique des modifications : non · dans l'admin : oui
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `prescription` | ForeignKey | oui |  | → `prescriptions.Prescription` ; suppression : **CASCADE** ; accès inverse `items` |
+| `medicine` | ForeignKey | oui |  | → `medical_records.Medicine` ; suppression : **PROTECT** ; accès inverse `prescriptionitem_set` |
+| `dosage` | DecimalField | non | `1.0` | 4 chiffres dont 1 décimales |
+| `form` | CharField | non | `'comprime'` | max 50 ; valeurs : `comprime` (Comp.), `solution_injectable` (Inj.), `sirop` (Sirop), `gelule` (Gélule), `pommade` (Pom.), `creme` (Crème), `suppositoire` (Supp.), `capsule` (Caps.), `collyre` (Collyre), `boite` (Boite), `autre` (Autre) |
+| `frequency` | CharField | non | `'jour'` | max 10 ; valeurs : `jour` (Jour), `semaine` (Semaine), `15jr` (15 Jours), `21jr` (21 Jours), `mois` (Mois), `boite` (Boite), `---` (---) |
+| `quantity` | CharField | non | `'3mois'` | max 10 ; valeurs : `3mois` (3 mois), `1mois` (1 mois), `21jours` (21 jours), `15jours` (15 jours), `7jours` (7 jours), `boite` (Boite), `---` (---) |
+| `instructions` | TextField | non |  |  |
+
+#### `prescriptions.PrintPosition`
+
+Table `prescriptions_printposition` · tri par défaut : aucun · historique des modifications : non · dans l'admin : non
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `field_name` | CharField | oui |  | max 100 ; unique |
+| `x_position` | IntegerField | non | `0` |  |
+| `y_position` | IntegerField | non | `0` |  |
+
+#### `orientations.OrientationLetter`
+
+Table `orientations_orientationletter` · tri par défaut : `-referral_date` · historique des modifications : non · dans l'admin : non
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `doctor` | ForeignKey | oui |  | → `accounts.UserProfile` ; suppression : **PROTECT** ; accès inverse `orientation_letters` |
+| `patient` | ForeignKey | oui |  | → `medical_records.Patient` ; suppression : **CASCADE** ; accès inverse `orientation_letters` |
+| `consultation` | ForeignKey | oui |  | → `medical_records.Consultation` ; suppression : **CASCADE** ; accès inverse `orientation_letters` |
+| `referral_date` | DateField | auto |  | rempli à la création |
+| `patient_age` | IntegerField | non |  |  |
+| `atcds` | TextField | non |  |  |
+| `motif` | TextField | non | `"Motif d'orientation"` |  |
+| `object_of_orientation` | TextField | non | `'To be determined'` |  |
+| `created_at` | DateTimeField | auto |  | rempli à la création |
+| `updated_at` | DateTimeField | auto |  | mis à jour à chaque enregistrement |
+
+#### `orientations.MedicalCertificate`
+
+Table `orientations_medicalcertificate` · tri par défaut : `-certificate_date` · historique des modifications : non · dans l'admin : non
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `doctor` | ForeignKey | oui |  | → `accounts.UserProfile` ; suppression : **PROTECT** ; accès inverse `medical_certificates` |
+| `patient` | ForeignKey | oui |  | → `medical_records.Patient` ; suppression : **CASCADE** ; accès inverse `medical_certificates` |
+| `consultation` | ForeignKey | oui |  | → `medical_records.Consultation` ; suppression : **CASCADE** ; accès inverse `medical_certificates` |
+| `certificate_date` | DateField | auto |  | rempli à la création |
+| `certificate_type` | CharField | non | `'general'` | max 20 ; valeurs : `general` (General Medical Certificate), `sick_leave` (Sick Leave Certificate), `chronic_illness` (Chronic Illness Certificate), `good_heart` (Certificate of good heart health), `no_contraindication` (Certificate of no contraindication), `return_work` (Return to work) |
+| `diagnosis` | TextField | non |  |  |
+| `notes` | TextField | non |  |  |
+| `sick_leave_start_date` | DateField | non |  |  |
+| `sick_leave_end_date` | DateField | non |  |  |
+| `sick_leave_reason` | TextField | non |  |  |
+| `chronic_illness_pathology` | TextField | non |  |  |
+| `chronic_illness_treatments` | TextField | non |  |  |
+| `number_of_day` | IntegerField | non |  |  |
+| `created_at` | DateTimeField | auto |  | rempli à la création |
+| `updated_at` | DateTimeField | auto |  | mis à jour à chaque enregistrement |
+
+Propriétés et méthodes : `save`.
+
+#### `messaging.Conversation`
+
+Table `messaging_conversation` · tri par défaut : `-updated_at` · historique des modifications : non · dans l'admin : oui
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `created_at` | DateTimeField | auto |  | rempli à la création |
+| `updated_at` | DateTimeField | auto |  | mis à jour à chaque enregistrement |
+| `participants` | ManyToManyField | oui |  | → `accounts.UserProfile` ; suppression : **—** ; accès inverse `conversations` |
+
+Propriétés et méthodes : `get_absolute_url`, `get_other_participant`, `get_last_message`, `get_unread_message_count`.
+
+#### `messaging.Message`
+
+Table `messaging_message` · tri par défaut : `timestamp` · historique des modifications : non · dans l'admin : oui
+
+| Champ | Type | Obligatoire | Défaut | Détails |
+|---|---|---|---|---|
+| `id` | BigAutoField | auto |  | clé primaire |
+| `conversation` | ForeignKey | oui |  | → `messaging.Conversation` ; suppression : **CASCADE** ; accès inverse `messages` |
+| `sender` | ForeignKey | oui |  | → `accounts.UserProfile` ; suppression : **CASCADE** ; accès inverse `sent_messages` |
+| `content` | TextField | oui |  |  |
+| `timestamp` | DateTimeField | auto |  | rempli à la création |
+| `is_read` | BooleanField | non | `False` |  |
+
+Propriétés et méthodes : `mark_as_read`.
+
+---
+
+## 5. Toutes les relations
+
+### 5.1 Vue d'ensemble
+
+```mermaid
+erDiagram
+    UserProfile ||--o| Doctor : user_profile
+    UserProfile ||--o| Secretary : user_profile
+    Patient ||--o| WaitingList : patient
+    Patient ||--o| MedicalHistory : patient
+    Patient ||--o{ Consultation : patient
+    UserProfile ||--o{ Consultation : doctor
+    Consultation ||--o{ ConsultationAct : consultation
+    MedicalAct ||--o{ ConsultationAct : medical_act
+    Consultation ||--o{ TestOrder : consultation
+    medical_records_MedicalTest ||--o{ TestOrder : test
+    Consultation ||--o{ ECG : consultation
+    Consultation ||--o{ ConsultationFile : consultation
+    Patient ||--o{ Appointment : patient
+    UserProfile ||--o{ AnalysesTest : doctor
+    Patient ||--o{ AnalysesTest : patient
+    Consultation ||--o{ AnalysesTest : consultation
+    AnalysesTest ||--o{ MedicalTestResult : analyses_test
+    analyses_MedicalTest ||--o{ MedicalTestResult : medical_test
+    Consultation ||--o| Invoice : consultation
+    Patient ||--o{ Invoice : patient
+    Invoice ||--o{ InvoiceItem : invoice
+    MedicalAct ||--o{ InvoiceItem : medical_act
+    UserProfile ||--o{ Prescription : doctor
+    Patient ||--o{ Prescription : patient
+    Consultation ||--o{ Prescription : consultation
+    Prescription ||--o{ PrescriptionItem : prescription
+    Medicine ||--o{ PrescriptionItem : medicine
+    UserProfile ||--o{ OrientationLetter : doctor
+    Patient ||--o{ OrientationLetter : patient
+    Consultation ||--o{ OrientationLetter : consultation
+    UserProfile ||--o{ MedicalCertificate : doctor
+    Patient ||--o{ MedicalCertificate : patient
+    Consultation ||--o{ MedicalCertificate : consultation
+    UserProfile }o--o{ Conversation : participants
+    Conversation ||--o{ Message : conversation
+    UserProfile ||--o{ Message : sender
+```
+
+### 5.2 Tableau complet
+
+| Règle | Sens |
+|---|---|
+| `CASCADE` | L'élément lié est **supprimé aussi** |
+| `PROTECT` | La suppression de la cible est **bloquée** |
+| `SET_NULL` | Le lien est vidé, l'élément reste |
+
+| Modèle | Champ | Cardinalité | Vers | À la suppression de la cible | Accès inverse |
+|---|---|---|---|---|---|
+| `accounts.UserProfile` | `groups` | N ↔ N | `auth.Group` | — | `user_profiles_groups` |
+| `accounts.UserProfile` | `user_permissions` | N ↔ N | `auth.Permission` | — | `user_profiles_permissions` |
+| `accounts.Doctor` | `user_profile` | 1 → 1 | `accounts.UserProfile` | CASCADE | `doctor_profile` |
+| `accounts.Secretary` | `user_profile` | 1 → 1 | `accounts.UserProfile` | CASCADE | `secretary_profile` |
+| `medical_records.WaitingList` | `patient` | 1 → 1 | `medical_records.Patient` | CASCADE | `waiting_list_entry` |
+| `medical_records.MedicalHistory` | `patient` | 1 → 1 | `medical_records.Patient` | CASCADE | `medical_history` |
+| `medical_records.Consultation` | `patient` | N → 1 | `medical_records.Patient` | CASCADE | `patient_consultations` |
+| `medical_records.Consultation` | `doctor` | N → 1 | `accounts.UserProfile` | CASCADE | `doctor_consultations` |
+| `medical_records.ConsultationAct` | `consultation` | N → 1 | `medical_records.Consultation` | CASCADE | `consultationact_set` |
+| `medical_records.ConsultationAct` | `medical_act` | N → 1 | `medical_records.MedicalAct` | CASCADE | `consultationact_set` |
+| `medical_records.TestOrder` | `consultation` | N → 1 | `medical_records.Consultation` | CASCADE | `test_orders` |
+| `medical_records.TestOrder` | `test` | N → 1 | `medical_records.MedicalTest` | CASCADE | `testorder_set` |
+| `medical_records.ECG` | `consultation` | N → 1 | `medical_records.Consultation` | CASCADE | `ecgs` |
+| `medical_records.ConsultationFile` | `consultation` | N → 1 | `medical_records.Consultation` | CASCADE | `files` |
+| `appointments.Appointment` | `patient` | N → 1 | `medical_records.Patient` | CASCADE | `appointments` |
+| `analyses.AnalysesTest` | `doctor` | N → 1 | `accounts.UserProfile` | CASCADE | `analyses_tests` |
+| `analyses.AnalysesTest` | `patient` | N → 1 | `medical_records.Patient` | CASCADE | `analyses_tests` |
+| `analyses.AnalysesTest` | `consultation` | N → 1 | `medical_records.Consultation` | CASCADE | `analyses_tests` |
+| `analyses.MedicalTestResult` | `analyses_test` | N → 1 | `analyses.AnalysesTest` | CASCADE | `test_results` |
+| `analyses.MedicalTestResult` | `medical_test` | N → 1 | `analyses.MedicalTest` | PROTECT | `test_results` |
+| `billing.Invoice` | `consultation` | 1 → 1 | `medical_records.Consultation` | CASCADE | `invoice` |
+| `billing.Invoice` | `patient` | N → 1 | `medical_records.Patient` | CASCADE | `invoices` |
+| `billing.InvoiceItem` | `invoice` | N → 1 | `billing.Invoice` | CASCADE | `items` |
+| `billing.InvoiceItem` | `medical_act` | N → 1 | `medical_records.MedicalAct` | PROTECT | `invoiceitem_set` |
+| `prescriptions.Prescription` | `doctor` | N → 1 | `accounts.UserProfile` | PROTECT | `prescriptions_created` |
+| `prescriptions.Prescription` | `patient` | N → 1 | `medical_records.Patient` | CASCADE | `prescriptions` |
+| `prescriptions.Prescription` | `consultation` | N → 1 | `medical_records.Consultation` | CASCADE | `prescriptions` |
+| `prescriptions.PrescriptionItem` | `prescription` | N → 1 | `prescriptions.Prescription` | CASCADE | `items` |
+| `prescriptions.PrescriptionItem` | `medicine` | N → 1 | `medical_records.Medicine` | PROTECT | `prescriptionitem_set` |
+| `orientations.OrientationLetter` | `doctor` | N → 1 | `accounts.UserProfile` | PROTECT | `orientation_letters` |
+| `orientations.OrientationLetter` | `patient` | N → 1 | `medical_records.Patient` | CASCADE | `orientation_letters` |
+| `orientations.OrientationLetter` | `consultation` | N → 1 | `medical_records.Consultation` | CASCADE | `orientation_letters` |
+| `orientations.MedicalCertificate` | `doctor` | N → 1 | `accounts.UserProfile` | PROTECT | `medical_certificates` |
+| `orientations.MedicalCertificate` | `patient` | N → 1 | `medical_records.Patient` | CASCADE | `medical_certificates` |
+| `orientations.MedicalCertificate` | `consultation` | N → 1 | `medical_records.Consultation` | CASCADE | `medical_certificates` |
+| `messaging.Conversation` | `participants` | N ↔ N | `accounts.UserProfile` | — | `conversations` |
+| `messaging.Message` | `conversation` | N → 1 | `messaging.Conversation` | CASCADE | `messages` |
+| `messaging.Message` | `sender` | N → 1 | `accounts.UserProfile` | CASCADE | `sent_messages` |
+
+### 5.3 Ce que chaque suppression entraîne
+
+| Si l'on supprime… | Conséquence |
+|---|---|
+| **Un patient** | Tout son dossier disparaît : consultations, ordonnances, analyses, certificats, lettres, rendez-vous **et factures**. Une secrétaire peut le faire ✅ |
+| **Une consultation** | Actes, ordonnances, analyses, certificats, lettres, ECG, fichiers **et facture** disparaissent |
+| **Un médecin** | Refusé, avec un message, s'il a des consultations ou des documents ✅. ⚠️ Depuis `/admin`, ses consultations peuvent encore être effacées avec lui |
+| **Un médicament déjà prescrit** | Refusé, avec un message ✅ |
+| **Un acte déjà facturé** | Refusé, avec un message ✅ |
+| **Une analyse du catalogue déjà demandée** | Refusé, avec un message ✅ |
+
+💡 Pour un médecin qui part, désactivez son compte (`is_active`) au lieu de le supprimer.
+
+### 5.4 Historique des modifications
+
+Les modèles marqués « historique : oui » gardent chaque ancienne version. Aucun écran de l'application ne permet de la consulter.
+
+---
+
+## 6. Rôles et droits d'accès
+
+### 6.1 Rôles
+
+| Rôle | Origine | Accès |
+|---|---|---|
+| Visiteur | non connecté | Accueil et page de connexion |
+| Patient | `user_type=patient`, **valeur par défaut** | Accueil seulement, refus 403 ailleurs |
+| Secrétaire | `user_type=secretary` | Presque toute l'application |
+| Médecin | `user_type=doctor` | Toute l'application, sauf la gestion des comptes |
+| Administrateur | `is_staff` ou `is_superuser` | Comptes et `/admin/` |
+
+> **Piège ✅ :** un compte créé avec `createsuperuser` reçoit le rôle *patient* par défaut. Il entre dans `/admin/`, mais il est renvoyé à l'accueil quand il ouvre la liste des patients. Il faut lui donner le rôle `doctor` ou `secretary`.
+
+### 6.2 Matrice des droits
+
+| Action | Secrétaire | Médecin | Administrateur* |
+|---|:-:|:-:|:-:|
+| Voir, ajouter, modifier un patient | ✔ | ✔ | selon son rôle |
+| **Supprimer un patient** | ✔ | ✔ | selon son rôle |
+| Gérer la liste d'attente et les rendez-vous | ✔ | ✔ | selon son rôle |
+| Démarrer une consultation | ✘ | ✔ | si médecin |
+| Lire une consultation, y saisir les constantes | ✔ | ✔ | ✔ |
+| **Créer une ordonnance** | **✔** | ✔ | ✔ |
+| **Créer un certificat** | **✔** | ✔ | ✔ |
+| Supprimer une consultation | ✘ | ✔ | si médecin |
+| Supprimer une ordonnance | seulement les siennes | seulement les siennes | ✔ |
+| Factures, paiements, revenus | ✔ | ✔ | ✔ |
+| Catalogues (médicaments, analyses, actes) | ✔ | ✔ | ✔ |
+| Modifier son propre profil | ✔ | ✔ | ✔ |
+| Créer ou supprimer un compte, modifier celui d'un autre | ✘ | ✘ | ✔ |
+
+\* `is_staff` donne accès à l'application, mais certaines pages exigent en plus le rôle médecin ou secrétaire.
+
+### 6.3 Points à décider
+
+- ✅ **Une secrétaire peut créer une ordonnance ou un certificat, enregistré à son propre nom** dans le champ « doctor ». C'est un choix médical et légal à trancher.
+- Tous les médecins voient tous les patients. Il n'y a pas de séparation par médecin.
+- L'interface n'offre ni mot de passe oublié ni changement de mot de passe, sauf dans `/admin/`.
+- Aucun journal ne dit **qui a consulté** un dossier.
+
+### 6.4 Ce que les corrections ont changé
+
+| Avant | Après |
+|---|---|
+| Une personne non connectée pouvait lire une consultation | Connexion obligatoire partout, sauf accueil et connexion |
+| N'importe qui pouvait s'inscrire comme médecin | Seul un administrateur crée des comptes |
+| N'importe quel compte pouvait supprimer un médecin | Réservé à l'administrateur |
+| Fichiers des patients accessibles par leur adresse | Connexion obligatoire |
+| Clé secrète et mode debug écrits dans le code | Déplacés dans `.env` |
+| Protection CSRF désactivée sur la consultation | Réactivée |
+
+---
+
+## 7. Fonctionnalités par module
+
+### 7.1 Patients (`medical_records`)
+
+- Liste paginée, recherche par nom ou téléphone.
+- Quatre indicateurs : total, liste d'attente, vus depuis moins de 30 jours, en retard.
+- Filtres : tous, récents, en retard, en attente, jamais vus.
+- Fiche : identité, sexe, date de naissance, taille, téléphone, adresse, photo.
+- Photo par fichier ou webcam.
+- Antécédents : maladies, chirurgies, allergies, vaccinations, antécédents familiaux.
+- Saisie rapide des résultats de la dernière demande d'analyses depuis la fiche.
+- **Liste d'attente** : ajouter, retirer, démarrer la consultation. Un patient n'y figure qu'une fois.
+- **Rapport patient** en trois onglets : consultations et actes, évolution des ordonnances, évolution des analyses.
+
+### 7.2 Consultation (`medical_records`)
+
+- En-tête : numéro de visite, ancienneté de la précédente, type, suivi à planifier, statut, IMC.
+- Six onglets : constantes, antécédents, examen, actes, ECG, fichiers.
+- Quatre graphiques : tension, température, pouls, poids.
+- Dictée vocale en français dans les zones de texte.
+- Actes avec prix copié au moment de l'ajout.
+- Fin de consultation : statut « terminée » et facture créée automatiquement.
+- Historique : 5 par page, avec actes, analyses et ordonnances.
+
+Statuts prévus : `scheduled`, `in_progress`, `completed`, `cancelled`. L'interface n'utilise que `in_progress` et `completed`.
+
+### 7.3 Rendez-vous (`appointments`)
+
+- Calendrier par semaine, navigation avant et arrière.
+- Liste des rendez-vous à venir, recherche par patient.
+- Heure de fin calculée automatiquement (20 minutes).
+- Statuts : prévu, terminé, manqué, annulé.
+- Liste des rendez-vous manqués avec délai écoulé et dernière visite.
+- Suivi planifié depuis la consultation, au premier créneau libre.
+- Avertissement si deux rendez-vous se chevauchent.
+
+### 7.4 Ordonnances (`prescriptions`)
+
+- **Normale** : recherche dès 2 lettres, ajout ligne par ligne, refus des doublons.
+- **Spéciale** (maladie chronique) : préremplie avec la dernière ordonnance spéciale.
+- Par ligne : dosage, forme, fréquence, durée, instructions.
+- Impression A5 avec choix d'inclure la date et le nom du patient.
+- Liste des 10 dernières, détail, suppression par l'auteur ou un administrateur.
+
+### 7.5 Analyses (`analyses`)
+
+- Demande par cases à cocher, à partir du catalogue.
+- Saisie des résultats, avec valeurs normales affichées.
+- Impression A5, liste, détail, suppression.
+- Champ `en_premier` : place une analyse en tête de liste ✅.
+
+### 7.6 Lettres et certificats (`orientations`)
+
+- Lettre d'orientation préremplie avec antécédents, allergies et motif.
+- Six certificats : général, arrêt de travail, maladie chronique, bonne santé cardiaque, absence de contre-indication, reprise du travail.
+- Le formulaire de certificat affiche seulement les champs du type choisi.
+- Nombre de jours d'arrêt calculé automatiquement.
+
+### 7.7 Facturation (`billing`)
+
+- Liste groupée par date avec sous-totaux de la page.
+- Paiement, remise, note, statut.
+- Statuts : en attente, partiellement payée, payée, annulée.
+- Liste des impayés.
+- Revenus par jour, semaine et mois, en tableau et en graphique.
+
+### 7.8 Risque cardiovasculaire (`riskcalculation`)
+
+| Calculateur | Âge | Données demandées |
+|---|---|---|
+| SCORE2 | 40 à 69 ans | sexe, tabac, région, tension systolique, cholestérol total, HDL |
+| SCORE2-OP (**désactivé**) | 70 à 89 ans | sexe, tabac, région, tension systolique |
+| SCORE2-Diabetes | 40 à 69 ans | les mêmes que SCORE2, plus âge du diabète, HbA1c, DFG |
+
+Le résultat n'est **pas enregistré** dans le dossier : il disparaît quand on quitte la page 📖.
+
+### 7.9 Messagerie (`messaging`)
+
+- Conversations à deux entre utilisateurs.
+- Recherche d'un destinataire, compteur de messages non lus dans la barre du haut.
+- Indicateur « envoyé » ou « lu ».
+- Pas de mise à jour en direct : il faut recharger la page.
+
+### 7.10 Catalogues (`dashboard`)
+
+| Catalogue | Ajouter | Modifier | Supprimer |
+|---|:-:|:-:|:-:|
+| Médicaments | ✔ | ✔ | ✔ |
+| Analyses | ✔ | **✘** | ✔ |
+| Actes médicaux | ✔ | ✔ | ✔ |
+
+Le menu « Dashboard » mène à ces catalogues. Il n'existe pas de tableau de bord avec des statistiques d'activité.
+
+---
+
+## 8. Parcours utilisateur
+
+### 8.1 Parcours principal
+
+```mermaid
+flowchart TD
+    A[Accueil] --> B[Liste des patients]
+    B -->|nouveau| C[Créer la fiche] --> B
+    B --> D[Ajouter à la liste d'attente]
+    D -->|médecin : Start| E[Consultation en cours]
+    E --> F[Constantes et examen]
+    F --> G[Actes]
+    F --> H[Ordonnance] --> P[Impression A5]
+    F --> I[Analyses] --> P
+    F --> J[Certificat ou lettre] --> P
+    G --> K[End Consultation]
+    K --> L[Facture créée]
+    L --> M[Paiement ou remise]
+    E --> R[Suivi planifié]
+```
+
+### 8.2 Vie d'une consultation
+
+```mermaid
+stateDiagram-v2
+    [*] --> in_progress: Start
+    in_progress --> completed: End Consultation (facture créée)
+    in_progress --> completed: autre consultation démarrée (facture créée s'il y a des actes)
+```
+
+### 8.3 Vie d'une facture
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending
+    pending --> partially_paid: paiement partiel
+    pending --> paid: total net atteint
+    partially_paid --> paid: total net atteint
+    pending --> cancelled: choix manuel
+```
+
+### 8.4 Journée type
+
+| Moment | Secrétaire | Médecin |
+|---|---|---|
+| Matin | Consulte le calendrier | |
+| Arrivée du patient | Cherche ou crée la fiche, ajoute à la liste d'attente | |
+| Appel | | Clique sur « Start » |
+| Consultation | | Examen, actes, documents |
+| Fin | | « End Consultation » |
+| Départ | Ouvre la facture, enregistre le paiement | |
+| Soir | Rendez-vous manqués | Revenus |
+
+---
+
+## 9. Interface (UI)
+
+### 9.1 Structure
+
+| Zone | Contenu |
+|---|---|
+| Barre du haut | Home, Patients, Appointments, Billing, Dashboard, Messages, Log Out |
+| Barre de gauche (280 px) | **Hors consultation** : 4 liens. **En consultation** : carte du patient et tous les outils de la consultation |
+| Bas de la barre de gauche | Utilisateur, son rôle, Profile, Settings, Sign Out |
+| Centre | Messages de confirmation, puis la page |
+
+La page d'accueil est à part : elle a la barre de gauche mais **pas la barre du haut** ✅.
+
+### 9.2 Menu en contexte de consultation
+
+Consultation · Consultation History · E-Prescription · Special E-Prescription · Prescriptions List · Create Analyses Test · Analyses List · Orient · Orientation Letters · Certificate · Medical Certificates · SCORE2 · SCORE2-OP · SCORE2-Diabetes · Patient Report
+
+### 9.3 Couleurs
+
+| Couleur | Code | Usage |
+|---|---|---|
+| Crème | `#fbfce6` | Fond des pages |
+| Anthracite | `#212529`, `#343a40` | Barre latérale, départ du dégradé du haut |
+| Bleu | `#0d6efd` | Boutons principaux, onglet actif, en-têtes |
+| Vert | `#198754` | Valider, démarrer, terminer |
+| Jaune | `#ffc107` | Liste d'attente, modifier, alerte |
+| Rouge | `#dc3545` | Supprimer, retard, micro |
+| Cyan | `#0dcaf0` | Planifier, rapport, rendez-vous |
+| Gris | `#6c757d` | Annuler, retour |
+
+Codes de sens :
+
+| Élément | Règle |
+|---|---|
+| Dernière visite | Aujourd'hui : cyan ; moins de 7 jours : vert ; moins de 30 : bleu ; moins de 90 : jaune ; 90 et plus : rouge ; jamais : gris |
+| Âge | Moins de 18 ans : cyan ; 18 à 59 : vert ; 60 et plus : jaune |
+| IMC | Seuils 18,5, 25 et 30 |
+| Rendez-vous | `calendar.css` prévoit une couleur par statut |
+| Cases d'analyses | Bleu, vert, orange, violet en alternance : **décoratif, sans signification** |
+
+### 9.4 Composants
+
+Cartes, onglets, tableaux, badges, fenêtres de confirmation, listes déroulantes, boutons avec icône, photos rondes, pagination. Pas de mode sombre.
+
+### 9.5 Adaptation au téléphone
+
+Essai fait en 390 × 844 pixels ✅ :
+
+| Écran | Résultat |
+|---|---|
+| Accueil, consultation, formulaires | Correct, tout s'empile |
+| Rendez-vous | **Déborde** : la page fait 463 pixels de large, les statuts sont coupés |
+| Patients, factures | Tableaux à faire défiler sur le côté, actions cachées à droite |
+| Ordonnance | 7 colonnes de saisie, difficile au doigt |
+| Barre du haut | Deux boutons « menu » identiques, à gauche et à droite |
+| Accueil | Pas de bouton pour ouvrir le menu |
+
+💡 L'application est pensée pour l'ordinateur et reste utilisable en dépannage sur téléphone.
+
+---
+
+## 10. Interactions écran par écran
+
+### 10.1 Liste des patients
+
+| Élément | Action |
+|---|---|
+| Champ de recherche | Actif dès l'ouverture ; recherche au clic ou avec Entrée |
+| Filtres | Immédiats, **mais seulement sur les 15 patients de la page** |
+| Indicateurs « Seen » et « Overdue » | Calculés **sur la page affichée**, pas sur tous les patients |
+| Start | Démarre la consultation ; ferme et facture celle restée ouverte pour ce patient |
+| Icônes de ligne | Voir, modifier, mettre en attente, prendre rendez-vous |
+
+### 10.2 Fiche patient (ajout et modification)
+
+| Élément | Action |
+|---|---|
+| Bouton webcam | Ouvre une fenêtre, prend la photo, montre l'aperçu. Exige HTTPS ou `localhost` |
+| Onglet « Medical History » (modification) | Enregistre les antécédents, puis revient à la fiche |
+
+### 10.3 Page de consultation
+
+| Zone | Interaction |
+|---|---|
+| Schedule Follow-up | Crée un rendez-vous au délai choisi, au premier créneau libre des heures d'ouverture |
+| End Consultation | Termine, crée la facture, revient à la liste des patients |
+| Vitals | Quatre champs ; tension au format `120/80` |
+| Graphiques | Uniquement les visites où les quatre constantes sont remplies |
+| Medical History | Enregistrement sans rechargement |
+| Examination | Motif, examen, notes, diagnostic, avec micro |
+| Medical Acts | Visible seulement si la consultation est en cours |
+| ECG | PDF et notes |
+| Files | Plusieurs fichiers, une description pour chacun |
+
+Actions envoyées au serveur : `save_vitals`, `save_examination`, `order_test`, `add_act`, `save_ecg`, `upload_files`, `end_consultation`, `schedule_appointment`.
+
+### 10.4 Dictée vocale
+
+- Bouton rouge pour démarrer, jaune pendant l'écoute ; il s'arrête après chaque phrase.
+- Le texte est ajouté à la suite de l'existant.
+- Un seul champ à la fois ; le bouton est désactivé si le navigateur ne le permet pas.
+- Repose sur `webkitSpeechRecognition` : surtout Chrome et Edge.
+- 💡 Selon le navigateur, **la voix peut être envoyée au fournisseur du navigateur**. À vérifier pour des données médicales.
+
+### 10.5 Ordonnance
+
+1. Taper au moins 2 lettres.
+2. Choisir dans la liste.
+3. Cliquer sur **Add** ; une ligne apparaît avec les valeurs par défaut.
+4. Ajuster dosage, forme, fréquence, durée, instructions.
+5. **Create Prescription**.
+
+Sur une ordonnance spéciale, retirer une ligne déjà enregistrée la supprime tout de suite, après confirmation.
+
+### 10.6 Rendez-vous
+
+| Élément | Action |
+|---|---|
+| Prev, Next | Semaine précédente ou suivante, recherche conservée |
+| Recherche de patient | Propositions dès la première lettre |
+| Heure de début | La fin se remplit seule |
+| Menu de statut | Change le statut en un clic, sans confirmation |
+
+### 10.7 Factures, analyses, documents, messagerie
+
+| Écran | Interaction |
+|---|---|
+| Facture | Deux formulaires séparés : statut, puis paiement et remise |
+| Impayés | Lien vers chaque facture |
+| Revenus | Trois onglets, tableau et graphique |
+| Analyses | Cases à cocher ; suppression avec fenêtre de confirmation |
+| Certificat | Le choix du type affiche ou masque les champs |
+| Nouveau message | Recherche dès 2 lettres, avec 0,3 s d'attente |
+| Conversation | Défile jusqu'au dernier message, zone de texte qui s'agrandit |
+
+### 10.8 Confirmations avant suppression
+
+| Élément | Protection |
+|---|---|
+| Patient, rendez-vous, médicament, compte | Page de confirmation |
+| Ordonnance, analyses, certificat | Fenêtre |
+| Consultation, lettre, acte, analyse du catalogue | Boîte du navigateur |
+| Retrait de la liste d'attente | **Aucune** |
+
+---
+
+## 11. Documents imprimables
+
+| Document | Format | Particularités |
+|---|---|---|
+| Ordonnance | A5 portrait | Recto 10 médicaments, suite au verso ; impression guidée en deux temps |
+| Analyses | A5 portrait | Liste numérotée, **nom anglais** |
+| Lettre d'orientation | A5 portrait | Texte type « Cher(e) collègue » |
+| Certificats | A5 portrait | Un modèle par type (6), plus un modèle par défaut |
+
+Les impressions sont conçues pour du **papier à en-tête déjà imprimé** : positions fixes en millimètres et pas de coordonnées du cabinet sur la page. Imprimer à l'échelle 100 %.
+
+Défauts constatés :
+
+| Défaut | Preuve |
+|---|---|
+| Une analyse sans nom anglais s'imprime « **None** » | ✅ |
+| La lettre d'orientation s'imprime **sans date** | ✅ |
+| Fautes dans les certificats : « reprondre », « à partie de », « chirurigical » | 📖 |
+| Le certificat de maladie chronique n'imprime pas les traitements, et le formulaire ne montre jamais ce champ | 📖 |
+
+---
+
+## 12. Règles de calcul et règles métier
+
+### 12.1 Facturation
+
+| Calcul | Formule |
+|---|---|
+| Total | Somme des prix des actes de la consultation |
+| Reste à payer | total − payé − remise |
+| Payée | montant payé = total − remise (un montant supérieur est refusé) |
+| Revenu du rapport | Somme des montants payés |
+
+> **Le montant saisi remplace le précédent ✅.** Pour un patient qui paie 500 puis 700, il faut saisir **1200**, pas 700. L'intitulé « Record Payment » laisse croire l'inverse.
+
+- Choisir le statut « Paid » remplit automatiquement le montant payé (total − remise) 📖.
+- Une consultation sans acte crée une facture de 0 DA « en attente » ✅.
+- Un acte ajouté après la fin n'est pas ajouté à la facture ✅.
+- Le prix est copié : changer le tarif d'un acte ne modifie pas les anciennes factures.
+
+### 12.2 Consultation et santé
+
+| Règle | Détail |
+|---|---|
+| IMC | poids ÷ taille² |
+| Consultation unique | En démarrer une ferme et facture les autres consultations en cours du même patient |
+| Arrêt de travail | Fin − début + 1 : le premier et le dernier jour comptent |
+| Changement d'ordonnance | Comparaison avec la précédente : ajouté, supprimé, augmenté, diminué, identique |
+
+### 12.3 Calculateurs de risque
+
+Méthode commune aux trois :
+
+1. Centrer les valeurs, par exemple pour SCORE2 : `(âge − 60) / 5`, `(tension − 120) / 20`, `(cholestérol − 6)`, `(HDL − 1,3) / 0,5`.
+2. Calculer un score linéaire `LP` avec des coefficients par sexe et des interactions avec l'âge.
+3. Risque brut : `1 − S0^exp(LP)`. Pour SCORE2-OP : `1 − S0^exp(LP − LPmoyen)`.
+4. Calibrer par région : `1 − exp(−exp(e1 + e2 × ln(−ln(1 − risque brut))))`.
+
+**Coefficients de région présents dans le code** (`e1 ; e2`)
+
+| Région | SCORE2 et Diabetes, homme | SCORE2 et Diabetes, femme | SCORE2-OP, homme | SCORE2-OP, femme |
+|---|---|---|---|---|
+| Faible | −0,5699 ; 0,7476 | −0,7380 ; 0,7019 | −0,61 ; 0,89 | −0,85 ; 0,82 |
+| Modéré | −0,1565 ; 0,8009 | −0,3143 ; 0,7701 | 0,01 ; 1,25 | −0,10 ; 1,10 |
+| Élevé | 0,3207 ; 0,9360 | 0,5710 ; 0,9369 | **0,08 ; 0,15** | 0,38 ; 1,09 |
+| Très élevé | 0,5836 ; 0,8294 | 0,9412 ; 0,8329 | 0,05 ; 0,70 | 0,38 ; 0,69 |
+
+Les valeurs SCORE2 de la région « faible » et les survies de base (0,9605 homme, 0,9776 femme) correspondent à celles d'un [plan d'analyse d'essai clinique](https://cdn.clinicaltrials.gov/large-docs/92/NCT06789692/SAP_002.pdf), d'après un extrait de recherche. Les autres n'ont pas été comparées à une source.
+
+**Seuils d'affichage**
+
+| Calculateur | Âge | Faible à modéré | Élevé | Très élevé |
+|---|---|---|---|---|
+| SCORE2 | moins de 50 ans | moins de 2,5 % | 2,5 à 7,5 % | 7,5 % et plus |
+| SCORE2 | 50 à 69 ans | moins de 5 % | 5 à 10 % | 10 % et plus |
+| SCORE2-OP | 70 à 89 ans | moins de 7,5 % | 7,5 à 15 % | 15 % et plus |
+| SCORE2-Diabetes | moins de 50 ans | moins de 7,5 % | 7,5 à 15 % | 15 % et plus |
+| SCORE2-Diabetes | 50 à 69 ans | moins de 10 % | 10 à 20 % | 20 % et plus |
+
+Les seuils avant 50 ans du SCORE2-Diabetes, et tous les seuils en général, sont à faire valider par un médecin.
+
+---
+
+## 13. Toutes les adresses (routes)
+
+Toutes demandent un compte médecin, secrétaire ou `is_staff`, **sauf** `/`, `/logout/` et `/accounts/login/`. La dernière colonne indique le contrôle supplémentaire présent dans la vue. L'administration est sous `/admin/`.
+
+| Adresse | Nom | Vue | Écran (template) | Contrôle de rôle dans la vue |
+|---|---|---|---|---|
+| `/accounts/signup/` | `accounts:signup` | `signup` | `accounts/signup.html` | teste doctor/secretary  |
+| `/accounts/login/` | `accounts:login` | `custom_login` | `accounts/login.html` | —  |
+| `/accounts/profiles/` | `accounts:profile_list` | `UserProfileListView` | `accounts/user_profile_list.html` | LoginRequiredMixin  |
+| `/accounts/profile/<int:pk>/` | `accounts:profile_detail` | `UserProfileDetailView` | `accounts/user_profile_detail.html` | teste doctor/secretary; LoginRequiredMixin  |
+| `/accounts/profile/<int:pk>/edit/` | `accounts:profile_edit` | `UserProfileUpdateView` | `accounts/user_profile_form.html` | teste doctor/secretary; SelfOrAdminRequiredMixin; LoginRequiredMixin; UserPassesTestMixin  |
+| `/accounts/profile/<int:pk>/delete/` | `accounts:profile_delete` | `UserProfileDeleteView` | `accounts/user_profile_confirm_delete.html` | AdminRequiredMixin; LoginRequiredMixin; UserPassesTestMixin  |
+| `/` | `home` | `home` | `home.html` | —  |
+| `/logout/` | `logout` | `LogoutView` | `registration/logged_out.html` | —  |
+| `/medical/patients/` | `medical_records:patient_list` | `patient_list` | `medical_records/patient_list.html` | teste doctor/secretary  |
+| `/medical/patients/add/` | `medical_records:patient_add` | `patient_add` | `medical_records/patient_form.html` | teste doctor/secretary  |
+| `/medical/patients/<int:pk>/` | `medical_records:patient_detail` | `patient_detail` | `medical_records/patient_form.html`, `medical_records/patient_detail.html` | teste doctor/secretary  |
+| `/medical/patients/<int:pk>/edit/` | `medical_records:patient_edit` | `patient_edit` | `medical_records/patient_form.html` | teste doctor/secretary  |
+| `/medical/patients/<int:pk>/delete/` | `medical_records:patient_delete` | `patient_delete` | `medical_records/patient_confirm_delete.html` | teste doctor/secretary  |
+| `/medical/patients/<int:pk>/add_to_waiting/` | `medical_records:add_to_waiting_list` | `add_to_waiting_list` | — | teste doctor/secretary  |
+| `/medical/patients/<int:pk>/remove_from_waiting/` | `medical_records:remove_from_waiting_list` | `remove_from_waiting_list` | — | teste doctor/secretary  |
+| `/medical/patients/<int:pk>/start_consultation/` | `medical_records:start_consultation` | `start_consultation` | — | teste doctor  |
+| `/medical/patients/<int:patient_pk>/medical_history/add/` | `medical_records:medical_history_add` | `medical_history_add` | `medical_records/medical_history_form.html` | teste doctor/secretary  |
+| `/medical/patients/<int:patient_pk>/medical_history/` | `medical_records:medical_history_detail` | `medical_history_detail` | `medical_records/medical_history_detail.html` | teste doctor/secretary  |
+| `/medical/patients/<int:patient_pk>/medical_history/edit/` | `medical_records:medical_history_edit` | `medical_history_edit` | `medical_records/medical_history_form.html` | teste doctor/secretary  |
+| `/medical/consultation/<int:consultation_id>/` | `medical_records:consultation_page` | `ConsultationView` | `medical_records/consultation_page.html` | LoginRequiredMixin  |
+| `/medical/consultation/<int:consultation_id>/history/` | `medical_records:consultation_history` | `consultation_history` | `medical_records/consultation_history_list.html` | —  |
+| `/medical/consultation/<int:pk>/delete/` | `medical_records:consultation_delete` | `consultation_delete` | — | teste doctor  |
+| `/medical/api/medicines/search` | `medical_records:search_medicines` | `search_medicines` | — | —  |
+| `/medical/save_medical_history/<int:pk>/` | `medical_records:save_medical_history` | `save_medical_history` | — | teste doctor/secretary  |
+| `/medical/patient/<int:patient_id>/report/` | `medical_records:patient_report` | `patient_report_view` | `medical_records/report_page.html` | —  |
+| `/appointments/` | `appointments:appointment_list` | `appointment_list` | `appointments/appointment_list.html` | teste doctor/secretary  |
+| `/appointments/add/` | `appointments:appointment_add` | `appointment_add` | `appointments/appointment_form.html` | teste doctor/secretary  |
+| `/appointments/<int:pk>/` | `appointments:appointment_detail` | `appointment_detail` | `appointments/appointment_detail.html` | teste doctor/secretary  |
+| `/appointments/<int:pk>/edit/` | `appointments:appointment_edit` | `appointment_edit` | `appointments/appointment_form.html` | teste doctor/secretary  |
+| `/appointments/<int:pk>/delete/` | `appointments:appointment_delete` | `appointment_delete` | `appointments/appointment_confirm_delete.html` | teste doctor/secretary  |
+| `/appointments/<int:pk>/status/<str:status>/` | `appointments:appointment_status_update` | `appointment_status_update` | — | teste doctor/secretary  |
+| `/appointments/missed/` | `appointments:missed_appointments_list` | `missed_appointments_list` | `appointments/missed_appointments.html` | teste doctor/secretary  |
+| `/appointments/search_patients/` | `appointments:search_patients` | `search_patients` | — | —  |
+| `/prescriptions/create/` | `prescriptions:create_prescription` | `create_prescription` | `prescriptions/prescriptions_form.html` | —  |
+| `/prescriptions/create/special/` | `prescriptions:special_prescription_form` | `special_prescription_form` | `prescriptions/prescription_type_form.html` | —  |
+| `/prescriptions/create/special/submit/` | `prescriptions:create_or_update_special_prescription` | `create_or_update_special_prescription` | `prescriptions/prescription_type_form.html` | —  |
+| `/prescriptions/delete-item/<int:item_id>/` | `prescriptions:delete_prescription_item` | `delete_prescription_item` | — | —  |
+| `/prescriptions/special/edit/<int:consultation_id>/` | `prescriptions:special_prescription_form_delete_item` | `special_prescription_form_delete_item` | `prescriptions/prescription_type_form_dell_item.html` | —  |
+| `/prescriptions/<int:pk>/` | `prescriptions:prescription_detail` | `prescription_detail` | `prescriptions/prescription_detail.html` | —  |
+| `/prescriptions/<int:pk>/print/` | `prescriptions:print_prescription_html` | `print_prescription_html` | `prescriptions/prescription_print_a5.html` | —  |
+| `/prescriptions/api/medicines/search/` | `prescriptions:search_medicines` | `search_medicines` | — | —  |
+| `/prescriptions/list/<int:consultation_id>/` | `prescriptions:prescription_list` | `prescription_list` | `prescriptions/prescriptions_list.html` | —  |
+| `/prescriptions/<int:pk>/delete/` | `prescriptions:prescription_delete` | `prescription_delete` | `prescriptions/prescription_confirm_delete.html` | is_staff  |
+| `/analyses/create/<int:consultation_id>/` | `analyses:analyses_test_create` | `analyses_test_create` | `analyses/analyses_test_form.html` | —  |
+| `/analyses/<int:pk>/` | `analyses:analyses_test_detail` | `analyses_test_detail` | `analyses/analyses_test_detail.html` | —  |
+| `/analyses/<int:pk>/print/` | `analyses:print_analyses_test` | `print_analyses_test` | `analyses/analyses_test_print.html` | —  |
+| `/analyses/<int:pk>/update_results/` | `analyses:analyses_test_update_results` | `analyses_test_update_results` | `analyses/analyses_test_results_form.html` | —  |
+| `/analyses/<int:pk>/delete/` | `analyses:analyses_test_delete` | `analyses_test_delete` | — | —  |
+| `/analyses/consultation/<int:consultation_id>/` | `analyses:patient_analyses_list` | `patient_analyses_list` | `analyses/patient_analyses_list.html` | —  |
+| `/dashboard/medicines/` | `dashboard:medicine_list` | `MedicineListView` | `dashboard/medicine_list.html` | LoginRequiredMixin  |
+| `/dashboard/medicines/create/` | `dashboard:medicine_create` | `MedicineCreateView` | `dashboard/medicine_form.html` | LoginRequiredMixin  |
+| `/dashboard/medicines/update/<int:pk>/` | `dashboard:medicine_update` | `MedicineUpdateView` | `dashboard/medicine_form.html` | LoginRequiredMixin  |
+| `/dashboard/medicines/delete/<int:pk>/` | `dashboard:medicine_delete` | `MedicineDeleteView` | `dashboard/medicine_confirm_delete.html` | LoginRequiredMixin  |
+| `/dashboard/medicaltests/` | `dashboard:medicaltest_list` | `MedicalTestListView` | `dashboard/medicaltest_list.html` | LoginRequiredMixin  |
+| `/dashboard/medicaltests/create/` | `dashboard:medicaltest_create` | `MedicalTestCreateView` | `dashboard/medicaltest_form.html` | LoginRequiredMixin  |
+| `/dashboard/medicaltests/delete/<int:pk>/` | `dashboard:medicaltest_delete` | `MedicalTestDeleteView` | `dashboard/medicaltest_confirm_delete.html` | LoginRequiredMixin  |
+| `/dashboard/medicalacts/` | `dashboard:medicalact_list` | `MedicalActListView` | `dashboard/medicalact_list.html` | LoginRequiredMixin  |
+| `/dashboard/medicalacts/create/` | `dashboard:medicalact_create` | `MedicalActCreateView` | `dashboard/medicalact_form.html` | LoginRequiredMixin  |
+| `/dashboard/medicalacts/update/<int:pk>/` | `dashboard:medicalact_update` | `MedicalActUpdateView` | `dashboard/medicalact_form.html` | LoginRequiredMixin  |
+| `/dashboard/medicalacts/delete/<int:pk>/` | `dashboard:medicalact_delete` | `MedicalActDeleteView` | `dashboard/medicalact_confirm_delete.html` | LoginRequiredMixin  |
+| `/billing/` | `billing:invoice_list` | `invoice_list` | `billing/invoice_list.html` | —  |
+| `/billing/<int:pk>/` | `billing:invoice_detail` | `invoice_detail` | `billing/invoice_detail.html` | —  |
+| `/billing/patient/<int:patient_id>/` | `billing:patient_invoice_list` | `patient_invoice_list` | `billing/patient_invoice_list.html` | —  |
+| `/billing/unpaid/` | `billing:unpaid_invoice_list` | `unpaid_invoice_list` | `billing/unpaid_invoice_list.html` | —  |
+| `/billing/revenue/` | `billing:revenue_report` | `revenue_report` | `billing/revenue_report.html` | —  |
+| `/orientations/letter/create/<int:consultation_id>/` | `orientations:orientation_letter_create` | `orientation_letter_create` | `orientations/orientation_letter_form.html` | —  |
+| `/orientations/letter/<int:pk>/` | `orientations:orientation_letter_detail` | `orientation_letter_detail` | `orientations/orientation_letter_detail.html` | —  |
+| `/orientations/letter/<int:pk>/update/` | `orientations:orientation_letter_update` | `orientation_letter_update` | `orientations/orientation_letter_form.html` | —  |
+| `/orientations/letter/<int:pk>/delete/` | `orientations:orientation_letter_delete` | `orientation_letter_delete` | `orientations/orientation_letter_confirm_delete.html` | —  |
+| `/orientations/letter/<int:pk>/print/` | `orientations:orientation_letter_print` | `orientation_letter_print` | `orientations/orientation_letter_print.html` | —  |
+| `/orientations/patient/<int:patient_id>/letters/` | `orientations:patient_orientation_letters` | `patient_orientation_letters` | `orientations/patient_orientation_letters.html` | —  |
+| `/orientations/certificate/create/<int:consultation_id>/` | `orientations:medical_certificate_create` | `medical_certificate_create` | `orientations/medical_certificate_form.html` | —  |
+| `/orientations/certificate/<int:pk>/` | `orientations:medical_certificate_detail` | `medical_certificate_detail` | `orientations/medical_certificate_detail.html` | —  |
+| `/orientations/certificate/<int:pk>/update/` | `orientations:medical_certificate_update` | `medical_certificate_update` | `orientations/medical_certificate_form.html` | —  |
+| `/orientations/certificate/<int:pk>/delete/` | `orientations:medical_certificate_delete` | `medical_certificate_delete` | `orientations/medical_certificate_confirm_delete.html` | —  |
+| `/orientations/certificate/<int:pk>/print/` | `orientations:medical_certificate_print` | `medical_certificate_print` | `orientations/print/certificate_print_general.html`, `orientations/print/certificate_print_sick_leave.html`, `orientations/print/certificate_print_chronic_illness.html`, `orientations/print/certificate_print_good_heart.html`, `orientations/print/certificate_print_no_contraindication.html`, `orientations/print/certificate_print_return_work.html`, `orientations/print/certificate_print_default.html` | —  |
+| `/orientations/patient/<int:patient_id>/certificates/` | `orientations:patient_medical_certificates` | `patient_medical_certificates` | `orientations/patient_medical_certificates.html` | —  |
+| `/riskcalculation/score2/<int:consultation_id>/` | `riskcalculation:calculate_score2` | `calculate_score2_view` | `riskcalculation/calculate_score2.html` | —  |
+| `/riskcalculation/score2_op/<int:consultation_id>/` | `riskcalculation:calculate_score2_op` | `calculate_score2_op_view` | `riskcalculation/calculate_score2_op.html` | —  |
+| `/riskcalculation/score2_diabetes/<int:consultation_id>/` | `riskcalculation:calculate_score2_diabetes` | `calculate_score2_diabetes_view` | `riskcalculation/calculate_score2_diabetes.html` | —  |
+| `/messaging/` | `messaging:inbox` | `inbox_view` | `messaging/inbox.html` | —  |
+| `/messaging/conversation/<int:pk>/` | `messaging:conversation_detail` | `conversation_detail_view` | `messaging/conversation_detail.html` | —  |
+| `/messaging/start/` | `messaging:start_conversation` | `start_conversation_view` | `messaging/start_conversation.html` | —  |
+| `/messaging/ajax/search-users/` | `messaging:ajax_search_users` | `ajax_search_users_for_messaging` | — | —  |
+| `/media/(?P<path>.*)` | `media` | `serve` | — | —  |
+
+---
+
+## 14. Tous les formulaires
+
+Tableaux générés depuis le code. Les lignes d'ordonnance et les cases d'analyses utilisent en plus du HTML écrit directement dans la page.
+
+#### `accounts.UserRegistrationForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `username` | Nom d’utilisateur | TextInput | oui | max_length=150 |
+| `user_type` | User type | RadioSelect | oui | doctor, secretary |
+| `password1` | Mot de passe | PasswordInput | oui |  |
+| `password2` | Confirmation du mot de passe | PasswordInput | oui |  |
+
+#### `accounts.UserProfileUpdateForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `first_name` | Prénom | TextInput | non | max_length=150 |
+| `last_name` | Nom | TextInput | non | max_length=150 |
+| `email` | Adresse électronique | EmailInput | non | max_length=254 |
+| `phone_number` | Phone number | TextInput | non | max_length=20 |
+| `address` | Address | Textarea | non | max_length=255 |
+| `profile_image` | Profile image | ClearableFileInput | non | max_length=100 |
+
+#### `accounts.DoctorProfileUpdateForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `speciality` | Speciality | TextInput | oui | max_length=100 |
+
+#### `medical_records.PatientForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `first_name` | First name | TextInput | oui | max_length=100 |
+| `last_name` | Last name | TextInput | oui | max_length=100 |
+| `date_of_birth` | Date of birth | DateInput | oui |  |
+| `gender` | Gender | Select | oui | male, female, other |
+| `height` | Height (cm) | TextInput | non | max_length=10 |
+| `phone_number` | Phone number | TextInput | non | max_length=20 |
+| `address` | Address | TextInput | non | max_length=255 |
+| `profile_image` | Profile image | ClearableFileInput | non | max_length=100 |
+| `captured_image_data` | Captured image data | HiddenInput | non |  |
+
+#### `medical_records.MedicalHistoryForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `past_illnesses` | Past illnesses | Textarea | non |  |
+| `surgeries` | Surgeries | Textarea | non |  |
+| `allergies` | Allergies | Textarea | non |  |
+| `vaccinations` | Vaccinations | Textarea | non |  |
+| `family_history` | Family history | Textarea | non |  |
+
+#### `medical_records.VitalsForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `blood_pressure` | Blood pressure | TextInput | non | max_length=20 ; exemple : 120/80 mmHg |
+| `temperature` | Temperature | TextInput | non | max_length=10 ; exemple : temperature C |
+| `heart_rate` | Heart rate | TextInput | non | exemple : heart rate bpm |
+| `weight` | Weight | TextInput | non | max_length=10 ; exemple : weight kg |
+
+#### `medical_records.ExaminationForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `chief_complaint` | Chief complaint | Textarea | non |  |
+| `physical_examination` | Physical examination | Textarea | non |  |
+| `clinical_notes` | Clinical notes | Textarea | non |  |
+| `diagnosis` | Diagnosis | Textarea | non |  |
+
+#### `medical_records.TestOrderForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `test` | Test | Select | oui | liste depuis MedicalTest |
+
+#### `medical_records.MedicalActForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `medical_act` | Medical act | Select | oui | liste depuis MedicalAct |
+| `notes` | Notes | Textarea | non |  |
+
+#### `medical_records.ScheduleAfterAnalysisForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `schedule_after` | Schedule after | Select | non | 1_week, 2_weeks, 1_month, 2_months, 3_months |
+
+#### `appointments.AppointmentForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `patient` | Patient | Select | oui | liste depuis Patient |
+| `date` | Date | DateInput | oui |  |
+| `start_time` | Start time | TimeInput | oui |  |
+| `end_time` | End time | TimeInput | non |  |
+| `notes` | Notes | Textarea | non |  |
+
+Validation spécifique : `clean_date`, `clean`.
+
+#### `analyses.AnalysesTestForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `medical_tests` | Medical tests | CheckboxSelectMultiple | oui | liste depuis MedicalTest |
+
+#### `analyses.MedicalTestResultForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `test_result` | Test Result | TextInput | non | max_length=255 |
+| `id` | Id | HiddenInput | non |  |
+
+#### `analyses.AnalysesTestResultsForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+
+#### `prescriptions.PrescriptionForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+
+#### `prescriptions.PrescriptionItemForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `medicine_search` | Medicine search | TextInput | non | exemple : Search medicine... |
+| `medicine` | Medicine | HiddenInput | oui | liste depuis Medicine |
+| `dosage` | Dosage | NumberInput | oui |  |
+| `form` | Form | Select | oui | comprime, solution_injectable, sirop, gelule, pommade, creme, suppositoire, capsule, collyre, boite, autre |
+| `frequency` | Frequency | Select | oui | jour, semaine, 15jr, 21jr, mois, boite, --- |
+| `quantity` | Quantity | Select | oui | 3mois, 1mois, 21jours, 15jours, 7jours, boite, --- |
+| `instructions` | Instructions | TextInput | non |  |
+| `id` | Id | HiddenInput | non |  |
+
+#### `prescriptions.DynamicPrescriptionItemForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `medicine_search` | Medicine search | TextInput | non | exemple : Search medicine... |
+| `medicine` | Medicine | HiddenInput | oui | liste depuis Medicine |
+| `dosage` | Dosage | NumberInput | oui |  |
+| `form` | Form | Select | oui | comprime, solution_injectable, sirop, gelule, pommade, creme, suppositoire, capsule, collyre, boite, autre |
+| `frequency` | Frequency | Select | oui | jour, semaine, 15jr, 21jr, mois, boite, --- |
+| `quantity` | Quantity | Select | oui | 3mois, 1mois, 21jours, 15jours, 7jours, boite, --- |
+| `instructions` | Instructions | TextInput | non |  |
+| `id` | Id | HiddenInput | non |  |
+
+#### `orientations.OrientationLetterForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `patient_age` | Patient age | NumberInput | non |  |
+| `atcds` | ATCDs | Textarea | non |  |
+| `motif` | Motif | Textarea | non |  |
+| `object_of_orientation` | Object of Orientation | Textarea | oui |  |
+
+#### `orientations.MedicalCertificateForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `certificate_type` | Certificate type | Select | oui | general, sick_leave, chronic_illness, good_heart, no_contraindication, return_work |
+| `diagnosis` | Diagnosis | Textarea | non |  |
+| `notes` | Notes | Textarea | non |  |
+| `sick_leave_start_date` | Sick Leave Start Date | DateInput | non |  |
+| `sick_leave_end_date` | Sick Leave End Date | DateInput | non |  |
+| `sick_leave_reason` | Sick Leave Reason | Textarea | non |  |
+| `chronic_illness_pathology` | Chronic Illness Pathology | Textarea | non |  |
+| `chronic_illness_treatments` | Chronic Illness Treatments | Textarea | non |  |
+| `number_of_day` | Number of Days | NumberInput | non |  |
+
+#### `messaging.MessageForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `content` |  | Textarea | oui | exemple : Your message... |
+
+#### `messaging.StartConversationForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `recipient_username` | Search User | TextInput | oui | max_length=150 ; exemple : Enter username, first or last name to search... |
+| `recipient` | Recipient | HiddenInput | oui | liste depuis UserProfile |
+| `initial_message` | Initial Message | Textarea | oui | exemple : Start the conversation... |
+
+Validation spécifique : `clean_recipient`.
+
+#### `riskcalculation.Score2Form`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `age` | Age | NumberInput | oui | min_value=40 ; max_value=69 ; exemple : 40-69 years |
+| `sex` | Sex | Select | oui | male, female |
+| `smoker` | Smoker | CheckboxInput | non |  |
+| `region` | Region | Select | oui | low, moderate, high, very_high |
+| `sbp` | Systolic Blood Pressure (mmHg) | NumberInput | oui | min_value=100 ; max_value=225 ; exemple : 100-225 mmHg |
+| `total_cholesterol` | Total Cholesterol (mmol/L) | NumberInput | oui | min_value=3.0 ; max_value=9.0 ; exemple : 3.0-9.0 mmol/L |
+| `hdl` | HDL Cholesterol (mmol/L) | NumberInput | oui | min_value=0.65 ; max_value=1.94 ; exemple : 0.65-1.94 mmol/L |
+
+#### `riskcalculation.Score2OPForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `age` | Age | NumberInput | oui | min_value=70 ; max_value=89 ; exemple : 70-89 years |
+| `sex` | Sex | Select | oui | male, female |
+| `smoker` | Smoker | CheckboxInput | non |  |
+| `region` | Region | Select | oui | low, moderate, high, very_high |
+| `sbp` | Systolic Blood Pressure (mmHg) | NumberInput | oui | min_value=100 ; max_value=225 ; exemple : 100-225 mmHg |
+
+#### `riskcalculation.Score2DiabetesForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `age` | Age | NumberInput | oui | min_value=40 ; max_value=69 ; exemple : 40-69 years |
+| `sex` | Sex | Select | oui | male, female |
+| `smoker` | Smoker | CheckboxInput | non |  |
+| `region` | Region | Select | oui | low, moderate, high, very_high |
+| `sbp` | Systolic Blood Pressure (mmHg) | NumberInput | oui | min_value=100 ; max_value=225 ; exemple : 100-225 mmHg |
+| `total_cholesterol` | Total Cholesterol (mmol/L) | NumberInput | oui | min_value=3.0 ; max_value=9.0 ; exemple : 3.0-9.0 mmol/L |
+| `hdl` | HDL Cholesterol (mmol/L) | NumberInput | oui | min_value=0.65 ; max_value=1.94 ; exemple : 0.65-1.94 mmol/L |
+| `diabetes_age` | Age of Diabetes Diagnosis | NumberInput | oui | min_value=0 ; exemple : years |
+| `hba1c` | HbA1c (mmol/mol) | NumberInput | oui | min_value=20 ; max_value=150 ; exemple : 20-150 mmol/mol |
+| `egfr` | eGFR (mL/min/1.73m²) | NumberInput | oui | min_value=15 ; max_value=120 ; exemple : 15-120 mL/min/1.73m² |
+
+#### `dashboard.MedicineForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `Nom` | Nom | TextInput | non | max_length=255 |
+| `Dci` | Dci | TextInput | non | max_length=255 |
+| `Classe_therapeutique` | Classe therapeutique | TextInput | non | max_length=255 |
+| `Classe_pharmacologique` | Classe pharmacologique | TextInput | non | max_length=255 |
+| `Dosage` | Dosage | TextInput | non | max_length=255 |
+| `Princeps` | Princeps | TextInput | non | max_length=255 |
+| `Conditionnement` | Conditionnement | TextInput | non | max_length=255 |
+| `Laboratoire` | Laboratoire | TextInput | non | max_length=255 |
+| `Fome_galenique` | Fome galenique | TextInput | non | max_length=255 |
+| `Prix` | Prix | TextInput | non | max_length=255 |
+| `Type` | Type | TextInput | non | max_length=255 |
+| `Remboursable` | Remboursable | TextInput | non | max_length=255 |
+
+#### `dashboard.MedicalTestForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `name_en` | Test Name (English) | TextInput | non | max_length=255 |
+| `name_fr` | Test Name (French) | TextInput | oui | max_length=255 |
+| `normal_range` | Normal Range | TextInput | non | max_length=255 |
+| `en_premier` | Display First | CheckboxInput | non |  |
+
+#### `dashboard.MedicalActForm`
+
+| Champ | Étiquette | Composant | Obligatoire | Limites / valeurs |
+|---|---|---|---|---|
+| `name` | Name | TextInput | oui | max_length=200 |
+| `description` | Description | Textarea | non |  |
+| `price` | Price | NumberInput | oui | min_value=0 |
+
+---
+
+## 15. Points d'accès JSON
+
+| Adresse | Paramètre | Réponse (données fictives) |
+|---|---|---|
+| `/appointments/search_patients/` | `q` | `[{"id": 1, "name": "Test Fictif"}]` |
+| `/prescriptions/api/medicines/search/` | `q` | `[{"id": 1, "Nom": "Doli", "Dci": "para"}]` |
+| `/medical/api/medicines/search` | `q` | Recherche de médicaments, non utilisée par les écrans |
+| `/messaging/ajax/search-users/` | `q` | `{"users": [{"id": 2, "username": "sec", "full_name": "", "profile_image_url": null}]}` |
+| `/medical/save_medical_history/<id>/` | formulaire POST | Enregistre les antécédents |
+
+Il n'existe pas d'API pour une application mobile. Un projet Expo devrait d'abord en faire créer une.
+
+---
+
+## 16. Commandes, administration et outils internes
+
+| Commande | Rôle | État |
+|---|---|---|
+| `generate_appointments` | Crée de faux rendez-vous (paquet `faker`) | 📖 À ne jamais lancer sur la vraie base |
+| `import_medicines` | Importe `scraped_data.csv` | ✅ **Ne fonctionne pas** : chaque ligne échoue, puis « Successfully imported medicines » s'affiche |
+
+`manage.py` étant absent du dossier fourni, les commandes se lancent avec :
+
+```bash
+python -m django <commande> --settings=config.settings
+```
+
+**Administration `/admin/`.** La plupart des modèles y sont ; la colonne « dans l'admin » de la [section 4](#4-données--modèles-et-champs) donne le détail. 📖 Ne créez pas d'utilisateur depuis l'admin : le mot de passe n'y serait pas chiffré et la connexion échouerait. Utilisez « signup » avec un compte administrateur.
+
+**Filtres de template :** `get_item`, `is_number`, `status_color`, `remove_field`, `get_latest_consultation`, `get_other_participant_for_conversation`.
+
+**Compteur global :** le nombre de messages non lus est calculé à chaque page.
+
+---
+
+## 17. Critique UX
+
+### 17.1 Ce qui fonctionne bien
+
+- Le menu de gauche change en consultation et rassemble les bons outils.
+- Le patient reste visible (photo, âge, statut), ce qui limite les erreurs de dossier.
+- Les boutons suivent un code couleur régulier.
+- La recherche de patient est prête dès l'ouverture de la page.
+
+### 17.2 Ce qui gêne
+
+| # | Problème | Effet | Amélioration |
+|---|---|---|---|
+| U1 | Anglais et français mélangés : « Liste des factures » avec les colonnes « Discount, Paid, Unpaid » | Confusion | Tout passer en français |
+| U2 | À l'accueil, « **Voir les Patients** » est en bleu sur bleu : illisible ✅ | Le bouton principal semble vide | Texte blanc |
+| U3 | **Sans Internet, les icônes disparaissent** : boutons d'action vides ✅ | Voir, modifier, supprimer deviennent indiscernables | Héberger Font Awesome dans `static/` |
+| U4 | Heure de fin fausse à l'écran : « 13:00 - **01:20** Après-midi » ✅ | Lecture difficile | Format 24 h partout |
+| U5 | Filtres et compteurs limités à la page | Chiffres trompeurs dès 16 patients | Calculer sur tous les patients |
+| U6 | Le vendredi n'existe pas dans le calendrier | Un rendez-vous ce jour-là n'apparaît que dans la liste | Afficher 7 jours ou le rendre réglable |
+| U7 | L'onglet « Consultation Notes » de la fiche est toujours vide, son bouton ne fait rien 📖 | Fait croire qu'il n'y a pas d'historique | Y afficher les vraies consultations |
+| U8 | L'accueil ne montre aucune information utile | Un clic perdu à chaque connexion | Rendez-vous du jour, attente, impayés |
+| U9 | 15 liens de même importance en consultation | Recherche visuelle | Grouper : Documents, Analyses, Risque |
+| U10 | Suppression sans distinction de gravité | Risque d'erreur | Demander de taper le nom pour un patient |
+| U11 | Pas de bouton « Supprimer le patient », mais l'adresse fonctionne | Incohérent | Choisir : bouton réservé au médecin, ou retrait |
+| U12 | Allergies absentes de l'écran d'ordonnance | **Risque pour le patient** | Les afficher en rouge en haut |
+| U13 | Titre de suppression d'un médicament : « Delete Medical Test », nom vide, « Cancel » mène aux analyses 📖 | On ne sait pas ce qu'on supprime | Corriger la page |
+| U14 | Dernier onglet non mémorisé après enregistrement 📖 | On repart à « Vitals » | Réparer la mémorisation |
+
+### 17.3 Accessibilité
+
+- Plusieurs boutons à icône n'ont ni texte ni étiquette pour lecteur d'écran.
+- Les icônes d'action sont petites, surtout au doigt.
+- Le sens repose parfois sur la seule couleur.
+- Les pages sont déclarées `lang="en"` alors que le contenu est en partie français.
+
+---
+
+## 18. Bugs et risques
+
+### 18.1 Bugs critiques corrigés
+
+La colonne « Bug » décrit l'ancien comportement. Chaque correction est couverte par des tests (`medical_records/test_critical_bugs.py`).
+
+| # | Bug | Preuve | État dans la version 2 |
+|---|---|---|---|
+| **C1** | **SCORE2-OP incohérent.** Homme de 75 ans, non-fumeur, tension 120 : 13,3 % en région faible, 14,4 % en modérée, **57,9 % en élevée**, puis 30,8 % en très élevée. La région « élevée » dépasse la « très élevée », et le risque y varie à peine avec la tension et le tabac | ✅ | **Calculateur désactivé**, avec un message. À réactiver (`SCORE2_OP_ENABLED`) une fois les coefficients remplacés par ceux de la [publication](https://doi.org/10.1093/eurheartj/ehab312) et validés par un médecin |
+| **C2** | **Antécédents perdus** : dans « Edit Patient », l'onglet « Medical History » affiche une erreur et n'enregistre rien. L'enregistrement marche depuis la page de consultation | ✅ | Corrigé : l'onglet enregistre |
+| **C3** | **Revenus sous-estimés** : facture de 2000, remise 500, payé 1500. Le rapport affiche **1000** au lieu de 1500 | ✅ | Corrigé pour les jours, semaines et mois. Les anciens montants se recalculent seuls |
+| **C4** | **Terminer deux fois** une consultation : erreur 500 | ✅ | Corrigé : message « déjà terminée », une seule facture |
+| **C5** | **Acte sans prix** : erreur 500 à la fin. La consultation passe quand même à « terminée » | ✅ | Corrigé : la fin est refusée avec le nom de l'acte, rien n'est enregistré à moitié. Le prix est obligatoire dans le catalogue (0 = gratuit) |
+| **C6** | **Consultation non facturée** : en démarrer une autre ferme la première sans créer de facture | ✅ | Corrigé : la facture est créée et un message prévient. Une consultation vide est fermée sans facture. **Les consultations déjà fermées sans facture ne sont pas rattrapées** |
+| **C7** | **Supprimer une analyse du catalogue efface les résultats des patients** | ✅ | Corrigé : suppression refusée avec un message si l'analyse a été utilisée |
+
+### 18.2 Bugs importants corrigés
+
+La colonne « Bug » décrit l'ancien comportement. Tests : `medical_records/test_important_bugs.py`.
+
+| # | Bug | Maintenant |
+|---|---|---|
+| I1 | Le suivi planifié utilise l'heure UTC : 05:16 enregistré à 06:16 heure locale. Il peut aussi tomber la nuit ou un jour de fermeture | premier créneau libre de 9 h à 17 h, jamais le vendredi (réglable dans `config/settings.py`) |
+| I2 | Deux rendez-vous au même moment sont acceptés sans avertissement | enregistré, avec un avertissement qui nomme l'autre patient |
+| I3 | Un rendez-vous passé ne peut plus être modifié, même pour une note | modifiable tant que la date ne change pas |
+| I4 | Un rendez-vous à 23:50 est refusé | accepté, la fin est limitée à 23:59 |
+| I5 | Modifier une lettre d'orientation **remplace les antécédents enregistrés** par le texte automatique | le texte enregistré est affiché et conservé |
+| I6 | Fichier envoyé sans description : « 1 file(s) uploaded successfully! », mais **rien n'est enregistré** | le fichier est enregistré, avec ou sans description |
+| I7 | Réenregistrer un ECG avec des notes vides efface les anciennes notes | les notes existantes sont affichées dans le formulaire |
+| I8 | « Save & Print » n'imprime pas l'ordonnance spéciale | ouvre la page d'impression |
+| I9 | Paiement non numérique : erreur 500. Paiement supérieur au total : accepté | refusé avec un message, rien n'est enregistré |
+| I10 | N'importe quel texte est accepté comme statut de facture ou de rendez-vous | seuls les statuts prévus sont acceptés |
+| I11 | Les factures **annulées** apparaissent dans les impayés | seules les factures en attente ou partiellement payées, une seule fois chacune |
+| I12 | Page des factures d'un patient (`/billing/patient/<id>/`) : erreur 500, écran manquant | écran créé, lien « All invoices » dans la facture |
+| I13 | Une photo PNG transparente n'est pas redimensionnée ; un PNG simple est converti en JPEG sous le nom `.png` | réduite dans son format, orientation et transparence conservées |
+| I14 | Adresse `?week=abc` : erreur 500 | la semaine en cours s'affiche |
+| I15 | Le conseil peut contredire le niveau : à 45 ans avec 8 %, « Very High » s'affiche avec le conseil « High Risk » | le conseil suit le niveau affiché |
+| I16 | aucun message de réussite après une suppression dans les catalogues | message affiché |
+| I17 | Suppression d'un médecin ayant des documents : erreur 500 au lieu d'une explication | refusé avec un message, y compris si le médecin a des consultations |
+| I18 | SCORE2 refuse le sexe « other » | aucun sexe présélectionné, le médecin choisit |
+| I19 | Les analyses marquées `en_premier` s'affichent en dernier (tri inversé) | elles s'affichent en premier |
+
+### 18.3 Sécurité et confidentialité
+
+| Risque | Détail |
+|---|---|
+| Fichiers non contrôlés | N'importe quel type est accepté, y compris une page HTML ✅. Limiter à PDF et images, avec une taille maximale |
+| Actions par simple lien | Liste d'attente, début de consultation et statut de rendez-vous changent sur un simple lien (GET). Passer en POST |
+| Messages de debug | Des `print()` peuvent écrire des données cliniques dans la console 📖 |
+| Base et fichiers non chiffrés | Chiffrer le disque du PC serveur (BitLocker) |
+| Ressources externes | Les pages appellent cdnjs, jsdelivr et imgur |
+| Pas de limite d'essais de mot de passe | À ajouter avant toute mise en ligne |
+| Droits de la secrétaire | Elle peut supprimer un patient et créer des ordonnances |
+| Ancienne clé secrète | Elle était dans le code : utiliser une nouvelle clé |
+
+### 18.4 Installation et exploitation
+
+| Manque | Conséquence |
+|---|---|
+| `manage.py` | Commandes habituelles indisponibles (il existe peut-être sur votre PC) |
+| `requirements.txt` | Réinstallation incertaine |
+| Migration en retard : `prescriptions/0008_alter_prescription_patient` | Le code et la base ne sont pas parfaitement alignés ✅ |
+| Tests | 11 tests sur les accès, réussis ✅ ; les 2 anciens tests d'ordonnances échouent ✅ ; 36 tests sur les bugs corrigés, réussis ✅ |
+| Sauvegarde | Aucune procédure prévue. **`db.sqlite3` et `media/` contiennent tout** |
+
+---
+
+## 19. Code et fonctions inutilisés
+
+**12 écrans jamais appelés**
+
+`widgets/medicine_widget` · `medical_records/_waiting_list` · `medical_records/prescription_detail` · `medical_records/prescription_form` · `medical_records/consultation_note_detail` · `medical_records/consultation_note_form` · `includes/sidebar_menu` · `orientations/orientation_letter_print1` · `analyses/analyses_test_confirm_delete` · `analyses/analyses_test_pdf` · `analyses/analyses_test_results_form1` · `appointments/_appointment_row_and_calendar`
+
+**Fonctions prêtes mais sans bouton**
+
+| Élément | Remarque |
+|---|---|
+| `/medical/patients/<id>/delete/` | Suppression d'un patient |
+| `/medical/patients/<id>/medical_history/` | Lecture seule des antécédents |
+| `/prescriptions/<id>/` | Détail d'une ordonnance |
+| `/billing/patient/<id>/` | Écran manquant |
+| Demande `order_test` et `TestOrder` | Remplacées par le module `analyses` |
+| Enchaînement après création d'un patient (`next_action`) | Le serveur sait enchaîner vers la consultation ou l'attente, aucun bouton ne le propose. 💡 Facile à activer et très utile |
+| `PrintPosition` | Position d'impression réglable, non branchée |
+| `prescriptions/utils.py` | Impression Word propre à Windows |
+
+**Phrases toutes faites, non branchées.** `static/data/` contient 500 phrases en français, qu'aucun écran n'utilise :
+
+| Fichier | Phrases |
+|---|---|
+| `chief_complaints.json` (motifs) | 140 |
+| `clinical_notes.json` (notes) | 130 |
+| `diagnoses.json` (diagnostics) | 115 |
+| `physical_examinations.json` (examens) | 115 |
+
+💡 Les brancher sur la page d'examen ferait gagner beaucoup de temps de saisie.
+
+---
+
+## 20. Plan d'action proposé
+
+Les étapes sont dans l'ordre conseillé.
+
+| Étape | Contenu | Résultat |
+|---|---|---|
+| **0. Tout de suite** | Copier `db.sqlite3` et `media/` sur un disque externe | Rien à perdre |
+| **1. Base saine** | Installer les corrections de sécurité ; ajouter `manage.py`, `requirements.txt`, la migration manquante ; réparer les tests | Application réinstallable |
+| **2. Bugs critiques** | Fait dans la version 2. Reste : valider SCORE2-OP | Dossiers et revenus fiables |
+| **3. Bugs importants** | I1 à I19 : fait. Reste : limites sur les fichiers, actions en POST | Plus d'erreurs 500 connues |
+| **4. Confort** | Français partout, accueil utile, allergies visibles, icônes locales, phrases toutes faites | Consultation plus rapide |
+| **5. Téléphone** | Adapter les tableaux, rendre l'application installable (PWA) | Usage mobile sans réécriture |
+| **6. Plus tard** | Statistiques, rappels de rendez-vous, API si une application Expo devient utile | Évolution |
+
+**Décisions à prendre par le cabinet**
+
+1. La secrétaire peut-elle créer des ordonnances et des certificats ?
+2. Qui peut supprimer un patient ?
+3. Quels jours et quelle durée pour les rendez-vous ?
+4. Le montant saisi doit-il s'ajouter au paiement précédent ou le remplacer ?
+5. L'application restera-t-elle sur le réseau du cabinet, ou sera-t-elle en ligne ?
+
+---
+
+## 21. Glossaire
+
+| Terme | Sens |
+|---|---|
+| ATCD | Antécédents |
+| DCI | Dénomination commune internationale d'un médicament |
+| DFG (eGFR) | Débit de filtration glomérulaire, fonction des reins |
+| HbA1c | Hémoglobine glyquée |
+| IMC (BMI) | Indice de masse corporelle |
+| SCORE2 | Estimation du risque cardiovasculaire à 10 ans |
+| Template | Fichier d'un écran |
+| Vue | Fonction Python qui prépare une page |
+| Migration | Fichier qui met à jour la structure de la base |
+| Middleware | Contrôle appliqué à chaque requête |
+| CSRF | Protection contre l'envoi de formulaires piégés |
+| PWA | Site installable comme une application |
+| Erreur 500 | Panne du serveur sur une page |

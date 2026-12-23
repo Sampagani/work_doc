@@ -1,0 +1,846 @@
+# medical_records/views.py
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
+from .forms import PatientForm, MedicalHistoryForm, VitalsForm, ExaminationForm, TestOrderForm, MedicalActForm, ScheduleAfterAnalysisForm
+from .models import Patient, WaitingList, MedicalHistory, Consultation, MedicalTest, MedicalAct, TestOrder, ConsultationAct, Medicine, ECG, ConsultationFile
+from django.db.models import Q, Max, OuterRef, Subquery, Prefetch
+from django.contrib import messages
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+from django.http import HttpResponseBadRequest, JsonResponse
+from django.views import View
+from accounts.models import UserProfile
+from django.utils import timezone
+from collections import defaultdict
+from decimal import Decimal, InvalidOperation
+import json
+from datetime import timedelta
+from itertools import zip_longest
+from appointments.models import Appointment
+from appointments.services import first_free_slot
+from analyses.models import AnalysesTest, MedicalTestResult, MedicalTest
+from analyses.forms import MedicalTestResultForm
+from billing.services import UnpricedActError, close_consultation
+from prescriptions.models import Prescription, PrescriptionItem
+from django.utils.safestring import mark_safe
+import random
+
+
+@login_required
+def patient_list(request):
+    if not (request.user.user_type == 'doctor' or request.user.user_type == 'secretary'):
+        messages.error(request, "You don't have permission to view this page.")
+        return redirect('home')
+
+    query = request.GET.get('q')
+    
+    latest_consultation_date = Consultation.objects.filter(
+        patient=OuterRef('pk')
+    ).order_by('-started_at').values('started_at')[:1]
+
+    if query:
+        patients = Patient.objects.filter(
+            Q(first_name__icontains=query) | Q(last_name__icontains=query) | Q(phone_number__icontains=query)
+        ).annotate(
+            last_visit=Subquery(latest_consultation_date)
+        ).order_by('first_name')
+    else:
+        patients = Patient.objects.annotate(
+            last_visit=Subquery(latest_consultation_date)
+        ).order_by('-id')
+
+    today = timezone.now().date()
+    for patient in patients:
+        if patient.last_visit:
+            patient.days_since_last_visit = (today - patient.last_visit.date()).days
+        else:
+            patient.days_since_last_visit = None
+
+    waiting_list_patients = Patient.objects.annotate(
+        last_visit=Subquery(latest_consultation_date)
+    ).filter(waiting_list_entry__isnull=False)
+
+    for patient in waiting_list_patients:
+        if patient.last_visit:
+            patient.days_since_last_visit = (today - patient.last_visit.date()).days
+        else:
+            patient.days_since_last_visit = None
+
+    waiting_list_with_patient_data = []
+    for entry in WaitingList.objects.all():
+        patient_with_data = next((p for p in waiting_list_patients if p.pk == entry.patient.pk), None)
+        if patient_with_data:
+            entry.patient = patient_with_data
+        waiting_list_with_patient_data.append(entry)
+
+    page = request.GET.get('page', 1)
+    paginator = Paginator(patients, 15)
+    try:
+        page_obj = paginator.page(page)
+    except PageNotAnInteger:
+        page_obj = paginator.page(1)
+    except EmptyPage:
+        page_obj = None
+
+    if page_obj:
+        elided_page_range = paginator.get_elided_page_range(number=page_obj.number, on_each_side=2, on_ends=1)
+    else:
+        elided_page_range = []
+
+    context = {
+        'page_obj': page_obj,
+        'query': query,
+        'waiting_list': waiting_list_with_patient_data,
+        'elided_page_range': elided_page_range,
+    }
+    return render(request, 'medical_records/patient_list.html', context)
+
+
+@login_required
+def patient_add(request):
+    if not (request.user.user_type == 'doctor' or request.user.user_type == 'secretary'):
+        messages.error(request, "You don't have permission to view this page.")
+        return redirect('home')
+    if request.method == 'POST':
+        form = PatientForm(request.POST, request.FILES)
+        if form.is_valid():
+            patient = form.save()
+            messages.success(request, f'Patient {patient.first_name} {patient.last_name} added successfully!')
+            
+            next_action = request.POST.get('next_action', 'list')
+            if next_action == 'consultation':
+                return redirect('medical_records:start_consultation', pk=patient.pk)
+            elif next_action == 'waiting':
+                WaitingList.objects.create(patient=patient)
+                messages.info(request, f'{patient.first_name} added to waiting list.')
+                return redirect('medical_records:patient_list')
+            else:
+                return redirect('medical_records:patient_list')
+        else:
+            messages.error(request, 'There were errors in the form. Please correct them.')
+            print(form.errors)
+    else:
+        form = PatientForm()
+    return render(request, 'medical_records/patient_form.html', {'form': form, 'form_type': 'Add'})
+
+
+@login_required
+def patient_detail(request, pk):
+    if not (request.user.user_type == 'doctor' or request.user.user_type == 'secretary'):
+        messages.error(request, "You don't have permission to view this page.")
+        return redirect('home')
+    patient = get_object_or_404(Patient, pk=pk)
+    medical_history = getattr(patient, 'medical_history', None)
+
+    last_analyses_test = AnalysesTest.objects.filter(patient=patient).order_by('-created_at').first()
+
+    if last_analyses_test:
+        results = MedicalTestResult.objects.filter(analyses_test=last_analyses_test)
+        results_without_values = results.filter(test_result__isnull=True)
+    else:
+        results = None
+        results_without_values = None
+
+    if request.method == 'POST':
+        if 'medical_history_form_submitted' in request.POST:
+            medical_history_form = MedicalHistoryForm(request.POST, instance=medical_history)
+            if medical_history_form.is_valid():
+                if medical_history:
+                    medical_history_form.save()
+                else:
+                    new_medical_history = medical_history_form.save(commit=False)
+                    new_medical_history.patient = patient
+                    new_medical_history.save()
+                messages.success(request, 'Medical history updated successfully!')
+                return redirect('medical_records:patient_detail', pk=pk)
+            else:
+                form = PatientForm(instance=patient)
+                return render(request, 'medical_records/patient_form.html',
+                              {'form': form, 'form_type': 'Edit', 'patient': patient,
+                               'medical_history_form': medical_history_form})
+        elif 'analyses_results_form_submitted' in request.POST and last_analyses_test and results_without_values:
+            forms = []
+            for result in results_without_values:
+                form_data = {
+                    'id': result.id,
+                    'test_result': request.POST.get(f'test_result_{result.id}')
+                }
+                form = MedicalTestResultForm(data=form_data, instance=result)
+                forms.append(form)
+
+            if all(form.is_valid() for form in forms):
+                for form in forms:
+                    form.save()
+                messages.success(request, 'Analyses test results updated successfully!')
+                return redirect('medical_records:patient_detail', pk=pk)
+            else:
+                messages.error(request, 'Please correct the errors below.')
+                form = PatientForm(instance=patient)
+                medical_history_form = MedicalHistoryForm(instance=medical_history)
+                return render(request, 'medical_records/patient_form.html',
+                              {'form': form, 'form_type': 'Edit', 'patient': patient,
+                               'medical_history_form': medical_history_form, 'results': results_without_values,
+                               'forms': forms})
+        else:
+            form = PatientForm(request.POST, request.FILES, instance=patient)
+            medical_history_form = MedicalHistoryForm(instance=medical_history)
+            if form.is_valid():
+                form.save()
+                messages.success(request, 'Patient updated successfully!')
+                return redirect('medical_records:patient_detail', pk=pk)
+            else:
+                return render(request, 'medical_records/patient_form.html',
+                              {'form': form, 'form_type': 'Edit', 'patient': patient,
+                               'medical_history_form': medical_history_form})
+    else:
+        form = PatientForm(instance=patient)
+        medical_history_form = MedicalHistoryForm(instance=medical_history)
+
+    if results_without_values:
+        forms = [MedicalTestResultForm(instance=result) for result in results_without_values]
+    else:
+        forms = None
+
+    return render(request, 'medical_records/patient_detail.html', {
+        'patient': patient,
+        'medical_history_form': medical_history_form,
+        'form': form,
+        'results': results_without_values,
+        'forms': forms,
+    })
+
+
+@login_required
+def patient_edit(request, pk):
+    if not (request.user.user_type == 'doctor' or request.user.user_type == 'secretary'):
+        messages.error(request, "You don't have permission to edit patients.")
+        return redirect('home')
+
+    patient = get_object_or_404(Patient, pk=pk)
+    medical_history = getattr(patient, 'medical_history', None)
+    medical_history_form = MedicalHistoryForm(instance=medical_history)
+
+    if request.method == 'POST' and 'medical_history_form_submitted' in request.POST:
+        # Onglet « Medical History » : formulaire distinct de celui du profil.
+        medical_history_form = MedicalHistoryForm(request.POST, instance=medical_history)
+        form = PatientForm(instance=patient)
+        if medical_history_form.is_valid():
+            history = medical_history_form.save(commit=False)
+            history.patient = patient
+            history.save()
+            messages.success(request, 'Medical history updated successfully!')
+            return redirect('medical_records:patient_detail', pk=pk)
+        messages.error(request, 'Please correct the errors below.')
+    elif request.method == 'POST':
+        form = PatientForm(request.POST, request.FILES, instance=patient)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Patient updated successfully!')
+            return redirect('medical_records:patient_detail', pk=pk)
+        else:
+            messages.error(request, 'Please correct the errors below.')
+            return render(request, 'medical_records/patient_form.html', {'form': form, 'form_type': 'Edit', 'patient': patient, 'medical_history_form': medical_history_form})
+    else:
+        form = PatientForm(instance=patient)
+    return render(request, 'medical_records/patient_form.html', {'form': form, 'form_type': 'Edit', 'patient': patient, 'medical_history_form': medical_history_form})
+
+
+@login_required
+def patient_delete(request, pk):
+    if not (request.user.user_type == 'doctor' or request.user.user_type == 'secretary'):
+        messages.error(request, "You don't have permission to view this page.")
+        return redirect('home')
+    patient = get_object_or_404(Patient, pk=pk)
+    if request.method == 'POST':
+        patient.delete()
+        messages.success(request, 'Patient deleted successfully!')
+        return redirect('medical_records:patient_list')
+    return render(request, 'medical_records/patient_confirm_delete.html', {'patient': patient})
+
+
+@login_required
+def add_to_waiting_list(request, pk):
+    if not (request.user.user_type == 'doctor' or request.user.user_type == 'secretary'):
+        messages.error(request, "You don't have permission to perform this action.")
+        return redirect('home')
+    patient = get_object_or_404(Patient, pk=pk)
+    if hasattr(patient, 'waiting_list_entry'):
+        messages.warning(request, f"{patient.first_name} {patient.last_name} is already in the waiting list.")
+        return redirect('medical_records:patient_list')
+    WaitingList.objects.create(patient=patient)
+    messages.success(request, f"{patient.first_name} {patient.last_name} added to the waiting list.", extra_tags='waiting_list_updated')
+    return redirect('medical_records:patient_list')
+
+
+@login_required
+def remove_from_waiting_list(request, pk):
+    if not (request.user.user_type == 'doctor' or request.user.user_type == 'secretary'):
+        messages.error(request, "You don't have permission to perform this action.")
+        return redirect('home')
+    try:
+        waiting_entry = WaitingList.objects.get(patient_id=pk)
+        patient_name = f"{waiting_entry.patient.first_name} {waiting_entry.patient.last_name}"
+        waiting_entry.delete()
+        messages.success(request, f"{patient_name} removed from the waiting list.", extra_tags='waiting_list_updated')
+    except WaitingList.DoesNotExist:
+        messages.error(request, "Patient is not in the waiting list.")
+    return redirect('medical_records:patient_list')
+
+
+@login_required
+def start_consultation(request, pk):
+    if not (request.user.user_type == 'doctor'):
+        messages.error(request, "You don't have permission to perform this action.")
+        return redirect('home')
+    patient = get_object_or_404(Patient, pk=pk)
+
+    in_progress_consultations = Consultation.objects.filter(
+        patient=patient, status='in_progress'
+    )
+
+    # Une consultation restée ouverte est terminée ET facturée avant d'en ouvrir une autre.
+    for previous in in_progress_consultations:
+        try:
+            invoice, created = close_consultation(previous, invoice_if_empty=False)
+        except UnpricedActError as error:
+            messages.error(request, f"La consultation précédente ne peut pas être terminée. {error}")
+            return redirect('medical_records:consultation_page', consultation_id=previous.id)
+        if created:
+            messages.warning(
+                request,
+                f"La consultation précédente était encore ouverte : elle a été terminée et "
+                f"la facture n° {invoice.id} de {invoice.total_amount} DA a été créée."
+            )
+
+    consultation = Consultation.objects.create(patient=patient, doctor=request.user, status='in_progress')
+
+    messages.success(request, f"Consultation started for {patient.first_name} {patient.last_name}.", extra_tags='consultation_started')
+
+    try:
+        waiting_entry = WaitingList.objects.get(patient=patient)
+        waiting_entry.delete()
+    except WaitingList.DoesNotExist:
+        pass
+
+    return redirect('medical_records:consultation_page', consultation_id=consultation.id)
+
+
+@login_required
+def medical_history_add(request, patient_pk):
+    if not (request.user.user_type == 'doctor' or request.user.user_type == 'secretary'):
+        messages.error(request, "You don't have permission to view this page.")
+        return redirect('home')
+    patient = get_object_or_404(Patient, pk=patient_pk)
+    if hasattr(patient, 'medical_history'):
+        messages.error(request, "Medical history already exists for this patient. Please edit instead.")
+        return redirect('medical_records:patient_detail', pk=patient_pk)
+    if request.method == 'POST':
+        form = MedicalHistoryForm(request.POST)
+        if form.is_valid():
+            medical_history = form.save(commit=False)
+            medical_history.patient = patient
+            medical_history.save()
+            messages.success(request, 'Medical history added successfully!')
+            return redirect('medical_records:patient_detail', pk=patient_pk)
+    else:
+        form = MedicalHistoryForm()
+    return render(request, 'medical_records/medical_history_form.html',
+                  {'form': form, 'form_type': 'Add', 'patient': patient})
+
+
+@login_required
+def medical_history_detail(request, patient_pk):
+    if not (request.user.user_type == 'doctor' or request.user.user_type == 'secretary'):
+        messages.error(request, "You don't have permission to view this page.")
+        return redirect('home')
+    patient = get_object_or_404(Patient, pk=patient_pk)
+    medical_history = get_object_or_404(MedicalHistory, patient=patient)
+    return render(request, 'medical_records/medical_history_detail.html',
+                  {'medical_history': medical_history, 'patient': patient})
+
+
+@login_required
+def medical_history_edit(request, patient_pk):
+    if not (request.user.user_type == 'doctor' or request.user.user_type == 'secretary'):
+        messages.error(request, "You don't have permission to view this page.")
+        return redirect('home')
+    patient = get_object_or_404(Patient, pk=patient_pk)
+    medical_history = get_object_or_404(MedicalHistory, patient=patient)
+    if request.method == 'POST':
+        form = MedicalHistoryForm(request.POST, instance=medical_history)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Medical history updated successfully!')
+            return redirect('medical_records:medical_history_edit', patient_pk=patient_pk)
+    else:
+        form = MedicalHistoryForm(instance=medical_history)
+    return render(request, 'medical_records/medical_history_form.html',
+                  {'form': form, 'form_type': 'Edit', 'patient': patient, 'medical_history': medical_history})
+
+
+class ConsultationView(LoginRequiredMixin, View):
+    template_name = 'medical_records/consultation_page.html'
+
+    def get(self, request, consultation_id):
+        consultation = get_object_or_404(Consultation, id=consultation_id)
+        patient = consultation.patient
+        today = timezone.now().date()
+
+        consultation_count = patient.patient_consultations.count()
+        previous_consultation = patient.patient_consultations.filter(
+            started_at__lt=consultation.started_at
+        ).order_by('-started_at').first()
+
+        is_first_consultation = previous_consultation is None
+
+        days_since_last_consultation = None
+        if previous_consultation:
+            consultation_date = consultation.started_at.date()
+            previous_date = previous_consultation.started_at.date()
+            days_since_last_consultation = (consultation_date - previous_date).days
+
+        all_consultations = patient.patient_consultations.all().order_by('started_at')
+
+        vitals_data = {
+            'labels': [c.started_at.strftime('%d/%m') for c in all_consultations if
+                       c.blood_pressure and c.temperature and c.heart_rate and c.weight],
+            'blood_pressure': [],
+            'temperature': [c.temperature for c in all_consultations if
+                            c.blood_pressure and c.temperature and c.heart_rate and c.weight],
+            'heart_rate': [c.heart_rate for c in all_consultations if
+                           c.blood_pressure and c.temperature and c.heart_rate and c.weight],
+            'weight': [c.weight for c in all_consultations if
+                       c.blood_pressure and c.temperature and c.heart_rate and c.weight],
+        }
+
+        for c in all_consultations:
+            if c.blood_pressure and c.temperature and c.heart_rate and c.weight:
+                try:
+                    systolic, diastolic = map(int, c.blood_pressure.split('/'))
+                    vitals_data['blood_pressure'].append({'systolic': systolic, 'diastolic': diastolic})
+                except ValueError:
+                    vitals_data['blood_pressure'].append({'systolic': None, 'diastolic': None})
+
+        bmi = None
+        bmi_category = None
+        bmi_color_class = None
+
+        try:
+            height_cm = float(patient.height)
+            weight_kg = float(consultation.weight)
+
+            if height_cm > 0 and weight_kg > 0:
+                height_m = height_cm / 100
+                bmi = round(weight_kg / (height_m ** 2), 2)
+
+                if bmi < 18.5:
+                    bmi_category = "Underweight"
+                    bmi_color_class = "bg-primary"
+                elif 18.5 <= bmi < 25:
+                    bmi_category = "Normal weight"
+                    bmi_color_class = "bg-success"
+                elif 25 <= bmi < 30:
+                    bmi_category = "Overweight"
+                    bmi_color_class = "bg-warning"
+                else:
+                    bmi_category = "Obese"
+                    bmi_color_class = "bg-danger"
+
+        except (TypeError, ValueError):
+            bmi = None
+            bmi_category = "N/A"
+            bmi_color_class = "bg-secondary"
+
+        except ZeroDivisionError:
+            bmi = None
+            bmi_category = "Invalid Height"
+            bmi_color_class = "bg-secondary"
+
+        context = {
+            'consultation': consultation,
+            'vitals_form': VitalsForm(instance=consultation),
+            'examination_form': ExaminationForm(instance=consultation),
+            'test_form': TestOrderForm(),
+            'act_form': MedicalActForm(),
+            'schedule_form': ScheduleAfterAnalysisForm(),
+            'available_acts': MedicalAct.objects.all(),
+            'vitals_data': vitals_data,
+            'medical_history_form': MedicalHistoryForm(instance=getattr(patient, 'medical_history', None)),
+            'today': today,
+            'bmi': bmi,
+            'bmi_category': bmi_category,
+            'bmi_color_class': bmi_color_class,
+            'is_first_consultation': is_first_consultation,
+            'consultation_count': consultation_count,
+            'active_tab': 'consultation_page',
+            'days_since_last_consultation': days_since_last_consultation,
+        }
+        return render(request, self.template_name, context)
+
+    def post(self, request, consultation_id):
+        consultation = get_object_or_404(Consultation, id=consultation_id)
+        action = request.POST.get('action')
+
+        if action == 'save_vitals':
+            form = VitalsForm(request.POST, instance=consultation)
+            if form.is_valid():
+                form.save()
+                messages.success(request, 'Vitals saved successfully!', extra_tags='vitals_saved')
+                return redirect('medical_records:consultation_page', consultation_id=consultation_id)
+            else:
+                messages.error(request, 'Error saving vitals. Please check the form.')
+                return self.get(request, consultation_id)
+
+        elif action == 'save_examination':
+            form = ExaminationForm(request.POST, instance=consultation)
+            if form.is_valid():
+                form.save()
+                messages.success(request, 'Examination details saved successfully!', extra_tags='examination_saved')
+                return redirect('medical_records:consultation_page', consultation_id=consultation_id)
+            else:
+                messages.error(request, 'Error saving examination details. Please check the form.')
+                return self.get(request, consultation_id)
+
+        elif action == 'order_test':
+            form = TestOrderForm(request.POST)
+            if form.is_valid():
+                test_order = form.save(commit=False)
+                test_order.consultation = consultation
+                test_order.save()
+                messages.success(request, f'Test "{test_order.test.name}" ordered successfully!', extra_tags='test_ordered')
+                return redirect('medical_records:consultation_page', consultation_id=consultation_id)
+            else:
+                messages.error(request, 'Error ordering test. Please check the form.')
+                return self.get(request, consultation_id)
+
+        elif action == 'add_act':
+            form = MedicalActForm(request.POST)
+            if form.is_valid():
+                consultation_act = form.save(commit=False)
+                consultation_act.consultation = consultation
+                consultation_act.price = consultation_act.medical_act.price
+                consultation_act.save()
+                messages.success(request, f'Medical act "{consultation_act.medical_act.name}" added successfully!', extra_tags='act_added')
+                return redirect('medical_records:consultation_page', consultation_id=consultation_id)
+            else:
+                messages.error(request, 'Error adding medical act. Please check the form.')
+                return self.get(request, consultation_id)
+
+        elif action == 'save_ecg':
+            ecg = consultation.ecgs.first()
+            notes = request.POST.get('notes')
+            ecg_pdf = request.FILES.get('ecg_pdf')
+            if ecg:
+                if notes is not None:
+                    ecg.notes = notes
+                if ecg_pdf:
+                    ecg.ecg_pdf = ecg_pdf
+                ecg.save()
+            else:
+                ECG.objects.create(consultation=consultation, notes=notes, ecg_pdf=ecg_pdf)
+            messages.success(request, 'ECG saved successfully!', extra_tags='ecg_saved')
+            return redirect('medical_records:consultation_page', consultation_id=consultation_id)
+
+        elif action == 'upload_files':
+            files = request.FILES.getlist('files')
+            descriptions = request.POST.getlist('file_descriptions')
+            if not files:
+                messages.warning(request, "Aucun fichier choisi.")
+                return redirect('medical_records:consultation_page', consultation_id=consultation_id)
+            # Une description manquante ne doit jamais faire perdre un fichier.
+            for file, description in zip_longest(files, descriptions[:len(files)], fillvalue=''):
+                ConsultationFile.objects.create(consultation=consultation, file=file, description=description)
+            messages.success(request, f'{len(files)} file(s) uploaded successfully!', extra_tags='files_uploaded')
+            return redirect('medical_records:consultation_page', consultation_id=consultation_id)
+
+        elif action == 'end_consultation':
+            try:
+                invoice, created = close_consultation(consultation)
+            except UnpricedActError as error:
+                messages.error(request, str(error))
+                return redirect('medical_records:consultation_page', consultation_id=consultation_id)
+            if created:
+                messages.success(request, f"Consultation ended. Invoice #{invoice.id} created for {invoice.total_amount} DA.", extra_tags='consultation_ended')
+            else:
+                messages.info(request, f"Cette consultation était déjà terminée (facture n° {invoice.id}).")
+            return redirect('medical_records:patient_list')
+
+        elif action == 'schedule_appointment':
+            schedule_form = ScheduleAfterAnalysisForm(request.POST)
+            if schedule_form.is_valid():
+                schedule_after = schedule_form.cleaned_data['schedule_after']
+                if schedule_after:
+                    today = timezone.localdate()
+                    if schedule_after == '1_week':
+                        appointment_date = today + timedelta(weeks=1)
+                    elif schedule_after == '2_weeks':
+                        appointment_date = today + timedelta(weeks=2)
+                    elif schedule_after == '1_month':
+                        appointment_date = today + timedelta(days=30)
+                    elif schedule_after == '2_months':
+                        appointment_date = today + timedelta(days=60)
+                    elif schedule_after == '3_months':
+                        appointment_date = today + timedelta(days=90)
+                    else:
+                        appointment_date = None
+
+                    if appointment_date:
+                        # Premier créneau libre pendant les heures d'ouverture (voir settings).
+                        appointment_date, start_time, end_time = first_free_slot(appointment_date)
+                        appointment = Appointment.objects.create(
+                            patient=consultation.patient,
+                            date=appointment_date,
+                            start_time=start_time,
+                            end_time=end_time,
+                            notes=f"Follow-up appointment after analyses (scheduled {schedule_after})"
+                        )
+
+                        messages.success(request, f"Follow-up appointment scheduled for {appointment_date.strftime('%d/%m/%Y')} at {start_time:%H:%M}.", extra_tags='appointment_scheduled')
+                else:
+                    messages.warning(request, "Please select a scheduling option.")
+            else:
+                messages.error(request, "Invalid scheduling form.")
+            return redirect('medical_records:consultation_page', consultation_id=consultation_id)
+
+        return self.get(request, consultation_id)
+
+
+@login_required
+def search_medicines(request):
+    query = request.GET.get('q', '')
+    medicines = Medicine.objects.filter(Q(Nom__icontains=query) | Q(Dci__icontains=query))[:10]
+    results = [{'id': med.id, 'Nom': med.Nom, 'Dci': med.Dci} for med in medicines]
+    return JsonResponse(results, safe=False)
+
+
+@login_required
+def consultation_history(request, consultation_id):
+    current_consultation = get_object_or_404(Consultation, id=consultation_id)
+    patient = current_consultation.patient
+
+    consultations_qs = patient.patient_consultations.select_related(
+        'doctor'
+    ).prefetch_related(
+        Prefetch(
+            'analyses_tests',
+            queryset=AnalysesTest.objects.prefetch_related(
+                Prefetch(
+                    'test_results',
+                    queryset=MedicalTestResult.objects.select_related(
+                        'medical_test'
+                    )
+                )
+            )
+        ),
+        Prefetch(
+            'consultationact_set',
+            queryset=ConsultationAct.objects.select_related('medical_act')
+        ),
+        Prefetch(
+            'prescriptions',
+            queryset=Prescription.objects.prefetch_related(
+                Prefetch(
+                    'items',
+                    queryset=PrescriptionItem.objects.select_related('medicine')
+                )
+            )
+        ),
+        Prefetch('ecgs')
+    ).order_by('-started_at')
+
+    processed_consultations_list = []
+    for cons in consultations_qs:
+        cons.has_ecg_act = False
+        cons.has_echo_act = False
+        if hasattr(cons, 'consultationact_set'):
+            for act_relation in cons.consultationact_set.all():
+                if act_relation.medical_act:
+                    act_name_lower = act_relation.medical_act.name.lower()
+                    if 'ecg' in act_name_lower:
+                        cons.has_ecg_act = True
+                    if 'echo' in act_name_lower:
+                        cons.has_echo_act = True
+                    if cons.has_ecg_act and cons.has_echo_act:
+                        break
+        processed_consultations_list.append(cons)
+
+    paginator = Paginator(processed_consultations_list, 5)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+    context = {
+        'page_obj': page_obj,
+        'consultation': current_consultation,
+        'active_tab': 'consultation_history',
+    }
+    return render(request, 'medical_records/consultation_history_list.html', context)
+
+
+@login_required
+def consultation_delete(request, pk):
+    if not (request.user.user_type == 'doctor'):
+        messages.error(request, "You don't have permission to perform this action.")
+        return redirect('home')
+
+    consultation_to_delete = get_object_or_404(Consultation, pk=pk)
+    patient = consultation_to_delete.patient
+    current_consultation_id = request.POST.get('current_consultation_id')
+
+    active_consultation = Consultation.objects.filter(patient=patient, status='in_progress').first()
+    if active_consultation and consultation_to_delete.id == active_consultation.id:
+         messages.error(request, "Cannot delete the currently active consultation from the history view.")
+         return redirect('medical_records:consultation_history', consultation_id=active_consultation.id)
+
+    if request.method == 'POST':
+        try:
+            consultation_date = consultation_to_delete.started_at.strftime("%Y-%m-%d %H:%M")
+            consultation_to_delete.delete()
+            messages.success(request, f"Consultation from {consultation_date} and all related data deleted successfully!")
+
+            if current_consultation_id:
+                 if Consultation.objects.filter(id=current_consultation_id).exists():
+                     return redirect('medical_records:consultation_history', consultation_id=current_consultation_id)
+                 else:
+                     messages.warning(request, "Original consultation context not found, redirecting to patient list.")
+                     return redirect('medical_records:patient_list')
+            else:
+                 return redirect('medical_records:patient_list')
+
+        except Exception as e:
+            messages.error(request, f"An error occurred while deleting the consultation: {e}")
+            if current_consultation_id and Consultation.objects.filter(id=current_consultation_id).exists():
+                return redirect('medical_records:consultation_history', consultation_id=current_consultation_id)
+            else:
+                return redirect('medical_records:patient_list')
+
+    messages.warning(request, "Invalid request method for deletion.")
+    if current_consultation_id and Consultation.objects.filter(id=current_consultation_id).exists():
+        return redirect('medical_records:consultation_history', consultation_id=current_consultation_id)
+    else:
+        return redirect('medical_records:patient_list')
+
+
+@login_required
+def save_medical_history(request, pk):
+    if not (request.user.user_type == 'doctor' or request.user.user_type == 'secretary'):
+        return JsonResponse({'success': False, 'message': 'You do not have permission to perform this action.'},
+                            status=403)
+
+    patient = get_object_or_404(Patient, pk=pk)
+    medical_history = getattr(patient, 'medical_history', None)
+
+    if request.method == 'POST':
+        form = MedicalHistoryForm(request.POST, instance=medical_history)
+        if form.is_valid():
+            if medical_history:
+                form.save()
+            else:
+                new_medical_history = form.save(commit=False)
+                new_medical_history.patient = patient
+                new_medical_history.save()
+            return JsonResponse({'success': True, 'message': 'Medical history updated successfully!'})
+        else:
+            return JsonResponse({'success': False, 'message': 'Invalid form data.', 'errors': form.errors},
+                                status=400)
+    else:
+        return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
+
+
+@login_required
+def patient_report_view(request, patient_id):
+    patient = get_object_or_404(Patient, pk=patient_id)
+
+    consultations = Consultation.objects.filter(
+        patient=patient
+    ).select_related(
+        'doctor'
+    ).prefetch_related(
+        Prefetch(
+            'consultationact_set',
+            queryset=ConsultationAct.objects.select_related('medical_act')
+        )
+    ).order_by('-started_at')
+
+    prescriptions = Prescription.objects.filter(
+        patient=patient
+    ).prefetch_related(
+        Prefetch(
+            'items',
+            queryset=PrescriptionItem.objects.select_related('medicine')
+        )
+    ).order_by('created_at')
+
+    prescription_history = []
+    previous_items_dict = {}
+
+    for i, prescription in enumerate(prescriptions):
+        current_items_dict = {item.medicine.id: {'dosage': item.dosage, 'instance': item} for item in prescription.items.all()}
+        history_entry = {
+            'prescription': prescription,
+            'changes': []
+        }
+
+        if i > 0:
+            added_ids = current_items_dict.keys() - previous_items_dict.keys()
+            for med_id in added_ids:
+                item = current_items_dict[med_id]['instance']
+                history_entry['changes'].append({'item': item, 'status': 'added'})
+
+            deleted_ids = previous_items_dict.keys() - current_items_dict.keys()
+            for med_id in deleted_ids:
+                item = previous_items_dict[med_id]['instance']
+                history_entry['changes'].append({'item': item, 'status': 'deleted'})
+
+            common_ids = current_items_dict.keys() & previous_items_dict.keys()
+            for med_id in common_ids:
+                current_item = current_items_dict[med_id]['instance']
+                previous_item_data = previous_items_dict[med_id]
+                status = 'same'
+                try:
+                    current_dosage = Decimal(current_item.dosage) if current_item.dosage is not None else Decimal('0')
+                    previous_dosage = Decimal(previous_item_data['dosage']) if previous_item_data['dosage'] is not None else Decimal('0')
+
+                    if current_dosage > previous_dosage:
+                        status = 'increased'
+                    elif current_dosage < previous_dosage:
+                        status = 'decreased'
+                except (TypeError, ValueError, Decimal.InvalidOperation):
+                    pass
+                history_entry['changes'].append({'item': current_item, 'status': status})
+
+        else:
+            for med_id in current_items_dict:
+                item = current_items_dict[med_id]['instance']
+                history_entry['changes'].append({'item': item, 'status': 'added'})
+
+        prescription_history.append(history_entry)
+        previous_items_dict = current_items_dict
+
+    all_results = MedicalTestResult.objects.filter(
+        analyses_test__patient=patient
+    ).select_related(
+        'medical_test',
+        'analyses_test'
+    ).order_by(
+        'medical_test__name_fr',
+        'analyses_test__created_at'
+    )
+
+    analyses_evolution = defaultdict(list)
+    for result in all_results:
+        test_name = result.medical_test.name_fr
+        analyses_evolution[test_name].append({
+            'date': result.analyses_test.created_at,
+            'result': result.test_result or "N/A"
+        })
+
+    latest_consultation = Consultation.objects.filter(patient=patient).order_by('-started_at').first()
+
+    context = {
+        'patient': patient,
+        'consultations': consultations,
+        'prescription_history': prescription_history,
+        'analyses_evolution': dict(analyses_evolution),
+        'consultation': latest_consultation,
+        'active_tab': 'patient_report'
+    }
+    return render(request, 'medical_records/report_page.html', context)

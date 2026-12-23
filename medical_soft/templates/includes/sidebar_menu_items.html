@@ -1,0 +1,176 @@
+<!-- templates/includes/sidebar_menu_items.html -->
+{% comment %} This file contains the actual <li> items for the sidebar navigation {% endcomment %}
+
+    {% if consultation %}
+        <!-- Consultation -->
+        <li class="nav-item">
+            <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}"
+               class="nav-link {% if active_tab == 'consultation' %}active{% endif %} {% if consultation.status != 'in_progress' and active_tab != 'consultation' %}text-warning{% endif %}">
+                <i class="fas fa-user-md {% if active_tab == 'consultation' %}text-white{% elif consultation.status != 'in_progress' %}text-warning{% else %}text-blue{% endif %}"></i>
+                <span>Consultation</span>
+                {% if consultation.status == 'in_progress' %}
+                    <span class="badge bg-primary badge-notification ms-auto">Active</span>
+                {% endif %}
+            </a>
+        </li>
+        <!-- Consultation History -->
+        <li class="nav-item">
+            <a href="{% url 'medical_records:consultation_history' consultation_id=consultation.id %}"
+               class="nav-link {% if active_tab == 'consultation_history' %}active{% endif %}">
+                <i class="fas fa-history {% if active_tab == 'consultation_history' %}text-white{% else %}text-purple{% endif %}"></i>
+                <span>Consultation History</span>
+            </a>
+        </li>
+        <!-- E-Prescription -->
+        <li class="nav-item">
+            <a href="{% url 'prescriptions:create_prescription' %}?consultation_id={{ consultation.id }}"
+               class="nav-link {% if active_tab == 'prescription' %}active{% endif %}">
+                <i class="fas fa-prescription-bottle-alt {% if active_tab == 'prescription' %}text-white{% else %}text-green{% endif %}"></i>
+                <span>E-Prescription</span>
+            </a>
+        </li>
+        <!-- Special E-Prescription -->
+        <li class="nav-item">
+            <a href="{% url 'prescriptions:special_prescription_form' %}?consultation_id={{ consultation.id }}"
+               class="nav-link {% if active_tab == 'special_prescription' %}active{% endif %}">
+                <i class="fas fa-pills {% if active_tab == 'special_prescription' %}text-white{% else %}text-red{% endif %}"></i>
+                <span>Special E-Prescription</span>
+            </a>
+        </li>
+        <!-- Prescriptions List -->
+        <li class="nav-item">
+            <a href="{% url 'prescriptions:prescription_list' consultation_id=consultation.id %}"
+               class="nav-link {% if active_tab == 'prescription_list' %}active{% endif %}">
+                <i class="fas fa-list-ol {% if active_tab == 'prescription_list' %}text-white{% else %}text-yellow{% endif %}"></i>
+                <span>Prescriptions List</span>
+            </a>
+        </li>
+        <!-- Create Analyses Test -->
+        <li class="nav-item">
+            <a href="{% url 'analyses:analyses_test_create' consultation_id=consultation.id %}"
+               class="nav-link {% if active_tab == 'analyses' %}active{% endif %}">
+                <i class="fas fa-vial {% if active_tab == 'analyses' %}text-white{% else %}text-indigo{% endif %}"></i>
+                <span>Create Analyses Test</span>
+            </a>
+        </li>
+        <!-- Analyses Test Detail (Conditional) -->
+        {% if analyses_test %} {# This context variable needs to be passed to the sidebar include tag where relevant #}
+            <li class="nav-item">
+                <a href="{% url 'analyses:analyses_test_detail' pk=analyses_test.pk %}"
+                   class="nav-link {% if active_tab == 'analyses_detail' %}active{% endif %}">
+                    <i class="fas fa-microscope {% if active_tab == 'analyses_detail' %}text-white{% else %}text-pink{% endif %}"></i>
+                    <span>Analyses Test Detail</span>
+                </a>
+            </li>
+            <!-- Update Analyses Results (Conditional) -->
+            <li class="nav-item">
+                <a href="{% url 'analyses:analyses_test_update_results' pk=analyses_test.pk %}"
+                   class="nav-link {% if active_tab == 'analyses_update' %}active{% endif %}">
+                    <i class="fas fa-edit {% if active_tab == 'analyses_update' %}text-white{% else %}text-teal{% endif %}"></i>
+                    <span>Update Analyses Results</span>
+                </a>
+            </li>
+        {% endif %}
+        <!-- Analyses List -->
+        <li class="nav-item">
+            <a href="{% url 'analyses:patient_analyses_list' consultation_id=consultation.id %}"
+               class="nav-link {% if active_tab == 'analyses_list' %}active{% endif %}">
+                <i class="fas fa-clipboard-list {% if active_tab == 'analyses_list' %}text-white{% else %}text-orange{% endif %}"></i>
+                <span>Analyses List</span>
+            </a>
+        </li>
+        <!-- Orient (Referral Letter) -->
+        <li class="nav-item">
+            <a href="{% url 'orientations:orientation_letter_create' consultation_id=consultation.id %}"
+               class="nav-link {% if active_tab == 'orientation' %}active{% endif %}">
+                <i class="fas fa-share-alt {% if active_tab == 'orientation' %}text-white{% else %}text-blue{% endif %}"></i>
+                <span>Orient</span>
+            </a>
+        </li>
+        <!-- Orientation Letters List -->
+        <li class="nav-item">
+            <a href="{% url 'orientations:patient_orientation_letters' patient_id=consultation.patient.pk %}"
+               class="nav-link {% if active_tab == 'orientation_letters_list' %}active{% endif %}">
+                <i class="fas fa-folder-open {% if active_tab == 'orientation_letters_list' %}text-white{% else %}text-yellow{% endif %}"></i>
+                <span>Orientation Letters</span>
+            </a>
+        </li>
+         <!-- Medical Certificate -->
+        <li class="nav-item">
+            <a href="{% url 'orientations:medical_certificate_create' consultation_id=consultation.id %}"
+               class="nav-link {% if active_tab == 'certificate' %}active{% endif %}">
+                <i class="fas fa-certificate {% if active_tab == 'certificate' %}text-white{% else %}text-green{% endif %}"></i>
+                <span>Certificate</span>
+            </a>
+        </li>
+        <!-- Patient Medical Certificates List -->
+        <li class="nav-item">
+            <a href="{% url 'orientations:patient_medical_certificates' patient_id=consultation.patient.pk %}"
+               class="nav-link {% if active_tab == 'certificate_list' %}active{% endif %}">
+                <i class="fas fa-file-medical-alt {% if active_tab == 'certificate_list' %}text-white{% else %}text-cyan{% endif %}"></i>
+                <span>Medical Certificates</span>
+            </a>
+        </li>
+        <!-- Risk Calculators Section Header -->
+        <li class="nav-item mt-3">
+            <div class="text-uppercase small text-muted px-3 mb-2 fw-bold">Risk Calculators</div>
+        </li>
+        <!-- SCORE2 Risk -->
+        <li class="nav-item">
+            <a href="{% url 'riskcalculation:calculate_score2' consultation.id %}"
+               class="nav-link {% if active_tab == 'score2' %}active{% endif %}">
+                <i class="fas fa-calculator {% if active_tab == 'score2' %}text-white{% else %}text-red{% endif %}"></i>
+                <span>SCORE2 Risk</span>
+            </a>
+        </li>
+        <!-- SCORE2-OP Risk -->
+        <li class="nav-item">
+            <a href="{% url 'riskcalculation:calculate_score2_op' consultation.id %}"
+               class="nav-link {% if active_tab == 'score2_op' %}active{% endif %}">
+                <i class="fas fa-calculator {% if active_tab == 'score2_op' %}text-white{% else %}text-indigo{% endif %}"></i>
+                <span>SCORE2-OP Risk</span>
+            </a>
+        </li>
+        <!-- SCORE2-Diabetes Risk -->
+        <li class="nav-item">
+            <a href="{% url 'riskcalculation:calculate_score2_diabetes' consultation.id %}"
+               class="nav-link {% if active_tab == 'score2_diabetes' %}active{% endif %}">
+                <i class="fas fa-calculator {% if active_tab == 'score2_diabetes' %}text-white{% else %}text-teal{% endif %}"></i>
+                <span>SCORE2-Diabetes Risk</span>
+            </a>
+        </li>
+        <!-- Patient Report Link -->
+        <li class="nav-item">
+            <a href="{% url 'medical_records:patient_report' patient_id=consultation.patient.pk %}"
+               class="nav-link {% if active_tab == 'patient_report' %}active{% endif %}">
+                <i class="fas fa-chart-pie {% if active_tab == 'patient_report' %}text-white{% else %}text-orange{% endif %}"></i> {# Example icon #}
+                <span>Patient Report</span>
+            </a>
+        </li>
+    {% else %}
+         <!-- Fallback links if no consultation context -->
+         <li class="nav-item">
+            <a href="{% url 'medical_records:patient_list' %}" class="nav-link {% if active_tab == 'patient_list' %}active{% endif %}">
+                <i class="fas fa-users {% if active_tab == 'patient_list' %}text-white{% else %}text-blue{% endif %}"></i>
+                <span>Patient List</span>
+            </a>
+        </li>
+         <li class="nav-item">
+            <a href="{% url 'appointments:appointment_list' %}" class="nav-link {% if active_tab == 'appointment_list' %}active{% endif %}">
+                <i class="fas fa-calendar-alt {% if active_tab == 'appointment_list' %}text-white{% else %}text-purple{% endif %}"></i>
+                <span>Appointments</span>
+            </a>
+        </li>
+         <li class="nav-item">
+            <a href="{% url 'billing:invoice_list' %}" class="nav-link {% if active_tab == 'billing' %}active{% endif %}">
+                <i class="fas fa-file-invoice-dollar {% if active_tab == 'billing' %}text-white{% else %}text-green{% endif %}"></i>
+                <span>Billing</span>
+            </a>
+        </li>
+         <li class="nav-item">
+            <a href="{% url 'dashboard:medicine_list' %}" class="nav-link {% if active_tab == 'dashboard' %}active{% endif %}">
+                 <i class="fas fa-tachometer-alt {% if active_tab == 'dashboard' %}text-white{% else %}text-yellow{% endif %}"></i>
+                <span>Dashboard</span>
+            </a>
+        </li>
+    {% endif %}

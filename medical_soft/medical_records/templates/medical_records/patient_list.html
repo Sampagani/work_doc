@@ -1,0 +1,420 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid mt-3">
+    <!-- Waiting List -->
+    {% if waiting_list %}
+    <div class="card mb-4 border-warning shadow-sm">
+        <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+            <h4 class="mb-0"><i class="fas fa-clock me-2"></i>Waiting List ({{ waiting_list|length }})</h4>
+            <span class="badge bg-dark">Active Now</span>
+        </div>
+        <div class="card-body p-2">
+            <div class="row g-2">
+                {% for entry in waiting_list %}
+                <div class="col-12 col-md-6 col-lg-4">
+                    <div class="card h-100 border-warning hover-shadow">
+                        <div class="card-body p-3">
+                            <div class="d-flex align-items-center mb-2">
+                                {% if entry.patient.profile_image %}
+                                    <img src="{{ entry.patient.profile_image.url }}" class="rounded-circle me-3" style="width: 50px; height: 50px; object-fit: cover; border: 3px solid #ffc107;">
+                                {% else %}
+                                    {% if entry.patient.gender == 'male' %}
+                                        <img src="{% static 'images/male1.jpg' %}" class="rounded-circle me-3" style="width: 50px; height: 50px; object-fit: cover; border: 3px solid #ffc107;">
+                                    {% elif entry.patient.gender == 'female' %}
+                                        <img src="{% static 'images/femelle1.jpg' %}" class="rounded-circle me-3" style="width: 50px; height: 50px; object-fit: cover; border: 3px solid #ffc107;">
+                                    {% else %}
+                                        <div class="rounded-circle me-3 bg-secondary d-flex align-items-center justify-content-center" style="width: 50px; height: 50px; border: 3px solid #ffc107;">
+                                            <i class="fas fa-user text-white"></i>
+                                        </div>
+                                    {% endif %}
+                                {% endif %}
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1 fw-bold">{{ entry.patient.last_name|upper }} {{ entry.patient.first_name }}</h6>
+                                    <small class="text-muted">
+                                        <i class="fas fa-birthday-cake me-1"></i>{{ entry.patient.age }} years
+                                        {% if entry.patient.days_since_last_visit is not None %}
+                                            {% if entry.patient.days_since_last_visit < 90 %}
+                                                <span class="badge bg-success ms-2">{{ entry.patient.days_since_last_visit }}d</span>
+                                            {% else %}
+                                                <span class="badge bg-danger ms-2">{{ entry.patient.days_since_last_visit }}d</span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="badge bg-info ms-2">New</span>
+                                        {% endif %}
+                                    </small>
+                                </div>
+                            </div>
+                            <div class="d-flex gap-2 mt-2">
+                                <a href="{% url 'medical_records:start_consultation' pk=entry.patient.pk %}" class="btn btn-success btn-sm flex-fill">
+                                    <i class="fas fa-stethoscope me-1"></i>Start
+                                </a>
+                                <a href="{% url 'medical_records:remove_from_waiting_list' pk=entry.patient.pk %}" class="btn btn-outline-danger btn-sm">
+                                    <i class="fas fa-times"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Dashboard Insights -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-pill shadow-sm">
+                <small>Total patients</small>
+                <strong>{{ page_obj.paginator.count }}</strong>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-pill shadow-sm">
+                <small>Waiting list</small>
+                <strong>{{ waiting_list|length }}</strong>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-pill shadow-sm">
+                <small>Seen &lt; 30 days</small>
+                <strong id="recent-count">–</strong>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-pill shadow-sm">
+                <small>Overdue (≥90 days)</small>
+                <strong id="overdue-count">–</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- Patient List Card -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-3">
+                <h4 class="mb-0"><i class="fas fa-users me-2"></i>Patient List</h4>
+                <span class="badge bg-light text-dark">{{ page_obj.number }}/{{ page_obj.paginator.num_pages }}</span>
+            </div>
+            <a href="{% url 'medical_records:patient_add' %}" class="btn btn-light btn-sm">
+                <i class="fas fa-user-plus me-1"></i>New Patient
+            </a>
+        </div>
+        <div class="card-body p-3">
+            <!-- Search -->
+            <form method="get" class="mb-3">
+                <div class="input-group">
+                    <span class="input-group-text bg-light"><i class="fas fa-search"></i></span>
+                    <input type="text" name="q" class="form-control" placeholder="Search by name or phone..." value="{{ query|default_if_none:'' }}" autofocus>
+                    <button type="submit" class="btn btn-primary">Search</button>
+                    {% if query %}
+                        <a href="{% url 'medical_records:patient_list' %}" class="btn btn-outline-secondary">Clear</a>
+                    {% endif %}
+                </div>
+            </form>
+
+            <!-- Quick Filters -->
+            <div class="btn-group patient-filter-chips mb-3 flex-wrap" role="group">
+                <button type="button" class="btn btn-outline-secondary active" data-filter="all">All</button>
+                <button type="button" class="btn btn-outline-secondary" data-filter="recent">Seen &lt; 30 days</button>
+                <button type="button" class="btn btn-outline-secondary" data-filter="overdue">Overdue ≥90d</button>
+                <button type="button" class="btn btn-outline-secondary" data-filter="waiting">Waiting list</button>
+                <button type="button" class="btn btn-outline-secondary" data-filter="new">Never seen</button>
+            </div>
+
+            {% if page_obj %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 45%;">Patient</th>
+                                <th style="width: 25%;">Contact</th>
+                                <th style="width: 20%;" class="text-center">Last Visit</th>
+                                <th style="width: 10%;" class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for patient in page_obj %}
+                                <tr class="patient-row"
+                                    data-last-visit="{{ patient.days_since_last_visit|default_if_none:'' }}"
+                                    data-waiting="{% if patient.waiting_list_entry %}1{% else %}0{% endif %}"
+                                    data-has-visit="{% if patient.last_visit %}1{% else %}0{% endif %}">
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            {% if patient.profile_image %}
+                                                <img src="{{ patient.profile_image.url }}" class="rounded-circle me-3" style="width: 45px; height: 45px; object-fit: cover; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                                            {% else %}
+                                                {% if patient.gender == 'male' %}
+                                                    <img src="{% static 'images/male1.jpg' %}" class="rounded-circle me-3" style="width: 45px; height: 45px; object-fit: cover; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                                                {% elif patient.gender == 'female' %}
+                                                    <img src="{% static 'images/femelle1.jpg' %}" class="rounded-circle me-3" style="width: 45px; height: 45px; object-fit: cover; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                                                {% else %}
+                                                    <div class="rounded-circle me-3 bg-light d-flex align-items-center justify-content-center" style="width: 45px; height: 45px;">
+                                                        <i class="fas fa-user text-muted"></i>
+                                                    </div>
+                                                {% endif %}
+                                            {% endif %}
+                                            <div>
+                                                <div class="fw-bold">{{ patient.last_name|upper }} {{ patient.first_name }}</div>
+                                                <div class="d-flex gap-2 align-items-center mt-1">
+                                                    <small class="text-muted">
+                                                        {% if patient.gender == 'male' %}
+                                                            <i class="fas fa-mars text-primary me-1"></i>Male
+                                                        {% elif patient.gender == 'female' %}
+                                                            <i class="fas fa-venus text-danger me-1"></i>Female
+                                                        {% else %}
+                                                            <i class="fas fa-genderless text-secondary me-1"></i>Other
+                                                        {% endif %}
+                                                    </small>
+                                                    <!-- Age Badge with Color Coding -->
+                                                    {% if patient.age < 18 %}
+                                                        <span class="badge bg-info text-dark">{{ patient.age }} y</span>
+                                                    {% elif patient.age < 60 %}
+                                                        <span class="badge bg-success">{{ patient.age }} y</span>
+                                                    {% else %}
+                                                        <span class="badge bg-warning text-dark">{{ patient.age }} y</span>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if patient.phone_number %}
+                                            <i class="fas fa-phone me-1 text-muted"></i><small>{{ patient.phone_number }}</small>
+                                        {% else %}
+                                            <span class="text-muted fst-italic small">No phone</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        {% if patient.last_visit %}
+                                            <small class="fw-semibold d-block text-muted">{{ patient.last_visit|date:"d M Y" }}</small>
+                                            <span class="badge
+                                                {% if patient.days_since_last_visit == 0 %}bg-info
+                                                {% elif patient.days_since_last_visit < 7 %}bg-success
+                                                {% elif patient.days_since_last_visit < 30 %}bg-primary
+                                                {% elif patient.days_since_last_visit < 90 %}bg-warning text-dark
+                                                {% else %}bg-danger{% endif %}">
+                                                {% if patient.days_since_last_visit == 0 %}Today{% else %}{{ patient.days_since_last_visit }}d ago{% endif %}
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Never</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <!-- Desktop Actions -->
+                                        <div class="d-none d-lg-flex gap-1 justify-content-end">
+                                            <a href="{% url 'medical_records:patient_detail' pk=patient.pk %}" class="btn btn-sm btn-outline-info" title="View Details">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <a href="{% url 'medical_records:patient_edit' pk=patient.pk %}" class="btn btn-sm btn-outline-warning" title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            {% if not patient.waiting_list_entry %}
+                                                <a href="{% url 'medical_records:add_to_waiting_list' pk=patient.pk %}" class="btn btn-sm btn-outline-secondary" title="Add to Waiting List">
+                                                    <i class="fas fa-clock"></i>
+                                                </a>
+                                            {% endif %}
+                                            <a href="{% url 'appointments:appointment_add' %}?patient={{ patient.pk }}" class="btn btn-sm btn-outline-success" title="Book Appointment">
+                                                <i class="fas fa-calendar-plus"></i>
+                                            </a>
+                                        </div>
+                                        
+                                        <!-- Mobile Dropdown -->
+                                        <div class="dropdown d-lg-none">
+                                            <button class="btn btn-sm btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                                <i class="fas fa-ellipsis-v"></i>
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end">
+                                                <li>
+                                                    <a class="dropdown-item" href="{% url 'medical_records:patient_detail' pk=patient.pk %}">
+                                                        <i class="fas fa-eye me-2 text-info"></i>View
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item" href="{% url 'medical_records:patient_edit' pk=patient.pk %}">
+                                                        <i class="fas fa-edit me-2 text-warning"></i>Edit
+                                                    </a>
+                                                </li>
+                                                {% if not patient.waiting_list_entry %}
+                                                    <li>
+                                                        <a class="dropdown-item" href="{% url 'medical_records:add_to_waiting_list' pk=patient.pk %}">
+                                                            <i class="fas fa-clock me-2 text-secondary"></i>Add to Waiting
+                                                        </a>
+                                                    </li>
+                                                {% endif %}
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li>
+                                                    <a class="dropdown-item" href="{% url 'appointments:appointment_add' %}?patient={{ patient.pk }}">
+                                                        <i class="fas fa-calendar-plus me-2 text-success"></i>New Appointment
+                                                    </a>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Enhanced Pagination -->
+                {% if page_obj.has_other_pages %}
+                <nav aria-label="Page navigation" class="mt-3">
+                    <ul class="pagination justify-content-center mb-0">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page=1{% if query %}&q={{ query }}{% endif %}">
+                                    <i class="fas fa-angle-double-left"></i>
+                                </a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}">
+                                    <i class="fas fa-angle-left"></i>
+                                </a>
+                            </li>
+                        {% endif %}
+
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+                        </li>
+
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}">
+                                    <i class="fas fa-angle-right"></i>
+                                </a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if query %}&q={{ query }}{% endif %}">
+                                    <i class="fas fa-angle-double-right"></i>
+                                </a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+            {% else %}
+                <div class="alert alert-info text-center">
+                    <i class="fas fa-info-circle me-2"></i>No patients found. 
+                    <a href="{% url 'medical_records:patient_add' %}" class="alert-link">Add your first patient</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+.hover-shadow {
+    transition: all 0.3s ease;
+}
+.hover-shadow:hover {
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    transform: translateY(-2px);
+}
+.patient-row {
+    transition: background-color 0.2s ease;
+}
+.patient-row:hover {
+    background-color: #f8f9fa;
+}
+.stat-pill {
+    background: #fff;
+    border-radius: 16px;
+    padding: 1rem 1.25rem;
+}
+.stat-pill small {
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #6c757d;
+    display: block;
+    margin-bottom: 0.25rem;
+}
+.stat-pill strong {
+    font-size: 1.5rem;
+    color: #212529;
+}
+.patient-filter-chips .btn {
+    font-size: 0.875rem;
+    padding: 0.375rem 0.75rem;
+}
+.patient-filter-chips .btn.active {
+    background-color:#0d6efd;
+    color:#fff;
+    border-color:#0d6efd;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const rows = document.querySelectorAll('.patient-row');
+    const filterButtons = document.querySelectorAll('.patient-filter-chips .btn');
+    const recentCount = document.getElementById('recent-count');
+    const overdueCount = document.getElementById('overdue-count');
+
+    // Calculate counts correctly
+    let recent = 0, overdue = 0;
+    rows.forEach(row => {
+        const daysStr = row.dataset.lastVisit;
+        const hasVisit = row.dataset.hasVisit === '1';
+        
+        // Only count if patient has visited before
+        if (hasVisit && daysStr !== '') {
+            const days = parseInt(daysStr, 10);
+            if (!isNaN(days)) {
+                if (days < 30) {  // Changed from <= to < for accuracy
+                    recent++;
+                }
+                if (days >= 90) {
+                    overdue++;
+                }
+            }
+        }
+    });
+    
+    recentCount.textContent = recent;
+    overdueCount.textContent = overdue;
+
+    // Filter functionality
+    filterButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            // Update active state
+            filterButtons.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            
+            const mode = btn.dataset.filter;
+            
+            rows.forEach(row => {
+                const daysStr = row.dataset.lastVisit;
+                const waiting = row.dataset.waiting === '1';
+                const hasVisit = row.dataset.hasVisit === '1';
+                const days = daysStr !== '' ? parseInt(daysStr, 10) : null;
+                
+                let show = true;
+                
+                switch (mode) {
+                    case 'recent':
+                        show = hasVisit && days !== null && !isNaN(days) && days < 30;
+                        break;
+                    case 'overdue':
+                        show = hasVisit && days !== null && !isNaN(days) && days >= 90;
+                        break;
+                    case 'waiting':
+                        show = waiting;
+                        break;
+                    case 'new':
+                        show = !hasVisit;
+                        break;
+                    default: // 'all'
+                        show = true;
+                }
+                
+                row.classList.toggle('d-none', !show);
+            });
+        });
+    });
+});
+</script>
+{% endblock %}

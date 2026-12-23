@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load django_bootstrap5 %}
+{% load messaging_tags %}
+
+{% block title %}My Inbox{% endblock %}
+
+{% block content %}
+<div class="container-fluid pt-3">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="h4">My Conversations</h2>
+        <a href="{% url 'messaging:start_conversation' %}" class="btn btn-primary">
+            <i class="fas fa-plus me-1"></i> New Message
+        </a>
+    </div>
+
+    {% if conversations %}
+        <div class="list-group shadow-sm">
+            {% for conversation in conversations %}
+                {% get_other_participant_for_conversation conversation request.user as other_participant %}
+                <a href="{{ conversation.get_absolute_url }}" class="list-group-item list-group-item-action p-3 {% if conversation.unread_count > 0 %}list-group-item-primary-subtle border-primary-subtle{% endif %}">
+                    <div class="d-flex w-100 justify-content-between align-items-center">
+                        <div class="d-flex align-items-center">
+                            {% if other_participant.profile_image %}
+                                <img src="{{ other_participant.profile_image.url }}" alt="{{ other_participant.username }}" class="rounded-circle me-3" style="width: 45px; height: 45px; object-fit: cover;">
+                            {% else %}
+                                <span class="me-3 bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 45px; height: 45px; font-size: 1.2rem;">
+                                    {{ other_participant.username|slice:":1"|upper }}
+                                </span>
+                            {% endif %}
+                            <div>
+                                <h5 class="mb-1 fw-medium">
+                                    {{ other_participant.get_full_name|default:other_participant.username }}
+                                    {% if conversation.unread_count > 0 %}
+                                        <span class="badge bg-danger rounded-pill ms-2">{{ conversation.unread_count }}</span>
+                                    {% endif %}
+                                </h5>
+                                {% with last_message=conversation.get_last_message %}
+                                    {% if last_message %}
+                                        <p class="mb-1 small text-muted {% if conversation.unread_count > 0 %}fw-bold text-primary{% endif %}">
+                                            {% if last_message.sender == request.user %}You: {% endif %}
+                                            {{ last_message.content|truncatechars:70 }}
+                                        </p>
+                                    {% else %}
+                                        <p class="mb-1 small text-muted fst-italic">No messages yet.</p>
+                                    {% endif %}
+                                {% endwith %}
+                            </div>
+                        </div>
+                        {% if conversation.last_message_timestamp %}
+                        <small class="text-muted text-nowrap">{{ conversation.last_message_timestamp|timesince }} ago</small>
+                        {% endif %}
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="alert alert-info text-center" role="alert">
+            <i class="fas fa-comments fs-3 mb-2 d-block"></i>
+            You have no conversations yet.
+            <a href="{% url 'messaging:start_conversation' %}" class="alert-link">Start a new one!</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block styles %}
+{{ block.super }}
+<style>
+    .list-group-item-action:hover, .list-group-item-action:focus {
+        background-color: #f8f9fa;
+    }
+    .list-group-item-primary-subtle {
+        background-color: var(--bs-primary-bg-subtle) !important; 
+        border-left: 4px solid var(--bs-primary) !important;
+    }
+</style>
+{% endblock %}

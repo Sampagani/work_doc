@@ -1,0 +1,328 @@
+<!-- prescriptions/templates/prescriptions/prescriptions_form.html -->
+{% extends 'base.html' %}
+{% load static %}
+{% load django_bootstrap5 %}
+{% load crispy_forms_tags %}
+
+{% block title %}Create E-Prescription - {{ consultation.patient.first_name }} {{ consultation.patient.last_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4">Create E-Prescription for {{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }}</h2>
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="fas fa-prescription-bottle-alt me-2"></i>Prescription Details</h5>
+        </div>
+        <div class="card-body">
+            <p><strong>Consultation Date:</strong> {{ consultation.started_at|date:"j F Y, P" }}</p>
+            <form method="post" id="regular-prescription-form">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="type" id="type_special">
+                        <label class="form-check-label fw-bold" for="type_special">
+                            Mark as Special Prescription (Long-term/Chronic)
+                        </label>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Search & Add Medicine</label>
+                    <div class="input-group">
+                        <input type="text" id="medicine-search-input" class="form-control medicine-search"
+                               placeholder="Type to search medicine..." aria-label="Search medicine" autocomplete="off">
+                        <div class="search-results-dropdown"></div> {# Container for search results #}
+                        <input type="hidden" id="selected-medicine-id" name="selected_medicine_id" value="">
+                        <button type="button" id="add-item-button" class="btn btn-success">
+                            <i class="fas fa-plus"></i> Add
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-responsive mt-3">
+                    <table class="table table-bordered table-hover" id="item-formset-container">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 30%;">Medicine</th>
+                                <th style="width: 10%;">Dosage</th>
+                                <th style="width: 15%;">Form</th>
+                                <th style="width: 15%;">Frequency</th>
+                                <th style="width: 15%;">Duration</th>
+                                <th style="width: 20%;">Instructions</th>
+                                <th style="width: 5%;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {{ item_formset.management_form }}
+                        {% for form in item_formset %}
+                            <tr class="item-form">
+                                {# Hidden ID field if updating existing items #}
+                                {% if form.instance.pk %}{{ form.id }}{% endif %}
+                                <td>
+                                    <input type="text" class="form-control medicine-display" value="{{ form.initial.medicine_search|default_if_none:form.instance.medicine.Nom|default_if_none:'' }}" readonly>
+                                    {{ form.medicine }} {# Hidden input for actual medicine ID #}
+                                </td>
+                                <td>{{ form.dosage }}</td>
+                                <td>{{ form.form }}</td>
+                                <td>{{ form.frequency }}</td>
+                                <td>{{ form.quantity }}</td>
+                                <td>{{ form.instructions }}</td>
+                                <td>
+                                    <button type="button" class="btn btn-danger btn-sm remove-item" title="Remove Item">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% if item_formset.non_form_errors %}
+                    <div class="alert alert-danger">
+                        {{ item_formset.non_form_errors }}
+                    </div>
+                {% endif %}
+
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-1"></i> Create Prescription
+                    </button>
+                    <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}"
+                       class="btn btn-secondary ms-2" role="button">
+                       <i class="fas fa-times me-1"></i> Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ block.super }}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const itemFormsetContainer = document.getElementById('item-formset-container').querySelector('tbody');
+        const addItemButton = document.getElementById('add-item-button');
+        const searchInput = document.getElementById('medicine-search-input');
+        const searchResultsContainer = document.querySelector('.search-results-dropdown');
+        const selectedMedicineIdInput = document.getElementById('selected-medicine-id');
+        const totalFormsInput = document.getElementById('id_form-TOTAL_FORMS');
+        let formCount = parseInt(totalFormsInput.value); // Initialize from management form
+
+        function updateFormCount() {
+            totalFormsInput.value = itemFormsetContainer.querySelectorAll('.item-form').length;
+        }
+
+        function reIndexForms() {
+            itemFormsetContainer.querySelectorAll('.item-form').forEach((row, index) => {
+                row.querySelectorAll('input, select, textarea').forEach(el => {
+                    if (el.name) {
+                        el.name = el.name.replace(/form-\d+-/, `form-${index}-`);
+                    }
+                    if (el.id) {
+                        el.id = el.id.replace(/id_form-\d+-/, `id_form-${index}-`);
+                    }
+                });
+            });
+        }
+
+        itemFormsetContainer.addEventListener('click', function (event) {
+            const removeButton = event.target.closest('.remove-item');
+            if (removeButton) {
+                event.preventDefault();
+                const rowToRemove = removeButton.closest('tr');
+                rowToRemove.remove();
+                updateFormCount(); // Update count after removing
+                reIndexForms(); // Re-index remaining forms
+            }
+        });
+
+        searchInput.addEventListener('input', function () {
+            const query = this.value.trim();
+            searchResultsContainer.innerHTML = ''; // Clear previous results
+            searchResultsContainer.style.display = 'none';
+
+
+            if (query.length < 2) {
+                return;
+            }
+
+            fetch(`/prescriptions/api/medicines/search/?q=${query}`) // Ensure trailing slash if your URL requires it
+                .then(response => response.json())
+                .then(data => {
+                    if (data.length > 0) {
+                        searchResultsContainer.style.display = 'block';
+                        data.forEach(medicine => {
+                            const resultDiv = document.createElement('div');
+                            resultDiv.classList.add('dropdown-item', 'search-result-item'); // Use Bootstrap classes
+                            resultDiv.textContent = `${medicine.Nom} (${medicine.Dci || 'N/A'})`;
+                            resultDiv.dataset.medicineId = medicine.id;
+                            resultDiv.dataset.medicineName = medicine.Nom;
+                            resultDiv.addEventListener('click', function () {
+                                searchInput.value = this.dataset.medicineName;
+                                selectedMedicineIdInput.value = this.dataset.medicineId;
+                                searchResultsContainer.innerHTML = '';
+                                searchResultsContainer.style.display = 'none';
+                                searchInput.focus(); // Keep focus on search for quick add
+                            });
+                            searchResultsContainer.appendChild(resultDiv);
+                        });
+                    } else {
+                        const noResultsDiv = document.createElement('div');
+                        noResultsDiv.classList.add('dropdown-item', 'disabled');
+                        noResultsDiv.textContent = 'No results found';
+                        searchResultsContainer.appendChild(noResultsDiv);
+                        searchResultsContainer.style.display = 'block';
+                    }
+                })
+                .catch(error => console.error('Error fetching medicines:', error));
+        });
+
+        document.addEventListener('click', function (event) {
+            if (!searchInput.contains(event.target) && !searchResultsContainer.contains(event.target)) {
+                searchResultsContainer.innerHTML = '';
+                searchResultsContainer.style.display = 'none';
+            }
+        });
+
+        addItemButton.addEventListener('click', function () {
+            const medicineId = selectedMedicineIdInput.value;
+            const medicineName = searchInput.value;
+
+            if (!medicineId || !medicineName) {
+                alert("Please select a medicine from the search results.");
+                return;
+            }
+            
+            // Check if medicine already added
+            let alreadyAdded = false;
+            itemFormsetContainer.querySelectorAll('input[name$="-medicine"]').forEach(hiddenInput => {
+                if (hiddenInput.value === medicineId) {
+                    alreadyAdded = true;
+                }
+            });
+            if (alreadyAdded) {
+                alert(`"${medicineName}" has already been added to the prescription.`);
+                searchInput.value = '';
+                selectedMedicineIdInput.value = '';
+                return;
+            }
+
+
+            const currentFormCount = itemFormsetContainer.querySelectorAll('.item-form').length;
+            let newRow = document.createElement('tr');
+            newRow.classList.add('item-form');
+            // Note: The prefix 'form' is used for the formset.
+            newRow.innerHTML = `
+                <td>
+                    <input type="text" class="form-control medicine-display" value="${medicineName}" readonly>
+                    <input type="hidden" name="form-${currentFormCount}-medicine" id="id_form-${currentFormCount}-medicine" value="${medicineId}">
+                </td>
+                <td>
+                    <input type="number" name="form-${currentFormCount}-dosage" id="id_form-${currentFormCount}-dosage" class="form-control" step="0.1" min="0" value="1.0">
+                </td>
+                <td>
+                    <select name="form-${currentFormCount}-form" id="id_form-${currentFormCount}-form" class="form-select">
+                        <option value="comprime" selected>Comp.</option>
+                        <option value="solution_injectable">Inj.</option>
+                        <option value="sirop">Sirop</option>
+                        <option value="gelule">Gélule</option>
+                        <option value="pommade">Pom.</option>
+                        <option value="creme">Crème</option>
+                        <option value="suppositoire">Supp.</option>
+                        <option value="capsule">Caps.</option>
+                        <option value="collyre">Collyre</option>
+                        <option value="boite">Boite</option>
+                        <option value="autre">Autre</option>
+                    </select>
+                </td>
+                <td>
+                    <select name="form-${currentFormCount}-frequency" id="id_form-${currentFormCount}-frequency" class="form-select">
+                        <option value="jour" selected>Jour</option>
+                        <option value="semaine">Semaine</option>
+                        <option value="15jr">15 Jours</option>
+                        <option value="21jr">21 Jours</option>
+                        <option value="mois">Mois</option>
+                        <option value="boite">Boite</option>
+                        <option value="---">---</option>
+                    </select>
+                </td>
+                <td>
+                    <select name="form-${currentFormCount}-quantity" id="id_form-${currentFormCount}-quantity" class="form-select">
+                        <option value="3mois" selected>3 mois</option>
+                        <option value="1mois">1 mois</option>
+                        <option value="21jours">21 jours</option>
+                        <option value="15jours">15 jours</option>
+                        <option value="7jours">7 jours</option>
+                        <option value="boite">Boite</option>
+                        <option value="---">---</option>
+                    </select>
+                </td>
+                <td>
+                    <input type="text" name="form-${currentFormCount}-instructions" id="id_form-${currentFormCount}-instructions" class="form-control">
+                </td>
+                <td>
+                    <button type="button" class="btn btn-danger btn-sm remove-item" title="Remove Item">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </td>
+            `;
+
+            itemFormsetContainer.appendChild(newRow);
+            updateFormCount(); // Update count after adding
+            // reIndexForms(); // Not strictly needed if new forms are always appended with correct new index
+
+            // Clear search input for next entry
+            searchInput.value = '';
+            selectedMedicineIdInput.value = '';
+            searchInput.focus();
+        });
+
+        // Initial call to set the correct total forms count
+        updateFormCount();
+    });
+</script>
+<style>
+    .search-results-dropdown {
+        position: absolute;
+        background-color: rgb(236, 139, 139);
+        border: 1px solid #ced4da;
+        border-top: none; /* Avoid double border with input */
+        margin-top: 38px; /* Position below the input group */
+        max-height: 200px;
+        overflow-y: auto;
+        width: calc(100% - 40px); /* Adjust width based on button */
+        z-index: 1050; /* High z-index */
+        display: none; /* Hidden by default */
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    }
+    .search-results-dropdown .dropdown-item {
+        padding: 0.5rem 1rem;
+        cursor: pointer;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .search-results-dropdown .dropdown-item:hover {
+        background-color: #6e95be;
+    }
+    .search-results-dropdown .dropdown-item.disabled {
+        color: #6c757d;
+        pointer-events: none;
+        background-color: transparent;
+    }
+    .input-group {
+        position: relative; /* Needed for absolute positioning of dropdown */
+    }
+    #item-formset-container td {
+        vertical-align: middle;
+    }
+    #item-formset-container .form-control,
+    #item-formset-container .form-select {
+        font-size: 0.875rem; /* Smaller font for table inputs */
+        padding: 0.375rem 0.75rem;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load django_bootstrap5 %}
+{% block content %}
+<div class="container-fluid">
+     <div class="row justify-content-center">
+         <!-- Main Content Area -->
+         <div class="col-md-9">
+             <h2 class="text-center mb-4" style="background-color:#b700ff; color:white; padding: 10px; border-radius: 5px;">{% if form.instance.pk %}Edit Medicine{% else %}Add Medicine{% endif %}</h2>
+             <div class="card">
+                 <div class="card-body">
+                     <form method="post">
+                         {% csrf_token %}
+                         {% bootstrap_form form %}
+                         <button type="submit" class="btn btn-primary">Save</button>
+                         <a href="{% url 'dashboard:medicine_list' %}" class="btn btn-secondary">Cancel</a>
+                     </form>
+                 </div>
+             </div>
+         </div>
+     </div>
+ </div>
+{% endblock %}

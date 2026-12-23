@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Patients Who Missed Appointments</h2>
+    
+    {% if missed_appointments %}
+        <table class="table table-bordered table-striped table-hover align-middle">
+            <thead class="text-white" style="background-color: #0c5c44;box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.2);">
+                <tr>
+                    <th>Patient Info</th>
+                    <th>Appointment Date</th>
+                    <th>Appointment Time</th>
+                    <th>Time Since Missed (Days)</th>
+                    <th>Last Visit</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for appointment in missed_appointments %}
+                    <tr>
+                        <td class="d-flex align-items-center">
+                            {% if appointment.patient.profile_image %}
+                                <img src="{{ appointment.patient.profile_image.url }}" class="rounded-circle me-3" style="width: 45px; height: 45px; object-fit: cover;box-shadow: 3px 2px 5px rgba(2, 1, 80, 0.5);">
+                            {% endif %}
+                            <p class="h6">
+                                <span>{{ appointment.patient.last_name|upper }} {{ appointment.patient.first_name }}</span><br>
+                                <span class="text-muted" style="font-size: 0.9em;">
+                                    {% if appointment.patient.age %}{{ appointment.patient.age }} yrs{% endif %}
+                                </span>
+                             </p>
+                        </td>
+                        <td>{{ appointment.date }}</td>
+                        <td>{{ appointment.start_time|time:"h:i A" }}</td>
+                        <td>{{ appointment.time_since_missed }}</td>
+                        <td>
+                            {% if appointment.days_since_last_visit_value is not None %}
+                                <span class="badge bg-secondary">{{ appointment.days_since_last_visit_value }} days ago</span>
+                            {% else %}
+                                <span class="badge bg-secondary">No past visits</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'medical_records:patient_detail' pk=appointment.patient.pk %}" class="btn btn-sm btn-info">View Patient</a>
+                            <a href="{% url 'appointments:appointment_edit' pk=appointment.pk %}" class="btn btn-sm btn-warning">Edit Appointment</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No patients missed appointments today.</p>
+    {% endif %}
+</div>
+{% endblock %}

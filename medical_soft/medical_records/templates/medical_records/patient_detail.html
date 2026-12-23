@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Patient Details</h2>
+        {# *** NEW: Link to Report Page *** #}
+        <a href="{% url 'medical_records:patient_report' patient_id=patient.pk %}" class="btn btn-info">
+            <i class="fas fa-chart-line me-1"></i> View Report
+        </a>
+    </div>
+    <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="pills-profile-tab" data-bs-toggle="pill" data-bs-target="#pills-profile" type="button" role="tab" aria-controls="pills-profile" aria-selected="true">
+                <i class="fas fa-user"></i> Patient Profile
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="pills-medical-history-tab" data-bs-toggle="pill" data-bs-target="#pills-medical-history" type="button" role="tab" aria-controls="pills-medical-history" aria-selected="false">
+                <i class="fas fa-history"></i> Medical History
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="pills-consultation-notes-tab" data-bs-toggle="pill" data-bs-target="#pills-consultation-notes" type="button" role="tab" aria-controls="pills-consultation-notes" aria-selected="false">
+                <i class="fas fa-sticky-note"></i> Consultation Notes
+            </button>
+        </li>
+         <li class="nav-item" role="presentation">
+            <button class="nav-link" id="pills-analyses-results-tab" data-bs-toggle="pill" data-bs-target="#pills-analyses-results" type="button" role="tab" aria-controls="pills-analyses-results" aria-selected="false">
+                <i class="fas fa-chart-bar"></i> Analyses Results
+            </button>
+        </li>
+    </ul>
+    <div class="tab-content" id="pills-tabContent">
+        <div class="tab-pane fade show active" id="pills-profile" role="tabpanel" aria-labelledby="pills-profile-tab">
+            <div class="card">
+                <div class="card-body">
+                    {% if patient.profile_image %}
+                        <img src="{{ patient.profile_image.url }}" alt="Patient Profile Image" class="img-fluid rounded mb-3" style="max-width: 200px;">
+                    {% endif %}
+                    <p><strong>Name:</strong> {{ patient.first_name }} {{ patient.last_name }}</p>
+                    <p><strong>Date of Birth:</strong> {{ patient.date_of_birth }}</p>
+                    <p><strong>Gender:</strong> {{ patient.gender }}</p>
+                    <p><strong>Phone Number:</strong> {{ patient.phone_number|default:"N/A" }}</p>
+                    <p><strong>Address:</strong> {{ patient.address|default:"N/A" }}</p>
+                    <p><strong>Height:</strong> {{ patient.height|default:"N/A" }}</p>
+                    <p><strong>Created at:</strong> {{ patient.created_at }}</p>
+                    <p><strong>Updated at:</strong> {{ patient.updated_at }}</p>
+                    <a href="{% url 'medical_records:patient_edit' pk=patient.pk %}" class="btn btn-warning"><i class="fas fa-edit"></i> Edit Profile</a>
+                    <a href="{% url 'medical_records:patient_list' %}" class="btn btn-secondary ms-2"><i class="fas fa-arrow-left"></i> Back to List</a>
+                </div>
+            </div>
+        </div>
+        <div class="tab-pane fade" id="pills-medical-history" role="tabpanel" aria-labelledby="pills-medical-history-tab">
+            <div class="card">
+                <div class="card-body">
+                    {% if patient.medical_history %}
+                        <p><strong>Past Illnesses:</strong> {{ patient.medical_history.past_illnesses|default:"N/A" }}</p>
+                        <p><strong>Surgeries:</strong> {{ patient.medical_history.surgeries|default:"N/A" }}</p>
+                        <p><strong>Allergies:</strong> {{ patient.medical_history.allergies|default:"N/A" }}</p>
+                        <p><strong>Vaccinations:</strong> {{ patient.medical_history.vaccinations|default:"N/A" }}</p>
+                        <p><strong>Family History:</strong> {{ patient.medical_history.family_history|default:"N/A" }}</p>
+                        <p><strong>Created at:</strong> {{ patient.medical_history.created_at }}</p>
+                        <p><strong>Updated at:</strong> {{ patient.medical_history.updated_at }}</p>
+                        <a href="{% url 'medical_records:medical_history_edit' patient_pk=patient.pk %}" class="btn btn-warning"><i class="fas fa-edit"></i> Edit Medical History</a>
+                    {% else %}
+                        <p>No medical history recorded for this patient.</p>
+                        <a href="{% url 'medical_records:medical_history_add' patient_pk=patient.pk %}" class="btn btn-success"><i class="fas fa-plus"></i> Add Medical History</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="tab-pane fade" id="pills-consultation-notes" role="tabpanel" aria-labelledby="pills-consultation-notes-tab">
+            <div class="card">
+                <div class="card-body">
+                    <h3>Consultation Notes</h3>
+                    {% if patient.consultation_notes.all %}
+                        <ul class="list-group">
+                            {% for note in patient.consultation_notes.all %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <a href="{% url 'medical_records:consultation_note_detail' patient_pk=patient.pk pk=note.pk %}">
+                                        {{ note.date }} - {{ note.doctor.first_name }} {{ note.doctor.last_name }}
+                                    </a>
+                                    <span class="badge bg-primary rounded-pill">View</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p>No consultation notes recorded for this patient.</p>
+                    {% endif %}
+                    <a href="#" class="btn btn-success mt-2"><i class="fas fa-plus"></i> Add Consultation Note</a>
+                </div>
+            </div>
+        </div>
+        <div class="tab-pane fade" id="pills-analyses-results" role="tabpanel" aria-labelledby="pills-analyses-results-tab">
+            <div class="card">
+                <div class="card-body">
+                    <h3>Entrez Résultats Dernières Analyses</h3>
+                    {% if results %}
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="analyses_results_form_submitted" value="1">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Test Name</th>
+                                        <th>Result</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                {% if forms %}
+                                    {% for form in forms %}
+                                        <tr>
+                                            <td>{{ form.instance.medical_test }}</td>
+                                            <td>
+                                                {{ form.id }}
+                                                <input type="text"
+                                                       name="test_result_{{ form.instance.id }}"
+                                                       value="{{ form.instance.test_result|default:'' }}"
+                                                       class="form-control">
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                {% else %}
+                                     <tr>
+                                        <td colspan="2">No analyses test without results.</td>
+                                    </tr>
+                                {% endif %}
+                                </tbody>
+                            </table>
+                            {% if forms %}
+                                <button type="submit" class="btn btn-primary">Update Results</button>
+                            {% endif %}
+                        </form>
+                    {% else %}
+                        <p>No analyses test found for this patient.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

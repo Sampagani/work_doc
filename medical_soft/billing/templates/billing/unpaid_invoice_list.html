@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+{% block content %}
+    <div class="container mt-4">
+        <h2>Patients with Unpaid Invoices</h2>
+        <table class="table table-bordered table-striped table-hover align-middle">
+            <thead class="text-white" style="background-color: #0cc78f;box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.2);">
+                <tr>
+                    <th>Patient Name</th>
+                    <th>Invoice ID</th>
+                    <th>Date</th>
+                    <th>Unpaid Amount</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for patient in page_obj %}
+                {% for invoice in patient.unpaid_invoices %}
+                        <tr>
+                            <td class="d-flex align-items-center">
+                                    {% if invoice.patient.profile_image %}
+                                        <img src="{{ invoice.patient.profile_image.url }}" class="rounded-circle me-3" style="width: 45px; height: 45px; object-fit: cover;box-shadow: 3px 2px 5px rgba(0, 0, 0, 0.5);">
+                                    {% else %}
+                                        <img src="https://i.imgur.com/Qtrsrk5.jpg" class="rounded-circle me-3" style="width: 45px; height: 45px; object-fit: cover;">
+                                    {% endif %}
+                                    <p class="h6"> {{ invoice.patient.last_name|upper }} {{ invoice.patient.first_name }} </p>
+                            </td>
+                            <td>{{ invoice.id }}</td>
+                            <td>{{ invoice.invoice_date }}</td>
+                            <td>{{ invoice.unpaid_amount }}</td>
+                            <td>
+                                <a href="{% url 'billing:invoice_detail' pk=invoice.id %}" class="btn btn-sm btn-danger">View Details</a>
+                            </td>
+                        </tr>
+                {% endfor %}
+             {% empty %}
+                        <tr>
+                            <td colspan="5">No patients with unpaid invoices found.</td>
+                        </tr>
+             {% endfor %}
+            </tbody>
+        </table>
+         {% if page_obj.has_previous or page_obj.has_next %}
+            <nav aria-label="Page navigation">
+                <ul class="pagination">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+                    {% endif %}
+                    <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
+                    {% if page_obj.has_next %}
+                        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+    </div>
+{% endblock %}

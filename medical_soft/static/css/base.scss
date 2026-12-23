@@ -1,0 +1,298 @@
+/* static/css/base.scss */
+
+// -----------------------------------------------------------------------------
+// Configuration (Variables)
+// -----------------------------------------------------------------------------
+
+// Color Palette
+$primary: #007bff;         // Bootstrap's default blue (Adjust as needed)
+$primary-light: lighten($primary, 40%); // Light version of primary
+$secondary: #6c757d;       // Bootstrap's gray (Adjust as needed)
+$success: #28a745;
+$info: #17a2b8;
+$warning: #ffc107;
+$danger: #dc3545;
+$light: #f8f9fa;           // Light background
+$white: #fff;
+$teal: #e0f2f1;              // Light teal accent for medical theme
+
+// Typography
+$font-family-base: 'Roboto', sans-serif;  // Or 'Lato', 'Arial', sans-serif
+$font-size-base: 1rem;
+$font-weight-base: 400;
+$line-height-base: 1.6; // Increased line height for better readability
+$headings-font-weight: 600; // Semi-bold headings
+
+// Border Radius
+$border-radius: 0.5rem; // More rounded corners
+$border-radius-sm: 0.25rem;
+
+// Box Shadow
+$box-shadow-sm: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+$box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15); // More pronounced shadow
+
+// Transitions
+$transition-base: all 0.2s ease-in-out;
+
+// -----------------------------------------------------------------------------
+// Base Styles
+// -----------------------------------------------------------------------------
+
+body {
+  background-color: $light;
+  font-family: $font-family-base;
+  font-size: $font-size-base;
+  font-weight: $font-weight-base;
+  line-height: $line-height-base;
+  color: #343a40; /* Slightly darker text for better contrast */
+  overflow-y: scroll; /* Always show scrollbar to prevent layout shifts */
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-weight: $headings-font-weight;
+  margin-bottom: 0.75rem;
+  line-height: 1.2; // Tighter line height for headings
+}
+
+h1 { font-size: 2.75rem; }
+h2 { font-size: 2.25rem; }
+h3 { font-size: 1.85rem; }
+h4 { font-size: 1.5rem; }
+h5 { font-size: 1.25rem; }
+h6 { font-size: 1rem; }
+
+a {
+  color: $primary;
+  text-decoration: none;
+  transition: $transition-base;
+
+  &:hover {
+    color: darken($primary, 10%);
+    text-decoration: underline;
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Layout
+// -----------------------------------------------------------------------------
+
+.container-fluid {
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+// -----------------------------------------------------------------------------
+// Components
+// -----------------------------------------------------------------------------
+
+/* Navbar Styles */
+.navbar {
+    padding: 0.75rem 1rem;
+    background-color: $white;
+    box-shadow: $box-shadow-sm;
+}
+
+.navbar-brand {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: $primary;
+
+    &:hover {
+        color: darken($primary, 10%);
+    }
+}
+
+.navbar-nav .nav-link {
+    padding: 0.5rem 1rem;
+    color: #495057;
+    transition: $transition-base;
+
+    &:hover, &:focus {
+        color: $primary;
+    }
+
+    &.active {
+        color: $primary;
+        font-weight: 600;
+    }
+}
+
+/* Sidebar Styles */
+.sidebar {
+    width: 280px;
+    border-right: 1px solid #e9ecef;
+    background-color: $light;
+    padding-top: 1rem;
+}
+
+.sidebar .nav-link {
+    padding: 0.75rem 1rem;
+    color: #495057;
+    border-radius: $border-radius-sm;
+    transition: $transition-base;
+    display: flex;
+    align-items: center;
+
+    i {
+        margin-right: 0.5rem;
+    }
+
+    &:hover, &:focus {
+        background-color: $primary-light; /* Light blue hover */
+        color: $primary;
+    }
+
+    &.active {
+        background-color: $primary;
+        color: $white;
+        font-weight: 600;
+    }
+}
+
+/* Buttons */
+.btn {
+  font-weight: 600;
+  border-radius: $border-radius;
+  padding: 0.75rem 1.5rem;
+  transition: $transition-base;
+  box-shadow: $box-shadow-sm;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  i {
+    margin-right: 0.5rem;
+  }
+}
+
+.btn-primary {
+  background: linear-gradient(to right, #007bff, #0069d9);
+  border-color: transparent;
+  color: $white;
+
+  &:hover {
+    background: linear-gradient(to right, darken(#007bff, 10%), darken(#0069d9, 10%));
+    color: $white;
+    box-shadow: $box-shadow;
+  }
+
+  &:focus, &:active {
+    box-shadow: 0 0 0 0.25rem rgba($primary, 0.5);
+  }
+}
+
+.btn-secondary {
+  background: linear-gradient(to right, #6c757d, #5a6268);
+  border-color: transparent;
+  color: $white;
+
+  &:hover {
+    background: linear-gradient(to right, darken(#6c757d, 10%), darken(#5a6268, 10%));
+    color: $white;
+    box-shadow: $box-shadow;
+  }
+
+  &:focus, &:active {
+    box-shadow: 0 0 0 0.25rem rgba($secondary, 0.5);
+  }
+}
+
+.btn-success {
+    background: linear-gradient(to right, #28a745, #218838);
+    border-color: transparent;
+    color: $white;
+
+    &:hover {
+        background: linear-gradient(to right, darken(#28a745, 10%), darken(#218838, 10%));
+        color: $white;
+        box-shadow: $box-shadow;
+    }
+
+    &:focus, &:active {
+        box-shadow: 0 0 0 0.25rem rgba(#28a745, 0.5);
+    }
+}
+
+.btn-info {
+    background: linear-gradient(to right, #17a2b8, #138496);
+    border-color: transparent;
+    color: $white;
+
+    &:hover {
+        background: linear-gradient(to right, darken(#17a2b8, 10%), darken(#138496, 10%));
+        color: $white;
+        box-shadow: $box-shadow;
+    }
+
+    &:focus, &:active {
+        box-shadow: 0 0 0 0.25rem rgba(#17a2b8, 0.5);
+    }
+}
+
+.btn-warning {
+    background: linear-gradient(to right, #ffc107, #e0a800);
+    border-color: transparent;
+    color: #212529;
+
+    &:hover {
+        background: linear-gradient(to right, darken(#ffc107, 10%), darken(#e0a800, 10%));
+        color: #212529;
+        box-shadow: $box-shadow;
+    }
+
+    &:focus, &:active {
+        box-shadow: 0 0 0 0.25rem rgba(#ffc107, 0.5);
+    }
+}
+
+.btn-danger {
+    background: linear-gradient(to right, #dc3545, #c82333);
+    border-color: transparent;
+    color: $white;
+
+    &:hover {
+        background: linear-gradient(to right, darken(#dc3545, 10%), darken(#c82333, 10%));
+        color: $white;
+        box-shadow: $box-shadow;
+    }
+
+    &:focus, &:active {
+        box-shadow: 0 0 0 0.25rem rgba(#dc3545, 0.5);
+    }
+}
+
+/* Form Floating */
+.form-floating {
+  > .form-control,
+  > .form-select {
+    padding: 1rem 0.75rem;
+    border-radius: $border-radius;
+    box-shadow: none;
+    border: 1px solid #ced4da;
+    transition: $transition-base;
+
+    &:focus {
+      border-color: $primary;
+      box-shadow: 0 0 0 0.25rem rgba($primary, 0.25);
+    }
+  }
+
+  > label {
+    padding: 0.75rem 0.75rem;
+  }
+}
+
+.form-control.is-invalid,
+.form-select.is-invalid {
+  border-color: $danger;
+
+  &:focus {
+    box-shadow: 0 0 0 0.25rem rgba($danger, 0.25);
+  }
+}
+
+.invalid-feedback {
+  display: block;
+}

@@ -1,0 +1,45 @@
+<!-- medical_records/templates/medical_records/prescription_detail.html -->
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+{% block content %}
+<div class="container mt-4">
+    <h2>Prescription Details</h2>
+    <div class="card">
+        <div class="card-body">
+            <p><strong>Prescription ID:</strong> {{ prescription.prescription_id }}</p>
+            <p><strong>Doctor:</strong> {{ prescription.doctor.user.first_name }} {{ prescription.doctor.user.last_name }}</p>
+            <p><strong>Patient:</strong> {{ prescription.patient.first_name }} {{ prescription.patient.last_name }}</p>
+            <p><strong>Visit Date:</strong> {{ prescription.visit_date }}</p>
+            <p><strong>Valid Until:</strong> {{ prescription.valid_until }}</p>
+            <p><strong>Status:</strong> {{ prescription.get_status_display }}</p>  
+            <hr>
+            <h3>Medications</h3>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Medication</th>
+                        <th>Dosage</th>
+                        <th>Frequency</th>
+                        <th>Duration</th>
+                        <th>Instructions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in prescription.prescriptionitem_set.all %}
+                        <tr>
+                            <td>{{ item.medication.name }}</td>
+                            <td>{{ item.dosage }}</td>
+                            <td>{{ item.get_frequency_display }}</td>
+                            <td>{{ item.duration }} days</td>
+                            <td>{{ item.instructions }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="5">No medications prescribed.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <a href="{% url 'medical_records:consultation_page' consultation_id=prescription.consultation.id %}" class="btn btn-secondary ms-2">Back to Consultation</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

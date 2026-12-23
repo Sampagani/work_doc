@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+{% load crispy_forms_tags %}
+{% block content %}
+<div class="container mt-4">
+    <h2>{% if form_type == 'Add' %}Add Medical History for {{ patient.first_name }} {{ patient.last_name }}{% else %}Edit Medical History for {{ patient.first_name }} {{ patient.last_name }}{% endif %}</h2>
+    <form method="post">
+        {% csrf_token %}
+        {% bootstrap_form form %}
+        <button type="submit" class="btn btn-primary">{% if form_type == 'Add' %}Add Medical History{% else %}Save Changes{% endif %}</button>
+        <a href="{% url 'medical_records:patient_detail' pk=patient.pk %}" class="btn btn-secondary ms-2">Cancel</a>
+    </form>
+</div>
+{% endblock %}

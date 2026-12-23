@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Lettre d'Orientation</title>
+    <style>
+        @page {
+            size: A5 portrait;
+            margin: 0;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            -webkit-print-color-adjust: exact; /* For Webkit browsers */
+            print-color-adjust: exact;
+        }
+
+        .page-wrapper {
+            width: 148.5mm;
+            min-height: 210mm; /* A5 height */
+            position: relative;
+            box-sizing: border-box;
+        }
+        
+        /* --- Precise Positioning from Ordonnance Template --- */
+        .data-text { font-size: 14px; font-weight: bold; }
+        .date-info-container { position: absolute; top: 32mm; left: 95mm; }
+        .patient-name-container { position: absolute; top: 40mm; left: 40mm; }
+        .patient-age-container { position: absolute; top: 40mm; left: 125mm; }
+        
+        .main-title { 
+            position: absolute; 
+            top: 60mm; 
+            width: 100%; 
+            text-align: center; 
+            font-size: 16px; 
+            font-weight: bold;
+            text-decoration: underline;
+        }
+
+        .content-area {
+            padding-top: 75mm; /* Space for the headers */
+            padding-left: 15mm;
+            padding-right: 15mm;
+            font-size: 14px;
+            text-align: justify;
+        }
+        
+        .content-area p {
+            margin-bottom: 5mm;
+        }
+
+        .footer {
+            position: absolute;
+            bottom: 20mm;
+            right: 20mm;
+            font-size: 14px;
+            font-weight: bold;
+            text-align: right;
+        }
+
+        /* --- Action Buttons --- */
+        .no-print {
+            padding: 20px;
+            text-align: center;
+        }
+
+        .print-button, .custom-button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            color: white;
+            background-color: #007bff;
+            border-radius: 5px;
+            text-decoration: none;
+            margin: 5px;
+        }
+
+        .custom-button {
+            background-color: #6c757d;
+        }
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            .page-wrapper {
+                min-height: 0; /* Avoid extra space when printing */
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="page-wrapper">
+        {% if date %}
+            <div class="date-info-container">
+                <span class="data-text">{{ date }}</span>
+            </div>
+        {% endif %}
+
+        <div class="patient-name-container">
+            <span class="data-text">{{ letter.patient.last_name|upper }} {{ letter.patient.first_name }}</span>
+        </div>
+        
+        <div class="patient-age-container">
+            <span class="data-text">{{ letter.patient_age }} ans</span>
+        </div>
+
+        <div class="main-title">
+            LETTRE D'ORIENTATION
+        </div>
+
+        <div class="content-area">
+            <p>
+                Cher(e) collègue,<br><br>
+                Je vous adresse mon patient(e) <strong>{{ letter.patient.last_name|upper }} {{ letter.patient.first_name }}</strong>,
+                âgé(e) de <strong>{{ letter.patient_age }}</strong> ans, pour <strong>{{ letter.object_of_orientation }}</strong>.
+            </p>
+            <p>
+                <strong>Motif :</strong> {{ letter.motif }}
+            </p>
+            <p>
+                <strong>ATCDs :</strong> {{ letter.atcds }}
+            </p>
+            <p>
+                Je vous remercie de bien vouloir prendre en charge ce patient(e) et de m’informer des résultats de votre évaluation.
+            </p>
+        </div>
+
+    </div>
+
+    <div class="no-print">
+        <button onclick="window.print()" class="print-button">
+            🖨️ Imprimer
+        </button>
+        <a href="{% url 'orientations:orientation_letter_detail' pk=letter.pk %}" class="custom-button">
+            ⬅️ Retour
+        </a>
+    </div>
+
+</body>
+</html>

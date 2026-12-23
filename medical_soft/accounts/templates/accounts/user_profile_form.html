@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load django_bootstrap5 %}
+
+{% block title %}Edit Profile: {{ profile.username }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Edit Profile: {{ profile.get_full_name|default:profile.username }}</h2>
+
+    {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="card">
+        <div class="card-body">
+            <form method="post" enctype="multipart/form-data" novalidate>
+                {% csrf_token %}
+
+                <h5 class="card-title">User Profile Information</h5>
+                <hr>
+                {% bootstrap_form form layout='vertical' %}
+
+                {% if role_form %}
+                    <h5 class="card-title mt-4">{{ profile.get_user_type_display }} Specific Information</h5>
+                    <hr>
+                    {% bootstrap_form role_form layout='vertical' %}
+                {% endif %}
+
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-1"></i> Save Changes
+                    </button>
+                    <a href="{% url 'accounts:profile_detail' pk=profile.pk %}" class="btn btn-secondary">
+                        <i class="fas fa-times me-1"></i> Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

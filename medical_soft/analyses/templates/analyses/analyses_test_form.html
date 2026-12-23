@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<div class="container-fluid pt-3">
+    <h2>{% if form_type == 'Add' %}Create Analyses Test{% else %}Edit Analyses Test{% endif %}</h2>
+    <p><strong>Patient:</strong> {{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }} </p>
+    <p><strong>Consultation Date:</strong> {{ consultation.started_at|date:"F j, Y, P" }}</p>
+    
+    <div class="card">
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label fw-bold"></label>
+                    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3" style="max-height: 400px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: .25rem; padding: 1rem;">
+                        {% for test in medical_tests %}
+                            <div class="col {% cycle 'bg-palette-1' 'bg-palette-2' 'bg-palette-3' 'bg-palette-4' %}">
+                                <div class="form-check">
+                                    <input type="checkbox" name="medical_tests" value="{{ test.id }}" class="form-check-input" id="test_{{ test.id }}"
+                                    {% if test in form.medical_tests.value %} checked {% endif %}>
+                                    <label class="form-check-label" for="test_{{ test.id }}" style="cursor: pointer;">{{ test.name_fr }}</label>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                     {% if form.medical_tests.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.medical_tests.errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-check me-1"></i> {% if form_type == 'Add' %}Create Analyses Test{% else %}Save Changes{% endif %}
+                </button>
+                <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-secondary ms-2">
+                    <i class="fas fa-times me-1"></i> Cancel
+                </a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block styles %}
+{{ block.super }}
+<style>
+.bg-palette-1 {
+  background-color: #8fe6f1; /* Bleu clair */
+}
+.bg-palette-2 {
+  background-color: #a3f5aa; /* Vert clair */
+}
+.bg-palette-3 {
+  background-color: #fab97b; /* Orange clair */
+}
+.bg-palette-4 {
+  background-color: #e2c1e7; /* Violet clair */
+}
+</style>
+{% endblock %}

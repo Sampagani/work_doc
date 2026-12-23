@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load django_bootstrap5 %}
+
+{% block title %}Conversation with {{ other_participant.get_full_name|default:other_participant.username }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid pt-3">
+    <div class="d-flex align-items-center mb-3">
+        <a href="{% url 'messaging:inbox' %}" class="btn btn-outline-secondary me-3" title="Back to Inbox">
+            <i class="fas fa-arrow-left"></i>
+        </a>
+        <h2 class="h4 mb-0">
+            Conversation with
+            {% if other_participant.profile_image %}
+                <img src="{{ other_participant.profile_image.url }}" alt="{{ other_participant.username }}" class="rounded-circle mx-1" style="width: 30px; height: 30px; object-fit: cover;">
+            {% endif %}
+            {{ other_participant.get_full_name|default:other_participant.username }}
+        </h2>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body message-container p-3" id="message-container" style="max-height: 65vh; overflow-y: auto;">
+            {% for message in messages_list %}
+                <div class="d-flex mb-3 {% if message.sender == request.user %}justify-content-end{% else %}justify-content-start{% endif %}">
+                    {% if message.sender != request.user and other_participant.profile_image %}
+                        <img src="{{ other_participant.profile_image.url }}" alt="{{ other_participant.username }}" class="rounded-circle me-2 align-self-end" style="width: 35px; height: 35px; object-fit: cover;">
+                    {% elif message.sender != request.user %}
+                         <span class="me-2 bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center align-self-end" style="width: 35px; height: 35px; font-size: 1rem;">
+                            {{ other_participant.username|slice:":1"|upper }}
+                        </span>
+                    {% endif %}
+
+                    <div class="message-bubble p-2 rounded-3 shadow-sm {% if message.sender == request.user %}bg-primary text-white ms-auto{% else %}bg-light text-dark me-auto{% endif %}" style="max-width: 70%;">
+                        <p class="mb-1 small">{{ message.content|linebreaksbr }}</p>
+                        <small class="d-block text-end {% if message.sender == request.user %}text-white-50{% else %}text-muted{% endif %}" style="font-size: 0.75rem;">
+                            {{ message.timestamp|date:"M d, H:i" }}
+                            {% if message.sender == request.user and message.is_read %}
+                                <i class="fas fa-check-double ms-1 text-info" title="Read"></i>
+                            {% elif message.sender == request.user %}
+                                <i class="fas fa-check ms-1" title="Sent"></i>
+                            {% endif %}
+                        </small>
+                    </div>
+
+                     {% if message.sender == request.user and request.user.profile_image %}
+                        <img src="{{ request.user.profile_image.url }}" alt="My Profile" class="rounded-circle ms-2 align-self-end" style="width: 35px; height: 35px; object-fit: cover;">
+                    {% elif message.sender == request.user %}
+                         <span class="ms-2 bg-primary text-white rounded-circle d-flex align-items-center justify-content-center align-self-end" style="width: 35px; height: 35px; font-size: 1rem;">
+                            {{ request.user.username|slice:":1"|upper }}
+                        </span>
+                    {% endif %}
+                </div>
+            {% empty %}
+                <p class="text-center text-muted fst-italic">No messages in this conversation yet. Start by sending one below!</p>
+            {% endfor %}
+        </div>
+        <div class="card-footer bg-white py-2 border-top">
+            <form method="post">
+                {% csrf_token %}
+                <div class="input-group input-group-sm align-items-center">
+                    {# MODIFIED: Manual rendering of the textarea #}
+                    <textarea name="{{ form.content.name }}"
+                              id="{{ form.content.id_for_label }}"
+                              class="form-control form-control-sm flex-grow-1 me-2"
+                              rows="{{ form.content.field.widget.attrs.rows|default:1 }}"
+                              placeholder="{{ form.content.field.widget.attrs.placeholder|default:'Your message...' }}"
+                              aria-label="Message content"
+                              >{% if form.content.value %}{{ form.content.value }}{% endif %}</textarea>
+                    <button class="btn btn-primary btn-sm" type="submit" id="button-send">
+                        <i class="fas fa-paper-plane"></i> <span class="d-none d-sm-inline">Send</span>
+                    </button>
+                </div>
+                {# Display errors for the content field specifically #}
+                {% if form.content.errors %}
+                    <div class="text-danger small mt-1">
+                        {% for error in form.content.errors %}
+                            {{ error }}
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                {# Display any non-field errors for the form #}
+                {% if form.non_field_errors %}
+                    <div class="text-danger small mt-1">
+                        {% for error in form.non_field_errors %}
+                            {{ error }}
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block styles %}
+{{ block.super }}
+<style>
+    .input-group-sm > .form-control-sm,
+    .input-group-sm > .btn-sm {
+        padding-top: 0.25rem;
+        padding-bottom: 0.25rem;
+        font-size: 0.875rem;
+        line-height: 1.5;
+    }
+    /* Ensure textarea and button have the same effective height */
+    .input-group-sm textarea.form-control-sm {
+        /* Bootstrap's form-control-sm already has a min-height.
+           This calc was an attempt to match btn-sm, but Bootstrap should handle it.
+           If rows="1", its height should be minimal. The JS will expand it.
+        */
+        /* min-height: calc(1.5em + .5rem + 2px); */
+        resize: vertical; /* Allow vertical resize, but not horizontal */
+    }
+    .input-group-sm .btn-sm {
+        /* Ensure button height matches the single-row textarea */
+        height: calc(1.5em + .5rem + 2px); /* (line-height * font-size) + (padding-y*2) + (border-width*2) */
+    }
+
+</style>
+{% endblock %}
+
+{% block scripts %}
+{{ block.super }}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const messageContainer = document.getElementById('message-container');
+        if (messageContainer) {
+            messageContainer.scrollTop = messageContainer.scrollHeight;
+        }
+
+        const messageInput = document.getElementById('{{ form.content.id_for_label }}'); // Use ID from form
+        if (messageInput) {
+            messageInput.focus();
+
+            function autoResizeTextarea() {
+                messageInput.style.height = 'auto'; // Reset height to shrink if text is removed
+                // Calculate the scrollHeight and add a little buffer or use min-height from CSS
+                let newHeight = messageInput.scrollHeight;
+                // Ensure it's not smaller than a single line (based on CSS or a fixed value)
+                const singleLineHeight = parseFloat(getComputedStyle(messageInput).lineHeight) +
+                                         parseFloat(getComputedStyle(messageInput).paddingTop) +
+                                         parseFloat(getComputedStyle(messageInput).paddingBottom) +
+                                         (parseFloat(getComputedStyle(messageInput).borderTopWidth) * 2);
+                messageInput.style.height = Math.max(newHeight, singleLineHeight) + 'px';
+            }
+            messageInput.addEventListener('input', autoResizeTextarea);
+            autoResizeTextarea(); // Call once to set initial height based on placeholder or existing value
+        }
+    });
+</script>
+{% endblock %}
