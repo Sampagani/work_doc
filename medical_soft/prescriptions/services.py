@@ -118,16 +118,19 @@ def line_initial(line):
     return {**line.copied_values(), 'medicine': line.medicine_id, 'medicine_search': line.medicine.Nom}
 
 
-class AllergyConflict(Exception):
-    pass
+class PrescriptionConflict(Exception):
+    """Allergie, interaction ou contre-indication à confirmer dans le formulaire."""
 
 
 @transaction.atomic
 def renew_prescription(prescription, consultation, doctor):
-    """Nouvelle ordonnance identique. Lève AllergyConflict si une allergie est apparue depuis."""
+    """Nouvelle ordonnance identique. Lève PrescriptionConflict si une alerte doit être confirmée."""
+    from .safety import find_alerts  # safety utilise current_treatment, plus haut
     lines = list(prescription.items.select_related('medicine'))
-    if find_conflicts(consultation.patient, [line.medicine for line in lines]):
-        raise AllergyConflict
+    medicines = [line.medicine for line in lines]
+    if find_conflicts(consultation.patient, medicines) or any(
+            alert['blocking'] for alert in find_alerts(consultation.patient, medicines, prescription.type)):
+        raise PrescriptionConflict
     renewed = Prescription.objects.create(
         doctor=doctor, patient=consultation.patient, consultation=consultation, type=prescription.type)
     PrescriptionItem.objects.bulk_create(

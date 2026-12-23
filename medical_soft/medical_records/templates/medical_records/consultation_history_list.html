@@ -112,13 +112,13 @@
                                                                 {% endif %}
                                                                  <span class="text-muted">
                                                                     {% if result.test_result is not None and result.test_result != "" %}
-                                                                        : <strong>{{ result.test_result }}</strong>
+                                                                        : <strong>{{ result.display }}</strong> {% include 'analyses/_flag.html' %}
                                                                     {% else %}
                                                                          (en attente)
                                                                     {% endif %}
                                                                 </span>
-                                                                {% if result.medical_test and result.medical_test.normal_range %}
-                                                                     <small class="text-muted d-block ms-3">Normales : {{ result.medical_test.normal_range }}</small>
+                                                                {% if result.normal_text %}
+                                                                     <small class="text-muted d-block ms-3">Normales : {{ result.normal_text }}</small>
                                                                 {% endif %}
                                                             </li>
                                                         {% endfor %}

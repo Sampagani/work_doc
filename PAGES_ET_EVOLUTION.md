@@ -10,7 +10,8 @@ Le détail technique (champs, relations, règles) est dans [REFERENCE_MEDICAL_SO
 - **Fait, la sécurité du patient (lot 1) :** allergies en rouge sur chaque page du patient, ordonnance bloquée en cas d'allergie, prescription réservée au médecin, journal d'accès.
 - **Fait, le quotidien (lot 2) :** accueil du jour selon le rôle, interface en français, recherche partout, réglages du cabinet, écrans pour téléphone.
 - **Fait, le dossier structuré (lot 3) :** maladies et diagnostics codés, vaccins, ligne de temps, consultation verrouillée après la fin, ordonnances renouvelées en un clic.
-- **Premier écart restant, les analyses en texte libre :** une analyse saisie « 1,2 » ne peut ni déclencher une alerte ni tracer une courbe.
+- **Fait, les analyses et les scores (lot 4) :** résultats chiffrés et signalés, courbes, résultats à lire sur l'accueil, scores enregistrés.
+- **Premier écart restant, des bases à charger :** interactions et nomenclature des médicaments ; SCORE2-OP reste désactivé.
 - **Second écart restant, la gestion :** pas d'agenda par médecin, pas de paiements séparés, pas de reçu.
 
 ## Les 7 lots
@@ -20,7 +21,7 @@ Le détail technique (champs, relations, règles) est dans [REFERENCE_MEDICAL_SO
 | **1** ✅ | Sécurité du patient et droits d'accès (**programmé**) | 23 | Évite un accident ou une fuite |
 | **2** ✅ | Accueil utile, français partout, défauts visibles (**programmé**) | 19 | Gain immédiat chaque jour |
 | **3** ✅ | Dossier et consultation structurés (**programmé**) | 20 | Consultation plus rapide et plus complète |
-| **4** | Analyses, alertes et scores | 21 | S'appuie sur les données du lot 3 |
+| **4** ✅ | Analyses, alertes et scores (**programmé**, sauf SCORE2-OP ; deux bases restent à charger) | 21 | S'appuie sur les données du lot 3 |
 | **5** | Agenda, caisse et gestion du cabinet | 31 | Organisation et revenus fiables |
 | **6** | Documents professionnels en PDF | 13 | Image du cabinet, traçabilité |
 | **7** | Mise en ligne, sauvegardes, connexions externes | 7 | À faire quand tout le reste est stable |
@@ -35,9 +36,9 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 
 **Aujourd'hui**
 
-- Rendez-vous du jour, salle d'attente, consultations en cours, résultats d'analyses des 7 derniers jours, impayés.
+- Rendez-vous du jour, salle d'attente, consultations en cours, résultats à lire, impayés.
 - Blocs affichés selon le rôle ; le comptable ne voit que les impayés.
-- Un résultat n'a pas encore de statut « lu » : c'est prévu au lot 4.
+- Un résultat reste affiché jusqu'à ce qu'un médecin le marque comme lu ; les valeurs critiques et les demandes urgentes passent en premier.
 
 **Évolution proposée**
 
@@ -227,14 +228,14 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 
 **Aujourd'hui**
 
-- Trois onglets : consultations et actes, évolution des ordonnances, évolution des analyses.
+- Cinq onglets : consultations et actes, ordonnances, analyses, constantes, scores, avec des courbes.
 - Page à part pour comparer deux visites, les différences en couleur.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 4 | Courbes des analyses et des constantes dans le temps |
+| 4 ✅ | Courbes des analyses et des constantes dans le temps |
 | 6 | Résumé PDF du dossier, à remettre à un confrère |
 | 3 ✅ | Comparaison de deux visites côte à côte |
 
@@ -268,7 +269,7 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 | 3 ✅ | Modèles de consultation par motif (HTA, diabète, douleur thoracique…) |
 | 3 ✅ | Enregistrement automatique du brouillon |
 | 3 ✅ | Verrouillage après la fin ; toute correction est ajoutée, datée et signée |
-| 4 | Interprétation d'ECG structurée : rythme, fréquence, axe, PR, QRS, QTc |
+| 4 ✅ | Interprétation d'ECG structurée : rythme, fréquence, axe, PR, QRS, QTc |
 
 ### Page 13. Historique des consultations
 
@@ -357,6 +358,8 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 - Matin, midi, soir, coucher, avec total calculé ; forme, fréquence, durée, instructions.
 - Modèles et favoris par maladie, créés à partir d'une ordonnance.
 - Doublons refusés.
+- Rappel du DFG quand la créatinine est connue.
+- Interactions et contre-indications : la page dit « non vérifiées » tant qu'aucune base n'est chargée.
 - Réservée au médecin et au remplaçant. Une allergie qui correspond bloque l'enregistrement jusqu'à confirmation.
 
 **Évolution proposée**
@@ -367,8 +370,8 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 | 1 ✅ | Création réservée au médecin ; la secrétaire peut seulement imprimer |
 | 3 ✅ | Posologie claire : matin, midi, soir, coucher |
 | 3 ✅ | Modèles et favoris par maladie |
-| 4 | Alerte d'interactions et de contre-indications : **exige une base de médicaments officielle ou sous licence** |
-| 4 | Rappel de la fonction rénale (DFG) quand elle est connue |
+| 4 (à compléter) | Alerte d'interactions et de contre-indications. Le contrôle est programmé, mais **aucune base n'est fournie** : il reste à charger une base officielle ou sous licence |
+| 4 ✅ | Rappel de la fonction rénale (DFG) quand elle est connue |
 
 ### Page 18. Ordonnance spéciale (maladie chronique)
 
@@ -430,15 +433,17 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 
 **Aujourd'hui**
 
-- Cases à cocher à partir du catalogue, analyses prioritaires en tête.
+- Cases à cocher par catégorie, analyses prioritaires en tête, avec recherche et bilans groupés.
+- Mention « urgent » et précisions, imprimées.
+- Imagerie : enregistrée et imprimée sur une demande à part.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 4 | Bilans groupés : lipidique, rénal, thyroïdien, préopératoire |
-| 4 | Recherche, catégories et mention « urgent » |
-| 4 | Demandes d'imagerie : écho, radio, scanner, IRM |
+| 4 ✅ | Bilans groupés : lipidique, rénal, thyroïdien, préopératoire |
+| 4 ✅ | Recherche, catégories et mention « urgent » |
+| 4 ✅ | Demandes d'imagerie : écho, radio, scanner, IRM |
 
 ### Page 22. Liste, détail et suppression d'analyses
 
@@ -446,14 +451,15 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 
 **Aujourd'hui**
 
-- Demandes du patient, résultats et valeurs normales en texte.
+- Demandes du patient avec leur statut : demandé, reçu en partie, reçu, lu.
+- Résultats avec unité, valeurs normales et signalement en couleur ; documents du laboratoire.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 4 | Statuts : demandé, reçu, **lu par le médecin** |
-| 4 | Liste des résultats en attente de lecture, sur l'accueil |
+| 4 ✅ | Statuts : demandé, reçu, **lu par le médecin** |
+| 4 ✅ | Liste des résultats en attente de lecture, sur l'accueil |
 | 1 ✅ | Suppression réservée au médecin |
 
 ### Page 23. Saisie des résultats
@@ -462,15 +468,17 @@ Dans les tableaux, la colonne « Lot » renvoie à cette liste. La marque ✅ si
 
 **Aujourd'hui**
 
-- Un champ de texte libre par analyse.
+- Un champ par analyse, avec l'unité et les valeurs normales du patient. Un texte (« négatif ») reste possible.
+- Une autre unité que celle du catalogue n'est pas comparée.
+- PDF ou photo du compte rendu.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 4 | Résultat en nombre, avec unité et bornes selon le sexe et l'âge |
-| 4 | Signalement automatique : bas, normal, élevé, critique |
-| 4 | Joindre le PDF du laboratoire |
+| 4 ✅ | Résultat en nombre, avec unité et bornes selon le sexe et l'âge |
+| 4 ✅ | Signalement automatique : bas, normal, élevé, critique |
+| 4 ✅ | Joindre le PDF du laboratoire |
 | 7 | Import automatique depuis un laboratoire (HL7 ou FHIR), si le laboratoire le propose |
 
 ### Page 24. Impression des analyses
@@ -553,15 +561,16 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 **Aujourd'hui**
 
 - Risque à 10 ans, de 40 à 69 ans. Niveau et conseil.
-- Le résultat n'est pas enregistré.
+- Résultat enregistré, avec courbe et simulation.
+- Valeurs reprises du dossier, avec leur date ; la région de risque est choisie par le médecin.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 4 | Enregistrer chaque résultat dans le dossier, avec sa courbe |
-| 4 | Remplir seul l'âge, la tension et le cholestérol connus |
-| 4 | Simuler l'effet d'un arrêt du tabac ou d'une baisse de tension |
+| 4 ✅ | Enregistrer chaque résultat dans le dossier, avec sa courbe |
+| 4 ✅ | Remplir seul l'âge, la tension et le cholestérol connus |
+| 4 ✅ | Simuler l'effet d'un arrêt du tabac ou d'une baisse de tension |
 
 ### Page 29. SCORE2-OP
 
@@ -575,7 +584,7 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 
 | Lot | Fonction |
 |:-:|---|
-| 4 | Remettre les coefficients de la [publication officielle](https://doi.org/10.1093/eurheartj/ehab312), les tester sur des cas connus, puis réactiver |
+| 4 | Remettre les coefficients de la [publication officielle](https://doi.org/10.1093/eurheartj/ehab312), les tester sur des cas connus, puis réactiver. **Non fait** : les coefficients n'ont pas pu être vérifiés à la source |
 
 ### Page 30. SCORE2-Diabetes
 
@@ -584,14 +593,15 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 **Aujourd'hui**
 
 - Risque du patient diabétique, avec HbA1c et DFG.
-- Le résultat n'est pas enregistré.
+- Résultat enregistré, avec courbe et simulation.
+- Trois autres calculateurs : CHA₂DS₂-VASc, HAS-BLED et DFG, sources affichées.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
-| 4 | Mêmes améliorations que SCORE2 |
-| 4 | Autres scores de cardiologie : CHA₂DS₂-VASc, HAS-BLED, DFG CKD-EPI, avec la source affichée |
+| 4 ✅ | Mêmes améliorations que SCORE2 |
+| 4 ✅ | Autres scores de cardiologie : CHA₂DS₂-VASc, HAS-BLED, DFG CKD-EPI, avec la source affichée |
 
 
 ## 9. Facturation
@@ -707,15 +717,16 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 **Aujourd'hui**
 
 - Liste, ajout, modification, suppression.
-- Douze champs, dont DCI, classe, dosage et prix.
+- DCI, classe, dosage, prix, numéro d'enregistrement.
+- Import CSV avec essai à blanc ; un médicament retiré du marché reste dans les anciennes ordonnances.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
 | 2 ✅ | Corriger la page de suppression, qui affichait « Delete Medical Test » |
-| 4 | Import et mise à jour depuis la nomenclature officielle de votre pays |
-| 4 | Statut « retiré du marché » au lieu d'une suppression |
+| 4 (à compléter) | Import et mise à jour depuis la nomenclature officielle de votre pays. L'import est programmé ; il reste à charger votre fichier |
+| 4 ✅ | Statut « retiré du marché » au lieu d'une suppression |
 
 ### Page 38. Analyses
 
@@ -724,14 +735,15 @@ Tous ces calculs doivent être validés par un médecin avant usage. Un logiciel
 **Aujourd'hui**
 
 - Ajout, modification et suppression.
-- Valeurs normales en texte.
+- Unité, catégorie, bornes normales et critiques selon le sexe et l'âge.
+- Bouton « Ajouter les analyses courantes », à vérifier avec les valeurs de votre laboratoire.
 
 **Évolution proposée**
 
 | Lot | Fonction |
 |:-:|---|
 | 2 ✅ | Ajouter la modification |
-| 4 | Unité, bornes par sexe et âge, catégorie |
+| 4 ✅ | Unité, bornes par sexe et âge, catégorie |
 
 ### Page 39. Actes médicaux
 

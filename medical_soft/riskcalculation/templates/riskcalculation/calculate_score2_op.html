@@ -1,106 +1,15 @@
 {% extends 'base.html' %}
-{% load django_bootstrap5 %}
 
-{% block title %}SCORE2-OP - {{ consultation.patient.first_name }} {{ consultation.patient.last_name }}{% endblock %}
+{% block title %}SCORE2-OP - {{ consultation.patient }}{% endblock %}
 
 {% block content %}
-<div class="container-fluid pt-3"> {# Main content wrapper for this page #}
-    <h2 class="mb-3">Risque SCORE2-OP de {{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }}</h2>
-
-    {% if calculator_disabled %}
-        <div class="alert alert-danger" role="alert">
-            <h5 class="alert-heading">Calculateur désactivé</h5>
-            Les coefficients SCORE2-OP de cette application donnent des résultats incohérents.
-            Utilisez un calculateur officiel en attendant leur correction et leur validation par un médecin.
-        </div>
-        <a href="{% url 'medical_records:consultation_page' consultation.id %}" class="btn btn-secondary mt-2">
-            <i class="fas fa-arrow-left me-1"></i> Retour à la consultation
-        </a>
-    {% elif age_patient %}
-        {% if age_patient < 70 or age_patient > 89 %}
-            <div class="alert alert-warning" role="alert">
-                <i class="fas fa-exclamation-triangle me-2"></i>
-                L'âge du patient ({{ age_patient }}) sort des limites de SCORE2-OP (70 à 89 ans). Ce calcul n'est pas adapté.
-            </div>
-            <a href="{% url 'medical_records:consultation_page' consultation.id %}" class="btn btn-secondary mt-2">
-                <i class="fas fa-arrow-left me-1"></i> Retour à la consultation
-            </a>
-        {% else %}
-            <div class="card shadow-sm">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0"><i class="fas fa-calculator me-2"></i>Données du calcul</h5>
-                </div>
-                <div class="card-body">
-                    <form method="post" novalidate>
-                        {% csrf_token %}
-                        {% bootstrap_form form layout='vertical' %}
-                         <div class="mt-3">
-                            <button type="submit" class="btn btn-primary">
-                                <i class="fas fa-calculator me-1"></i> Calculer SCORE2-OP
-                            </button>
-                            <a href="{% url 'medical_records:consultation_page' consultation.id %}" class="btn btn-secondary ms-2">
-                                <i class="fas fa-arrow-left me-1"></i> Retour à la consultation
-                            </a>
-                        </div>
-                    </form>
-
-                    {% if messages %}
-                        <div class="mt-3">
-                            {% for message in messages %}
-                                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-                                    {{ message }}
-                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
-                                </div>
-                            {% endfor %}
-                        </div>
-                    {% endif %}
-
-                    {% if score2_op_risk is not none %}
-                    <div class="card mt-4 shadow-sm">
-                        <div class="card-header {{ score2_op_color_class|default:'bg-light' }} {% if score2_op_level == 'Très élevé' or score2_op_level == 'Élevé' %}text-white{% else %}text-dark{% endif %}">
-                            <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Résultat SCORE2-OP</h5>
-                        </div>
-                        <div class="card-body">
-                            <p class="fs-4"><strong>Risque cardiovasculaire à 10 ans :</strong> <span class="{{ score2_op_color_class }} p-1 rounded">{{ score2_op_risk }}%</span></p>
-                            <p class="fs-4"><strong>Niveau de risque :</strong> <span class="{{ score2_op_color_class }} p-1 rounded">{{ score2_op_level }}</span></p>
-                            {% if score2_op_considerations %}
-                                <h5 class="mt-3">À considérer :</h5>
-                                <ul class="list-group list-group-flush">
-                                    {% for consideration in score2_op_considerations %}
-                                        <li class="list-group-item">{{ consideration }}</li>
-                                    {% endfor %}
-                                </ul>
-                            {% endif %}
-                        </div>
-                    </div>
-                    {% endif %}
-                </div>
-            </div>
-        {% endif %}
-    {% else %}
-        <div class="alert alert-danger" role="alert">
-           <i class="fas fa-exclamation-triangle me-2"></i> Âge inconnu. Enregistrez la date de naissance du patient.
-        </div>
-        <a href="{% url 'medical_records:consultation_page' consultation.id %}" class="btn btn-secondary mt-2">
-            <i class="fas fa-arrow-left me-1"></i> Retour à la consultation
-        </a>
-    {% endif %}
+<div class="container-fluid pt-3">
+    <h2 class="mb-3">SCORE2-OP</h2>
+    <div class="alert alert-danger" role="alert">
+        <h5 class="alert-heading">Calculateur désactivé</h5>
+        Les coefficients de SCORE2-OP (70 à 89 ans) n'ont pas pu être vérifiés dans la publication. Aucun résultat n'est
+        affiché, pour ne pas donner un risque faux. Utilisez un calculateur officiel, par exemple celui de l'ESC.
+    </div>
+    <a href="{% url 'medical_records:consultation_page' consultation.id %}" class="btn btn-secondary"><i class="fas fa-arrow-left me-1"></i>Retour à la consultation</a>
 </div>
-{% endblock %}
-
-{% block styles %}
-{{ block.super }}
-<style>
-    .score2-op-very-high { background-color: #7b1fa2; color: white; } /* Deep Purple for OP Very High */
-    .score2-op-high { background-color: #d81b60; color: white; } /* Pink/Magenta for OP High */
-    .score2-op-low-moderate { background-color: #00897b; color: white; } /* Teal for OP Low/Moderate */
-    .risk-unknown { background-color: #6c757d; color: white; }
-
-    .card-header.score2-op-very-high, .card-header.score2-op-high, .card-header.score2-op-low-moderate, .card-header.risk-unknown {
-        color: white !important;
-    }
-    .fs-4 span.p-1 {
-        display: inline-block;
-    }
-</style>
 {% endblock %}

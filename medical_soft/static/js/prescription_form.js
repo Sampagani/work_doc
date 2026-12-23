@@ -142,7 +142,7 @@
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.className = 'list-group-item list-group-item-action';
-                button.textContent = `${medicine.Nom} (${medicine.Dci || '-'})`;
+                button.textContent = [`${medicine.Nom} (${medicine.Dci || '-'})`, medicine.Dosage, medicine.Forme].filter(Boolean).join(', ');
                 button.addEventListener('click', () => {
                     const added = addRow({medicine: String(medicine.id), medicine_search: medicine.Nom});
                     say(added ? '' : `« ${medicine.Nom} » est déjà dans l'ordonnance.`);

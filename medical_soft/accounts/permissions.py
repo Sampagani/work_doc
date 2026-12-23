@@ -44,13 +44,17 @@ VIEW_ROLES = {
     'prescriptions:delete_prescription_item': PRESCRIBERS,
     'prescriptions:prescription_cancel': PRESCRIBERS,
     'analyses:analyses_test_delete': PRESCRIBERS,
+    'analyses:analyses_test_read': PRESCRIBERS,
+    'analyses:document_delete': PRESCRIBERS,
+    'riskcalculation:assessment_delete': PRESCRIBERS,
+    'dashboard:install_common_tests': PRESCRIBERS,
     'orientations:medical_certificate_create': PRESCRIBERS,
     'orientations:medical_certificate_update': PRESCRIBERS,
     'orientations:medical_certificate_delete': PRESCRIBERS,
 }
 
 # Pages réservées à l'administrateur.
-ADMIN_VIEWS = {'dashboard:clinic_settings'}
+ADMIN_VIEWS = {'dashboard:clinic_settings', 'dashboard:medicine_import', 'dashboard:safety_rules'}
 
 # Actions de la page de consultation interdites à l'infirmier.
 NURSE_FORBIDDEN_ACTIONS = {'save_examination', 'end_consultation'}

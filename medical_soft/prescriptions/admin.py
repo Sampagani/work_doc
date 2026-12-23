@@ -13,7 +13,7 @@ class PrescriptionAdmin(admin.ModelAdmin):
     inlines = [PrescriptionItemInline]
     list_display = ('prescription_id', 'patient', 'doctor', 'created_at', 'valid_until')
     list_filter = ('doctor', 'patient', 'created_at')
-    readonly_fields = ('cancelled_at', 'cancelled_by', 'cancel_reason', 'allergy_confirmation')
+    readonly_fields = ('cancelled_at', 'cancelled_by', 'cancel_reason', 'allergy_confirmation', 'safety_confirmation')
     search_fields = ('prescription_id', 'patient__first_name', 'patient__last_name')
 
     def has_delete_permission(self, request, obj=None):

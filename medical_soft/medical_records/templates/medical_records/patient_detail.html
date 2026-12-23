@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% load django_bootstrap5 patient_safety static %}
 {% block content %}
+{% include 'medical_records/_kidney.html' %}
 <div class="container mt-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <h2 class="me-auto">Fiche patient</h2>
@@ -149,17 +150,11 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                {% if forms %}
-                                    {% for form in forms %}
+                                {% if results %}
+                                    {% for result in results %}
                                         <tr>
-                                            <td>{{ form.instance.medical_test }}</td>
-                                            <td>
-                                                {{ form.id }}
-                                                <input type="text"
-                                                       name="test_result_{{ form.instance.id }}"
-                                                       value="{{ form.instance.test_result|default:'' }}"
-                                                       class="form-control">
-                                            </td>
+                                            <td><label for="test_result_{{ result.pk }}">{{ result.medical_test.name_fr }}</label></td>
+                                            <td><div class="input-group"><input type="text" class="form-control" id="test_result_{{ result.pk }}" name="test_result_{{ result.pk }}" autocomplete="off">{% if result.medical_test.unit %}<span class="input-group-text">{{ result.medical_test.unit }}</span>{% endif %}</div></td>
                                         </tr>
                                     {% endfor %}
                                 {% else %}
@@ -169,7 +164,7 @@
                                 {% endif %}
                                 </tbody>
                             </table>
-                            {% if forms %}
+                            {% if results %}
                                 <button type="submit" class="btn btn-primary">Saisir les résultats</button>
                             {% endif %}
                         </form>

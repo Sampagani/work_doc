@@ -13,36 +13,66 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from analyses.services import kidney_function
 from medical_records.allergies import find_conflicts
 from medical_records.models import Consultation, Medicine
 
 from .forms import PrescriptionForm, PrescriptionItemForm, SaveTemplateForm
 from .models import Prescription, PrescriptionItem, PrescriptionTemplate
+from .safety import base_status, find_alerts, without_dci
 from .services import (
-    AllergyConflict, compare_prescriptions, first_end, last_special_prescription, line_initial, prescription_day,
+    PrescriptionConflict, compare_prescriptions, first_end, last_special_prescription, line_initial, prescription_day,
     renew_prescription, set_treatment_end, template_from_prescription, templates_for)
 
 PrescriptionItemFormSet = formset_factory(PrescriptionItemForm, extra=0)
 
 
-def check_allergies(request, patient, item_formset):
-    """Cherche les médicaments qui évoquent une allergie du patient.
+def _confirmed_by(user):
+    return f"Confirmé par {user.get_full_name() or user.username} le {timezone.localtime():%d/%m/%Y à %H:%M}."
 
-    Renvoie (alerte à confirmer ou None, texte de l'alerte déjà confirmée). La confirmation ne vaut
-    que pour les alertes affichées : un médicament ajouté ensuite redemande une confirmation.
+
+def check_allergies(request, patient, medicines):
+    """(alerte ou None, texte à garder si elle est déjà confirmée, sinon '').
+
+    La confirmation ne vaut que pour les alertes affichées : un médicament ajouté ensuite redemande
+    une confirmation.
     """
-    medicines = [form.cleaned_data['medicine'] for form in item_formset
-                 if form.cleaned_data and form.cleaned_data.get('medicine')]
     conflicts = find_conflicts(patient, medicines)
     if not conflicts:
         return None, ''
     pairs = [f"{medicine.pk}:{allergy}" for medicine, allergy in conflicts]
+    text = ''
     if set(pairs) <= set(request.POST.getlist('confirmed_allergy')):
         text = ' ; '.join(f"{medicine.Nom} (allergie : {allergy})" for medicine, allergy in conflicts)
-        return None, f"{text}. Confirmé par {request.user.get_full_name() or request.user.username} " \
-                     f"le {timezone.localtime():%d/%m/%Y à %H:%M}."
-    messages.error(request, "Ordonnance non enregistrée : elle contient un médicament lié à une allergie.")
-    return {'conflicts': conflicts, 'pairs': pairs}, ''
+        text = f"{text}. {_confirmed_by(request.user)}"
+    return {'conflicts': conflicts, 'pairs': pairs}, text
+
+
+def check_safety(request, patient, medicines, is_special):
+    """Même principe pour les interactions et contre-indications qui demandent une confirmation."""
+    alerts = [alert for alert in find_alerts(patient, medicines, is_special) if alert['blocking']]
+    if not alerts:
+        return None, ''
+    text = ''
+    if {alert['key'] for alert in alerts} <= set(request.POST.getlist('confirmed_safety')):
+        text = ' ; '.join(f"{alert['text']} ({alert['label'].lower()} : {alert['message']})" for alert in alerts)
+        text = f"{text}. {_confirmed_by(request.user)}"
+    return alerts, text
+
+
+def warn_after_save(request, prescription):
+    """Ce qui ne bloque pas mais que le médecin doit savoir."""
+    medicines = [line.medicine for line in prescription.items.select_related('medicine')]
+    for medicine in medicines:
+        if medicine.withdrawn_at:
+            messages.warning(request, f"{medicine.Nom} est noté comme retiré du marché : vérifiez avant de le donner.")
+    for alert in find_alerts(prescription.patient, medicines, prescription.type):
+        if not alert['blocking']:
+            messages.warning(request, f"Précaution, {alert['text']} : {alert['message']}")
+    unknown = without_dci(medicines)
+    if unknown and base_status():
+        messages.warning(request, "Sans DCI dans le catalogue, donc non vérifié : "
+                         + ', '.join(medicine.Nom or '-' for medicine in unknown) + '.')
 
 
 def keep_medicine_names(item_formset):
@@ -115,7 +145,7 @@ def _editor(request, consultation, template, *, current=None, source=None, speci
     « current » est l'ordonnance à modifier (jamais celle d'une consultation terminée),
     « source » celle dont on reprend les lignes. Renvoie (ordonnance enregistrée ou None, page).
     """
-    allergy_alert = None
+    allergy_alert = safety_alerts = None
     if request.method == 'POST':
         form = PrescriptionForm(request.POST)
         item_formset = PrescriptionItemFormSet(request.POST, prefix='form')
@@ -123,12 +153,23 @@ def _editor(request, consultation, template, *, current=None, source=None, speci
         if item_formset.is_valid() and form_valid:
             lines = [f for f in item_formset if f.cleaned_data and f.cleaned_data.get('medicine')]
             if lines:
-                allergy_alert, confirmation = check_allergies(request, consultation.patient, item_formset)
-                if not allergy_alert:
-                    is_special = special or 'type' in request.POST
-                    return _save_prescription(
-                        request.user, consultation, current, lines, is_special, confirmation,
-                        form.cleaned_data['treatment_until']), None
+                medicines = [f.cleaned_data['medicine'] for f in lines]
+                is_special = special or 'type' in request.POST
+                allergy_alert, allergy_text = check_allergies(request, consultation.patient, medicines)
+                safety_alerts, safety_text = check_safety(request, consultation.patient, medicines, is_special)
+                if (allergy_text or not allergy_alert) and (safety_text or not safety_alerts):
+                    prescription = _save_prescription(
+                        request.user, consultation, current, lines, is_special, allergy_text, safety_text,
+                        form.cleaned_data['treatment_until'])
+                    warn_after_save(request, prescription)
+                    return prescription, None
+                # Toutes les alertes restent affichées : confirmer l'une n'efface pas l'autre.
+                if allergy_alert:
+                    messages.error(
+                        request, "Ordonnance non enregistrée : elle contient un médicament lié à une allergie.")
+                if safety_alerts:
+                    messages.error(
+                        request, "Ordonnance non enregistrée : interaction ou contre-indication à confirmer.")
             else:
                 messages.error(request, 'Ajoutez au moins un médicament.')
         else:
@@ -156,6 +197,9 @@ def _editor(request, consultation, template, *, current=None, source=None, speci
         'item_formset': item_formset,
         'consultation': consultation,
         'allergy_alert': allergy_alert,
+        'safety_alerts': safety_alerts,
+        'safety_base': base_status(),
+        'kidney': kidney_function(consultation.patient),
         'type_special': 'type' in request.POST,
         'special': special,
         'baseline': _baseline(baseline),
@@ -170,11 +214,13 @@ def _editor(request, consultation, template, *, current=None, source=None, speci
 
 
 @transaction.atomic
-def _save_prescription(user, consultation, prescription, lines, is_special, allergy_confirmation, treatment_until):
+def _save_prescription(user, consultation, prescription, lines, is_special, allergy_text, safety_text,
+                       treatment_until):
     if prescription is None:
         prescription = Prescription(patient=consultation.patient, consultation=consultation, type=is_special)
     prescription.doctor = user
-    prescription.allergy_confirmation = allergy_confirmation
+    prescription.allergy_confirmation = allergy_text
+    prescription.safety_confirmation = safety_text
     prescription.save()
     existing = {line.pk: line for line in prescription.items.all()}
     for form in lines:
@@ -202,8 +248,8 @@ def create_prescription(request):
 def search_medicines(request):
     query = request.GET.get('q', '')
     if query:
-        medicines = Medicine.objects.filter(Q(Nom__istartswith=query) | Q(Dci__istartswith=query))[:10] # Increased limit
-        results = [{'id': med.id, 'Nom': med.Nom, 'Dci': med.Dci} for med in medicines]
+        medicines = Medicine.objects.filter(withdrawn_at=None).filter(Q(Nom__istartswith=query) | Q(Dci__istartswith=query))[:10] # Increased limit
+        results = [{'id': med.id, 'Nom': med.Nom, 'Dci': med.Dci, 'Dosage': med.Dosage, 'Forme': med.Fome_galenique} for med in medicines]
     else:
         results = []
     return JsonResponse(results, safe=False)
@@ -257,11 +303,12 @@ def prescription_renew(request, pk):
         return redirect(f"{reverse('prescriptions:special_prescription_form')}?consultation_id={consultation.pk}")
     try:
         renewed = renew_prescription(prescription, consultation, request.user)
-    except AllergyConflict:
-        messages.error(request, "Renouvellement arrêté : un médicament est lié à une allergie du patient. "
+    except PrescriptionConflict:
+        messages.error(request, "Renouvellement arrêté : allergie, interaction ou contre-indication à confirmer. "
                                 "Vérifiez l'ordonnance avant de l'enregistrer.")
         name = 'special_prescription_form' if prescription.type else 'create_prescription'
         return redirect(f"{reverse('prescriptions:' + name)}?consultation_id={consultation.pk}&copy={pk}")
+    warn_after_save(request, renewed)
     messages.success(request, "Ordonnance renouvelée.")
     return redirect('prescriptions:prescription_detail', pk=renewed.pk)
 

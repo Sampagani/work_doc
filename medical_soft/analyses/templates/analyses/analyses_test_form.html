@@ -1,63 +1,50 @@
 {% extends 'base.html' %}
-{% load django_bootstrap5 %}
-{% load crispy_forms_tags %}
+{% load static %}
+
+{% block title %}Demande d'analyses ou d'imagerie{% endblock %}
 
 {% block content %}
 <div class="container-fluid pt-3">
-    <h2>{% if form_type == 'Add' %}Nouvelle demande d'analyses{% else %}Modifier la demande d'analyses{% endif %}</h2>
-    <p><strong>Patient :</strong> {{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }} </p>
-    <p><strong>Date de la consultation :</strong> {{ consultation.started_at|date:"d/m/Y H:i" }}</p>
-    
-    <div class="card">
+    <h2>Demande d'analyses ou d'imagerie</h2>
+    <p><strong>Patient :</strong> {{ consultation.patient.last_name|upper }} {{ consultation.patient.first_name }}</p>
+    <form method="post" class="card" id="order-form">
+        {% csrf_token %}
         <div class="card-body">
-            <form method="post">
-                {% csrf_token %}
-                <div class="mb-3">
-                    <label class="form-label fw-bold"></label>
-                    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3" style="max-height: 400px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: .25rem; padding: 1rem;">
-                        {% for test in medical_tests %}
-                            <div class="col {% cycle 'bg-palette-1' 'bg-palette-2' 'bg-palette-3' 'bg-palette-4' %}">
-                                <div class="form-check">
-                                    <input type="checkbox" name="medical_tests" value="{{ test.id }}" class="form-check-input" id="test_{{ test.id }}"
-                                    {% if test in form.medical_tests.value %} checked {% endif %}>
-                                    <label class="form-check-label" for="test_{{ test.id }}" style="cursor: pointer;">{{ test.name_fr }}</label>
-                                </div>
-                            </div>
+            {% for error in form.medical_tests.errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+            {% if panels %}
+            <div class="mb-3"><strong class="d-block mb-1">Bilans</strong>
+                {% for panel in panels %}<button type="button" class="btn btn-outline-primary btn-sm mb-1 panel-button" data-tests="{{ panel.tests|join:',' }}">{{ panel.name }}</button> {% endfor %}
+            </div>
+            {% elif can_prescribe %}
+            <div class="alert alert-info">Les bilans groupés ne sont pas encore installés : <a href="{% url 'dashboard:medicaltest_list' %}">ouvrir le catalogue des analyses</a>.</div>
+            {% endif %}
+            <input type="search" id="test-search" class="form-control mb-3" placeholder="Chercher une analyse ou un examen…" autocomplete="off" aria-label="Chercher une analyse ou un examen">
+            <div id="test-groups" class="border rounded p-3 mb-3">
+                {% for label, tests in groups %}
+                <fieldset class="test-group mb-3"><legend class="h6 border-bottom pb-1">{{ label }}</legend>
+                    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-1">
+                        {% for test in tests %}
+                        <div class="col test-choice"><div class="form-check">
+                            <input type="checkbox" name="medical_tests" value="{{ test.pk }}" class="form-check-input" id="test_{{ test.pk }}" {% if test.pk|stringformat:"d" in checked %}checked{% endif %}>
+                            <label class="form-check-label" for="test_{{ test.pk }}">{{ test.name_fr }}</label>
+                        </div></div>
                         {% endfor %}
                     </div>
-                     {% if form.medical_tests.errors %}
-                        <div class="invalid-feedback d-block">
-                            {% for error in form.medical_tests.errors %}
-                                {{ error }}
-                            {% endfor %}
-                        </div>
-                    {% endif %}
-                </div>
-                <button type="submit" class="btn btn-primary">
-                    <i class="fas fa-check me-1"></i> {% if form_type == 'Add' %}Nouvelle demande d'analyses{% else %}Enregistrer{% endif %}
-                </button>
-                <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-secondary ms-2">
-                    <i class="fas fa-times me-1"></i> Annuler
-                </a>
-            </form>
+                </fieldset>
+                {% empty %}<p class="text-muted mb-0">Le catalogue est vide.</p>{% endfor %}
+                <p class="text-muted mb-0 d-none" id="no-test">Aucune analyse ne correspond.</p>
+            </div>
+            <p id="selection" class="small"></p>
+            <div class="form-check mb-3">
+                <input type="checkbox" class="form-check-input" name="urgent" id="urgent" {% if form.urgent.value %}checked{% endif %}>
+                <label class="form-check-label fw-bold" for="urgent">Urgent</label>
+            </div>
+            <label class="form-label fw-bold" for="notes">Précisions</label>
+            <textarea class="form-control mb-3" id="notes" name="notes" rows="2" maxlength="1000" placeholder="Côté, région, question posée… Imprimé sur la demande.">{{ form.notes.value|default_if_none:"" }}</textarea>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-check me-1"></i>Enregistrer la demande</button>
+            <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-secondary ms-2">Annuler</a>
         </div>
-    </div>
+    </form>
 </div>
 {% endblock %}
-{% block styles %}
-{{ block.super }}
-<style>
-.bg-palette-1 {
-  background-color: #8fe6f1; /* Bleu clair */
-}
-.bg-palette-2 {
-  background-color: #a3f5aa; /* Vert clair */
-}
-.bg-palette-3 {
-  background-color: #fab97b; /* Orange clair */
-}
-.bg-palette-4 {
-  background-color: #e2c1e7; /* Violet clair */
-}
-</style>
-{% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/analyses.js' %}"></script>{% endblock %}

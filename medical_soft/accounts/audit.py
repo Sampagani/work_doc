@@ -51,6 +51,7 @@ def _find(model, pk):
 def _find_by_file(name):
     for model, field in (('medical_records.ConsultationFile', 'file'),
                          ('medical_records.ECG', 'ecg_pdf'),
+                         ('analyses.LabDocument', 'file'),
                          ('medical_records.Patient', 'profile_image')):
         record = apps.get_model(model)._default_manager.filter(**{field: name}).first()
         if record:
@@ -83,6 +84,10 @@ def find_patient(request, kwargs):
         return _find('medical_records.Consultation', consultation_id)
     if 'item_id' in kwargs:
         return _find('prescriptions.PrescriptionItem', kwargs['item_id'])
+    if 'document_id' in kwargs:
+        return _find('analyses.LabDocument', kwargs['document_id'])
+    if 'assessment_id' in kwargs:
+        return _find('riskcalculation.RiskAssessment', kwargs['assessment_id'])
     if 'pk' in kwargs:
         model = VIEW_PK_MODELS.get(match.view_name) or PK_MODELS.get(match.app_name)
         if match.app_name == 'orientations':

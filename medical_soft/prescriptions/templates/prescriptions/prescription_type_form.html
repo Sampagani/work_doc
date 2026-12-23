@@ -15,6 +15,7 @@
             <form method="post" action="{% url 'prescriptions:create_or_update_special_prescription' %}?consultation_id={{ consultation.id }}" id="special-prescription-form">
                 {% csrf_token %}
                 {% include 'prescriptions/_allergy_alert.html' %}
+                {% include 'prescriptions/_safety_alert.html' %}
 
                 {% include 'prescriptions/_items_editor.html' %}
                 <div class="mt-4">

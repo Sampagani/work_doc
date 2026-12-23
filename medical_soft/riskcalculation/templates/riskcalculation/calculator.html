@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 static %}
+
+{% block title %}{{ calculator.title }} - {{ patient }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid pt-3">
+    <h2>{{ calculator.title }} : {{ patient.last_name|upper }} {{ patient.first_name }}</h2>
+    <p class="text-muted">{{ calculator.lead }}</p>
+
+    {% if outcome %}
+    <div class="card border-{{ outcome.color }} mb-3" id="risk-result"><div class="card-body">
+        <p class="fs-3 mb-1"><strong>{{ outcome.result }}{{ calculator.suffix }}</strong> <span class="badge bg-{{ outcome.color }}{% if outcome.color == 'warning' or outcome.color == 'info' %} text-dark{% endif %} fs-6 align-middle">{{ outcome.level }}</span></p>
+        {% for line in outcome.considerations %}<p class="mb-1">{{ line }}</p>{% endfor %}
+        {% if outcome.simulations %}
+        <h6 class="mt-3">Simulation</h6>
+        <table class="table table-sm mb-1" id="simulations"><tbody>
+            <tr><td>Aujourd'hui</td><td><strong>{{ outcome.result }} %</strong></td></tr>
+            {% for item in outcome.simulations %}<tr><td>{{ item.label }}</td><td><strong>{{ item.risk }} %</strong></td></tr>{% endfor %}
+        </tbody></table>
+        <p class="small text-muted mb-0">Risque calculé pour une personne identique avec ces valeurs. Ce n'est pas l'effet mesuré d'un traitement : après l'arrêt du tabac, le risque baisse peu à peu.</p>
+        {% endif %}
+        <p class="small text-muted mt-2 mb-0">{% if saved %}Enregistré dans le dossier.{% else %}Déjà enregistré dans le dossier.{% endif %} Aide au calcul : la décision reste celle du médecin.</p>
+    </div></div>
+    {% endif %}
+
+    {% for warning in warnings %}<div class="alert alert-warning py-2">{{ warning }}</div>{% endfor %}
+    {% if age is None %}<div class="alert alert-warning py-2">Âge inconnu : enregistrez la date de naissance du patient.</div>
+    {% elif out_of_range %}<div class="alert alert-warning py-2">Le patient a {{ age }} ans. Ce calcul est prévu de {{ ages.0 }} à {{ ages.1 }} ans : il n'est pas adapté.</div>{% endif %}
+
+    {% if age is None or not out_of_range %}
+    <div class="card mb-3"><div class="card-body">
+        {% if notes %}<p class="small mb-3" id="prefill-notes"><strong>Repris du dossier, à vérifier :</strong> {{ notes|join:" ; " }}.</p>{% endif %}
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% bootstrap_form form %}
+            <button type="submit" class="btn btn-primary"><i class="fas fa-calculator me-1"></i>Calculer et enregistrer</button>
+            <a href="{% url 'medical_records:consultation_page' consultation.id %}" class="btn btn-secondary ms-2">Retour à la consultation</a>
+        </form>
+    </div></div>
+    {% endif %}
+
+    {% if history %}
+    <div class="card mb-3" id="risk-history"><div class="card-header">Calculs enregistrés</div>
+        {% if chart %}<div class="card-body"><div class="row g-3" data-charts="risk-chart"></div></div>{% endif %}
+        <ul class="list-group list-group-flush">
+            {% for item in history %}
+            <li class="list-group-item d-flex justify-content-between align-items-center"><span>{{ item.created_at|date:"d/m/Y H:i" }} : <strong>{{ item.display }}</strong>{% if item.level %}, {{ item.level }}{% endif %} <small class="text-muted">{{ item.author.get_full_name|default:item.author.username }}</small></span>
+                {% if can_prescribe %}<form method="post" action="{% url 'riskcalculation:assessment_delete' item.pk %}" onsubmit="return confirm('Supprimer ce calcul du dossier ?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" title="Supprimer" aria-label="Supprimer ce calcul"><i class="fas fa-trash-alt"></i></button></form>{% endif %}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+    <p class="small text-muted">Source : {{ calculator.source }} doi:{{ calculator.doi }}</p>
+</div>
+{% endblock %}
+{% block scripts %}{{ block.super }}{{ chart|json_script:"risk-chart" }}<script src="{% static 'js/charts.js' %}"></script>{% endblock %}

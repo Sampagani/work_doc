@@ -95,96 +95,6 @@ def calculate_score2(age, sex, smoking, sbp, total_cholesterol, hdl_cholesterol,
 
     return round(calibrated_risk * 100, 2)  # Return as percentage
 
-# SCORE2-OP est désactivé : ses coefficients de région donnent des résultats
-# incohérents (risque plus haut en région « high » que « very high »).
-# Ne passer à True qu'après les avoir remplacés par ceux de la publication
-# (doi:10.1093/eurheartj/ehab312) et fait valider les résultats par un médecin.
-SCORE2_OP_ENABLED = False
-
-
-def calculate_score2_op(age, sex, smoking, sbp, region):
-    """
-    Calculate the SCORE2-OP 10-year CVD risk based on given input parameters.
-    """
-    # No DecimalFields in Score2OPForm by default, so no explicit conversion needed here
-    # unless sbp or age could come as Decimal from somewhere else.
-    # For safety, you could add:
-    # age = int(age)
-    # sbp = int(sbp)
-
-    # Define model coefficients
-    coefficients = {
-        'male': {
-            'age': 0.0634, 'smoking': 0.3524, 'sbp': 0.0094,
-            'diabetes': 0.4245, 'total_cholesterol': 0.0850, 'hdl_cholesterol': -0.3564,
-            'smoking_age_interaction': -0.0247, 'sbp_age_interaction': -0.0005,
-            'total_cholesterol_age_interaction': 0.0073, 'hdl_cholesterol_age_interaction': 0.0091,
-            'diabetes_age_interaction': -0.0174, 'baseline_survival': 0.7576, 'mean_LP': 0.0929
-        },
-        'female': {
-            'age': 0.0789, 'smoking': 0.4921, 'sbp': 0.0102,
-            'diabetes': 0.6010, 'total_cholesterol': 0.0605, 'hdl_cholesterol': -0.3040,
-            'smoking_age_interaction': -0.0255, 'sbp_age_interaction': -0.0004,
-            'total_cholesterol_age_interaction': -0.0009, 'hdl_cholesterol_age_interaction': 0.0154,
-            'diabetes_age_interaction': -0.0107, 'baseline_survival': 0.8082, 'mean_LP': 0.229
-        }
-    }
-
-    # Define regional scaling factors
-    scaling_factors = {
-        'low': {'male': (-0.61, 0.89), 'female': (-0.85, 0.82)},
-        'moderate': {'male': (0.01, 1.25), 'female': (-0.1, 1.1)},
-        'high': {'male': (0.08, 0.15), 'female': (0.38, 1.09)},
-        'very_high': {'male': (0.05, 0.7), 'female': (0.38, 0.69)}
-    }
-
-    sex = sex.lower()
-    if sex not in ['male', 'female'] or region not in scaling_factors:
-        raise ValueError("Sexe ou région invalide")
-
-    # Centering transformations
-    cage = age - 73
-    csbp = sbp - 150
-    ctchol = 0 # Not used in SCORE2-OP direct inputs
-    chdl = 0   # Not used in SCORE2-OP direct inputs
-
-    # Compute the linear predictor
-    coeff = coefficients[sex]
-    LP = (
-        coeff['age'] * cage + coeff['smoking'] * smoking + coeff['sbp'] * csbp +
-        coeff['diabetes'] * 0 + coeff['total_cholesterol'] * ctchol + coeff['hdl_cholesterol'] * chdl +
-        coeff['smoking_age_interaction'] * cage * smoking +
-        coeff['sbp_age_interaction'] * cage * csbp +
-        coeff['total_cholesterol_age_interaction'] * cage * ctchol +
-        coeff['hdl_cholesterol_age_interaction'] * cage * chdl +
-        coeff['diabetes_age_interaction'] * cage * 0
-    )
-
-    # Compute uncalibrated risk
-    baseline_survival = coeff['baseline_survival']
-    mean_LP = coeff['mean_LP']
-    try:
-        exp_lp_mean_lp = math.exp(LP - mean_LP)
-    except OverflowError:
-        raise ValueError("Valeurs hors des limites du calcul.")
-    
-    uncalibrated_risk = 1 - (baseline_survival ** exp_lp_mean_lp)
-
-    # Apply regional calibration
-    if not (0 < uncalibrated_risk < 1):
-        if uncalibrated_risk <= 0: return 0.0
-        if uncalibrated_risk >= 1: return 100.0
-
-    scale1, scale2 = scaling_factors[region][sex]
-    try:
-        ln_ln_term = math.log(-math.log(1 - uncalibrated_risk))
-        calibrated_risk = 1 - math.exp(-math.exp(scale1 + scale2 * ln_ln_term))
-    except ValueError as e:
-        return round(uncalibrated_risk * 100, 2)
-
-
-    return round(calibrated_risk * 100, 2)  # Return as percentage
-
 def calculate_score2_diabetes(age, age_diabetes, sex, smoking, sbp, total_cholesterol, hdl_cholesterol, a1c, egfr, region):
     """
     Calculate the SCORE2-Diabetes 10-year CVD risk based on given input parameters.
@@ -291,76 +201,49 @@ def calculate_score2_diabetes(age, age_diabetes, sex, smoking, sbp, total_choles
     return round(calibrated_risk * 100, 2)  # Return as percentage
 
 def get_considerations(risk_type, level):
-    """Returns a list of clinical considerations matching the displayed risk level."""
-    considerations = []
-
-    if risk_type == 'score2':
-        if level == 'Très élevé':
-            considerations.append("Risque très élevé : traitement hypolipémiant intensif recommandé.")
-        elif level == 'Élevé':
-            considerations.append("Risque élevé : envisager un traitement hypolipémiant.")
-        elif level == 'Faible à modéré':
-            considerations.append("Risque faible à modéré : mesures hygiéno-diététiques recommandées.")
-
-    elif risk_type == 'score2_op':
-        if level == 'Très élevé':
-            considerations.append("Risque très élevé : prise en charge intensive des facteurs de risque.")
-        elif level == 'Élevé':
-            considerations.append("Risque élevé : envisager un traitement médicamenteux.")
-        elif level == 'Faible à modéré':
-            considerations.append("Risque faible à modéré : mesures hygiéno-diététiques.")
-
-    elif risk_type == 'score2_diabetes':
-        if level == 'Très élevé':
-            considerations.append("Risque très élevé : contrôle intensif de la glycémie et des facteurs de risque.")
-        elif level == 'Élevé':
-            considerations.append("Risque élevé : intensifier la prise en charge des facteurs de risque ; envisager un iSGLT2 ou un aGLP-1.")
-        elif level == 'Faible à modéré':
-            considerations.append("Risque faible à modéré : prise en charge habituelle du diabète.")
-
-    return considerations
-
-def get_risk_level_and_class(risk, age, has_diabetes, risk_type):
-    """Determines risk level and CSS class based on risk, age, and diabetes status."""
-    if risk is None:
-        return "N/A", "risk-unknown"
-
-    # Ensure age is int for comparison
-    try:
-        age = int(age)
-    except (ValueError, TypeError):
-         return "Âge invalide", "risk-unknown"
+    """Phrase d'aide qui correspond au niveau affiché."""
+    texts = {
+        'score2': {
+            'Très élevé': "Risque très élevé : traitement hypolipémiant intensif recommandé.",
+            'Élevé': "Risque élevé : envisager un traitement hypolipémiant.",
+            'Faible à modéré': "Risque faible à modéré : mesures hygiéno-diététiques recommandées.",
+        },
+        'score2_diabetes': {
+            'Très élevé': "Risque très élevé : contrôle intensif de la glycémie et des facteurs de risque.",
+            'Élevé': "Risque élevé : intensifier la prise en charge des facteurs de risque ; envisager un iSGLT2 ou un aGLP-1.",
+            'Modéré': "Risque modéré : prise en charge habituelle du diabète et des facteurs de risque.",
+            'Faible': "Risque faible : prise en charge habituelle du diabète.",
+        },
+    }
+    text = texts.get(risk_type, {}).get(level)
+    return [text] if text else []
 
 
-    if risk_type == 'score2':
-        if age < 50:
-            if risk >= 7.5: return "Très élevé", "score2-very-high"
-            if 2.5 <= risk < 7.5: return "Élevé", "score2-high"
-            if risk < 2.5: return "Faible à modéré", "score2-low-moderate"
-        elif 50 <= age <= 69:
-            if risk >= 10: return "Très élevé", "score2-very-high"
-            if 5 <= risk < 10: return "Élevé", "score2-high"
-            if risk < 5: return "Faible à modéré", "score2-low-moderate"
-        # Fallback for ages outside 40-69, though form should validate this.
-        # However, if age_patient was None and a default age was used by the form, this could be hit.
-        return "Âge hors limites", "risk-unknown"
+def risk_level(risk, age, risk_type):
+    """Niveau de risque : ESC 2021 pour SCORE2 (seuils selon l'âge), ESC 2023 pour SCORE2-Diabetes."""
+    if risk_type == 'score2_diabetes':
+        for limit, level in ((20, 'Très élevé'), (10, 'Élevé'), (5, 'Modéré')):
+            if risk >= limit:
+                return level
+        return 'Faible'
+    high, very_high = (2.5, 7.5) if age < 50 else (5, 10)
+    return 'Très élevé' if risk >= very_high else 'Élevé' if risk >= high else 'Faible à modéré'
 
 
-    elif risk_type == 'score2_op':
-        if not (70 <= age <= 89): return "Âge hors limites", "risk-unknown" # Validate age for OP
-        if risk >= 15: return "Très élevé", "score2-op-very-high"
-        if 7.5 <= risk < 15: return "Élevé", "score2-op-high"
-        if risk < 7.5: return "Faible à modéré", "score2-op-low-moderate"
+CHA2DS2_VASC_POINTS = [
+    ('heart_failure', 1), ('hypertension', 1), ('diabetes', 1), ('stroke', 2), ('vascular', 1)]
 
-    elif risk_type == 'score2_diabetes':
-        if not (40 <= age <= 69): return "Âge hors limites", "risk-unknown" # Validate age for Diabetes
-        if age < 50:
-            if risk >= 15: return "Très élevé", "score2-diabetes-very-high"
-            if 7.5 <= risk < 15: return "Élevé", "score2-diabetes-high"
-            if risk < 7.5: return "Faible à modéré", "score2-diabetes-low-moderate"
-        elif 50 <= age <= 69:
-            if risk >= 20: return "Très élevé", "score2-diabetes-very-high"
-            if 10 <= risk < 20: return "Élevé", "score2-diabetes-high"
-            if risk < 10: return "Faible à modéré", "score2-diabetes-low-moderate"
 
-    return "Unknown", "risk-unknown"
+def cha2ds2_vasc(age, sex, **factors):
+    """(CHA₂DS₂-VASc, CHA₂DS₂-VA). Le second, sans le sexe, est celui de l'ESC 2024."""
+    score = sum(points for name, points in CHA2DS2_VASC_POINTS if factors.get(name))
+    score += 2 if age >= 75 else 1 if age >= 65 else 0
+    return score + (sex == 'female'), score
+
+
+HAS_BLED_FACTORS = [
+    'uncontrolled_bp', 'kidney', 'liver', 'stroke', 'bleeding', 'labile_inr', 'elderly', 'drugs', 'alcohol']
+
+
+def has_bled(**factors):
+    return sum(bool(factors.get(name)) for name in HAS_BLED_FACTORS)

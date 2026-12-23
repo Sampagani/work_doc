@@ -4,12 +4,21 @@ from django.views import generic
 from django.urls import reverse_lazy
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from .forms import ClinicSettingsForm, MedicineForm, MedicalTestForm, MedicalActForm
+from .forms import (
+    ClinicSettingsForm, MedicalActForm, MedicalTestForm, MedicineForm, MedicineImportForm, ReferenceRangeFormSet,
+    SafetyImportForm)
 from .models import ClinicSettings
 from medical_records.models import Medicine, MedicalAct  # Import MedicalAct
+from medical_records.medicine_import import import_medicines
+from medical_records.tables import TableError
+from analyses.common import install_common_tests
 from analyses.models import MedicalTest
+from prescriptions.safety import base_status, import_rules
 from django.contrib import messages
-from django.db.models import ProtectedError
+from django.db import transaction
+from django.db.models import ProtectedError, Q
+from django.utils import timezone
+from django.views.decorators.http import require_POST
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 
@@ -37,7 +46,15 @@ class MedicineListView(LoginRequiredMixin, generic.ListView):
     template_name = 'dashboard/medicine_list.html'
     context_object_name = 'medicines'
     ordering = ['Nom']
-    paginate_by = 10
+    paginate_by = 20
+
+    def get_queryset(self):
+        medicines = super().get_queryset()
+        for word in self.request.GET.get('q', '').split():
+            medicines = medicines.filter(Q(Nom__icontains=word) | Q(Dci__icontains=word))
+        if self.request.GET.get('status') == 'withdrawn':
+            medicines = medicines.exclude(withdrawn_at=None)
+        return medicines
 
 
 class MedicineCreateView(LoginRequiredMixin, generic.CreateView):
@@ -63,11 +80,53 @@ class MedicineUpdateView(LoginRequiredMixin, generic.UpdateView):
 
 
 class MedicineDeleteView(LoginRequiredMixin, ProtectedDeleteMixin, generic.DeleteView):
+    """Pour une erreur de saisie seulement. Un médicament qui n'existe plus se marque « retiré du marché »."""
     model = Medicine
     template_name = 'dashboard/medicine_confirm_delete.html'
     success_url = reverse_lazy('dashboard:medicine_list')
 
     deleted_message = 'Médicament supprimé.'
+
+
+@login_required
+@require_POST
+def medicine_withdraw(request, pk):
+    """Retire du marché, ou remet dans le catalogue."""
+    medicine = get_object_or_404(Medicine, pk=pk)
+    medicine.withdrawn_at = None if medicine.withdrawn_at else timezone.localdate()
+    medicine.save(update_fields=['withdrawn_at'])
+    messages.success(request, f"{medicine.Nom} est " + (
+        "retiré du marché : il n'est plus proposé dans les ordonnances." if medicine.withdrawn_at
+        else "de nouveau proposé dans les ordonnances."))
+    return redirect('dashboard:medicine_list')
+
+
+@login_required
+def medicine_import(request):
+    """Nomenclature officielle, enregistrée en CSV. Réservé à l'administrateur."""
+    form, count, dry_run = MedicineImportForm(request.POST or None, request.FILES or None), None, False
+    if request.method == 'POST' and form.is_valid():
+        dry_run = form.cleaned_data['dry_run']
+        try:
+            count = import_medicines(form.cleaned_data['file'].read(), form.cleaned_data['mode'], dry_run)
+        except TableError as error:
+            form.add_error('file', str(error))
+    return render(request, 'dashboard/medicine_import.html', {'form': form, 'count': count, 'dry_run': dry_run})
+
+
+@login_required
+def safety_rules(request):
+    """Base des interactions et contre-indications. Réservé à l'administrateur."""
+    form = SafetyImportForm(request.POST or None, request.FILES or None)
+    if request.method == 'POST' and form.is_valid():
+        try:
+            count = import_rules(form.cleaned_data['file'].read(), form.cleaned_data['source'])
+        except TableError as error:
+            form.add_error('file', str(error))
+        else:
+            messages.success(request, f"{count} règles chargées. Elles remplacent les précédentes.")
+            return redirect('dashboard:safety_rules')
+    return render(request, 'dashboard/safety_rules.html', {'form': form, 'base': base_status()})
 
 
 # --- NEW MedicalTest Views ---
@@ -78,49 +137,62 @@ class MedicalTestListView(LoginRequiredMixin, generic.ListView):
     template_name = 'dashboard/medicaltest_list.html'  # New template needed
     context_object_name = 'medicaltests'
     ordering = ['name_fr']  # Order by French name
-    paginate_by = 15  # Adjust pagination as needed
+    paginate_by = 20
 
     def get_queryset(self):
         # Ensure ordering includes the 'en_premier' field first (descending so True comes first)
-        return MedicalTest.objects.all().order_by('-en_premier', 'name_fr')
+        return MedicalTest.objects.prefetch_related('ranges').order_by('-en_premier', 'name_fr')
 
 
-class MedicalTestCreateView(LoginRequiredMixin, generic.CreateView):
-    """Handles the creation of a new Medical Test."""
-    model = MedicalTest
-    form_class = MedicalTestForm
-    template_name = 'dashboard/medicaltest_form.html'  # New template needed
-    # Redirect to the list view after successful creation
-    success_url = reverse_lazy('dashboard:medicaltest_list')
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['form_title'] = 'Ajouter une analyse'  # Title for the template
-        return context
-
-    def form_valid(self, form):
-        messages.success(self.request, 'Analyse ajoutée.')
-        return super().form_valid(form)
-
-    def form_invalid(self, form):
-        messages.error(self.request, 'Corrigez les erreurs ci-dessous.')
-        return super().form_invalid(form)
-
-
-class MedicalTestUpdateView(LoginRequiredMixin, generic.UpdateView):
+class MedicalTestEditMixin(LoginRequiredMixin):
+    """Une analyse et ses bornes, enregistrées ensemble."""
     model = MedicalTest
     form_class = MedicalTestForm
     template_name = 'dashboard/medicaltest_form.html'
     success_url = reverse_lazy('dashboard:medicaltest_list')
+    form_title = saved_message = ''
+
+    def ranges(self):
+        # Une page sans tableau de bornes garde les bornes existantes.
+        data = self.request.POST if 'ranges-TOTAL_FORMS' in self.request.POST else None
+        return ReferenceRangeFormSet(data, instance=self.object, prefix='ranges')
 
     def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['form_title'] = 'Modifier une analyse'
-        return context
+        kwargs.setdefault('ranges', self.ranges())
+        return super().get_context_data(form_title=self.form_title, **kwargs)
 
     def form_valid(self, form):
-        messages.success(self.request, 'Analyse modifiée.')
-        return super().form_valid(form)
+        ranges = self.ranges()
+        if ranges.is_bound and not ranges.is_valid():
+            return self.render_to_response(self.get_context_data(form=form, ranges=ranges))
+        with transaction.atomic():
+            response = super().form_valid(form)
+            if ranges.is_bound:
+                ranges.instance = self.object
+                ranges.save()
+        messages.success(self.request, self.saved_message)
+        return response
+
+
+class MedicalTestCreateView(MedicalTestEditMixin, generic.CreateView):
+    form_title, saved_message = 'Ajouter une analyse', 'Analyse ajoutée.'
+
+
+class MedicalTestUpdateView(MedicalTestEditMixin, generic.UpdateView):
+    form_title, saved_message = 'Modifier une analyse', 'Analyse modifiée.'
+
+
+@login_required
+@require_POST
+def install_common_tests_view(request):
+    """Analyses, bilans et imagerie courants. Réservé aux médecins (voir accounts/permissions.py)."""
+    added, completed, skipped = install_common_tests()
+    messages.success(request, f"{len(added)} analyses ou examens ajoutés, {len(completed)} complétés. "
+                              "Vérifiez les unités et les bornes avec celles de votre laboratoire.")
+    if skipped:
+        messages.warning(request, "Gardés tels quels, car des valeurs normales étaient déjà écrites : "
+                                  f"{', '.join(skipped)}. Ajoutez vous-même leur unité et leurs bornes.")
+    return redirect('dashboard:medicaltest_list')
 
 
 class MedicalTestDeleteView(LoginRequiredMixin, ProtectedDeleteMixin, generic.DeleteView):

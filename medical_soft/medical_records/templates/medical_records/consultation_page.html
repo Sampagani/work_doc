@@ -1,5 +1,6 @@
 <!-- medical_records/templates/medical_records/consultation_page.html -->
 {% extends 'base.html' %}
+{% load static %}
 {% load django_bootstrap5 patient_safety static %}
 
 {% block content %}
@@ -261,7 +262,7 @@
                 </div>                                            
             </div>
             <!-- Courbes : créées par le script pour les constantes déjà mesurées -->
-            <div class="row g-4" id="vitals-charts"></div>
+            <div class="row g-4" id="vitals-charts" data-charts="vitals-data"></div>
         </div>
          <!-- Medical History Tab -->
          <div class="tab-pane fade" id="medical-history" role="tabpanel">
@@ -364,9 +365,16 @@
                             <label for="ecg-upload" class="form-label">Fichier ECG</label>
                             <input type="file" class="form-control" id="ecg-upload" name="ecg_pdf" accept=".pdf, .jpg, .jpeg, .png"/>
                         </div>
+                        <div class="row g-2 mt-2">
+                            {% for field in ecg_form.visible_fields %}{% if field.name != 'notes' %}
+                            <div class="col-6 col-lg-3"><label class="form-label small mb-1" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+                                {% for error in field.errors %}<small class="text-danger d-block">{{ error }}</small>{% endfor %}</div>
+                            {% endif %}{% endfor %}
+                        </div>
+                        <p class="small text-muted mt-1 mb-0">Le QTc est calculé seul, avec la formule de Fridericia, d'après le QT et la fréquence.</p>
                         <div class="form-group mt-3">
                             <label class="form-label">Notes</label>
-                            <textarea class="form-control" name="notes" rows="3">{{ consultation.ecgs.first.notes|default_if_none:"" }}</textarea>
+                            <textarea class="form-control" name="notes" rows="3">{{ ecg_form.notes.value|default_if_none:"" }}</textarea>
                         </div>
                         <button type="submit" class="btn btn-primary mt-3">Enregistrer l'ECG</button>
                     </form>
@@ -376,6 +384,7 @@
                         {% if consultation.ecgs.first.ecg_pdf %}
                             <p><a href="{{ consultation.ecgs.first.ecg_pdf.url }}" target="_blank">Voir l'ECG</a></p>
                         {% endif %}
+                        {% include 'medical_records/_ecg.html' with ecg=consultation.ecgs.first %}
                         <p><strong>Notes :</strong> {{ consultation.ecgs.first.notes|default:"-" }}</p>
                     {% endif %}
                 </div>
@@ -434,6 +443,7 @@
 {% endblock %}
 {% block scripts %}
 {{ vitals_data|json_script:"vitals-data" }}
+<script src="{% static 'js/charts.js' %}"></script>
 <script>
 $(document).ready(function() {
     // Function to handle form submission
@@ -554,85 +564,6 @@ $(document).ready(function() {
                 recognition.stop();
             }
         });
-    });
-
-    // Chart.js code (existing)
-    const vitalsData = JSON.parse(document.getElementById('vitals-data').textContent);
-    const chartColors = ['rgb(255, 99, 132)', 'rgb(54, 162, 235)', 'rgb(255, 205, 86)', 'rgb(75, 192, 0)'];
-
-    function createChart(canvasId, labels, data, label, yLabel, color, type = 'line') {
-        const ctx = document.getElementById(canvasId).getContext('2d');
-
-        let datasets = [];
-        if (canvasId === 'bloodPressureChart') {
-            const systolicData = data.map(bp => bp ? bp.systolic : null);
-            const diastolicData = data.map(bp => bp ? bp.diastolic : null);
-            datasets = [{
-                label: 'Systolique',
-                data: systolicData,
-                borderColor: chartColors[0],
-                tension: 0.1,
-                fill: false
-            },
-            {
-                label: 'Diastolique',
-                data: diastolicData,
-                borderColor: chartColors[1],
-                tension: 0.1,
-                fill: false
-            }];
-        } else {
-            datasets = [{
-                label: label,
-                data: data,
-                borderColor: color,
-                tension: 0.1,
-                fill: false
-            }];
-        }
-
-        new Chart(ctx, {
-            type: type,
-            data: {
-                labels: labels,
-                datasets: datasets
-            },
-            options: {
-                responsive: true,
-                spanGaps: true,
-                scales: {
-                    y: {
-                        title: {
-                            display: true,
-                            text: yLabel
-                        }
-                    },
-                    x: {
-                        title: {
-                            display: false,
-                            text: 'Consultation #'
-                        }
-                    }
-                }
-            }
-        });
-    }
-
-    const charts = [
-        ['bloodPressureChart', 'blood_pressure', 'Tension', 'mmHg'], ['temperatureChart', 'temperature', 'Température', '°C'],
-        ['heartRateChart', 'heart_rate', 'Fréquence cardiaque', 'bpm'], ['weightChart', 'weight', 'Poids', 'kg'],
-        ['spo2Chart', 'spo2', 'SpO2', '%'], ['glycemiaChart', 'glycemia', 'Glycémie', 'g/L'],
-        ['respiratoryChart', 'respiratory_rate', 'Fréquence respiratoire', '/min'], ['waistChart', 'waist', 'Tour de taille', 'cm'],
-        ['painChart', 'pain', 'Douleur', '0 à 10'],
-    ];
-    charts.forEach(([id, name, label, unit], index) => {
-        const values = vitalsData[name];
-        if (!values.some(value => value !== null && (typeof value !== 'object' || value.systolic !== null))) return;
-        const column = document.createElement('div');
-        column.className = 'col-md-6';
-        column.innerHTML = `<div class="card shadow-sm"><div class="card-body"><canvas id="${id}" width="400" height="200"></canvas></div></div>`;
-        document.getElementById('vitals-charts').append(column);
-        createChart(id, vitalsData.labels, values, label, unit, chartColors[index % chartColors.length]);
     });
 
     // L'onglet ouvert reste ouvert après un enregistrement.

@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block title %}Interactions et contre-indications{% endblock %}
+
+{% block content %}
+<div class="container mt-4" style="max-width: 860px;">
+    <h2 class="mb-3">Interactions et contre-indications</h2>
+    {% if base %}<div class="alert alert-success">Base chargée : <strong>{{ base.source }}</strong>, {{ base.count }} règles, le {{ base.imported_at|date:"d/m/Y" }}.</div>
+    {% else %}<div class="alert alert-warning">Aucune base chargée : <strong>les interactions et les contre-indications ne sont pas vérifiées</strong>.</div>{% endif %}
+    <div class="card"><div class="card-body">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            {% bootstrap_form form %}
+            <button class="btn btn-primary" type="submit">{% if base %}Remplacer la base{% else %}Charger la base{% endif %}</button>
+        </form>
+    </div></div>
+    <div class="mt-3 small text-muted">
+        <p>L'application ne fournit aucune règle : utilisez une base officielle ou sous licence, par exemple le thésaurus des interactions de l'ANSM.</p>
+        <p>Colonnes, dans un fichier CSV : <code>type;dci;autre;niveau;message</code>.</p>
+        <ul>
+            <li><strong>type</strong> : interaction, ou contre-indication.</li>
+            <li><strong>autre</strong> : la seconde DCI, ou le début d'un code CIM-10 pour une contre-indication.</li>
+            <li><strong>niveau</strong> : contre-indiqué, déconseillé (demandent une confirmation) ou précaution (message simple).</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

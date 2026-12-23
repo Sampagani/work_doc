@@ -1,101 +1,37 @@
 {% extends 'base.html' %}
-{% load django_bootstrap5 %}
 
-{% block title %}Résultats d'analyses - {{ analyses_test.patient.first_name }} {{ analyses_test.patient.last_name }}{% endblock %}
+{% block title %}Résultats - {{ analyses_test.patient }}{% endblock %}
 
 {% block content %}
 <div class="container-fluid pt-3">
-    <h2 class="mb-3">Saisir les résultats d'analyses</h2>
-    <div class="card shadow-sm mb-4">
-        <div class="card-body">
-            <p class="mb-1"><strong>Patient :</strong> {{ analyses_test.patient.first_name }} {{ analyses_test.patient.last_name }}</p>
-            <p class="mb-1"><strong>Médecin :</strong> {{ analyses_test.doctor.first_name }} {{ analyses_test.doctor.last_name }}</p>
-            <p><strong>Date de la demande :</strong> {{ analyses_test.created_at|date:"d/m/Y H:i" }}</p>
-        </div>
-    </div>
-
-    {% if messages %}
-        {% for message in messages %}
-        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-            {{ message }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
-        </div>
-        {% endfor %}
-    {% endif %}
-
-    <form method="post">
+    <h2 class="mb-3">Saisir les résultats</h2>
+    <p><strong>Patient :</strong> {{ analyses_test.patient }}. Demande du {{ analyses_test.created_at|date:"d/m/Y H:i" }}. {% include 'analyses/_status.html' with order=analyses_test %}</p>
+    <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
-        <div class="test-results-list">
-            {% for form in forms %}
-                <div class="card mb-3 test-result-item">
-                    <div class="card-body">
-                        {{ form.id }} {# Hidden ID field for the form instance #}
-                        <div class="row align-items-center">
-                            <div class="col-lg-5 col-md-12 mb-2 mb-lg-0"> {# Full width on mobile, adjust for larger #}
-                                <label for="id_test_result_{{ form.instance.id }}" class="form-label fw-bold mb-0">
-                                    {{ form.instance.medical_test.name_fr }}
-                                </label>
-                                {% if form.instance.medical_test.normal_range %}
-                                    <small class="text-muted d-block">Valeurs normales : {{ form.instance.medical_test.normal_range }}</small>
-                                {% endif %}
-                            </div>
-                            <div class="col-lg-7 col-md-12">
-                                <input type="text"
-                                       name="test_result_{{ form.instance.id }}"
-                                       id="id_test_result_{{ form.instance.id }}"
-                                       value="{{ form.test_result.value|default_if_none:'' }}"
-                                       class="form-control {% if form.test_result.errors %}is-invalid{% endif %}"
-                                       placeholder="Résultat : {{ form.instance.medical_test.name_fr }}">
-                                {% if form.test_result.errors %}
-                                    <div class="invalid-feedback">
-                                        {% for error in form.test_result.errors %}
-                                            {{ error }}
-                                        {% endfor %}
-                                    </div>
-                                {% endif %}
-                            </div>
-                        </div>
-                    </div>
+        <div class="card mb-3"><div class="card-body">
+            {% for row in rows %}
+            <div class="row align-items-center mb-3">
+                <div class="col-lg-5"><label for="id_test_result_{{ row.result.pk }}" class="form-label fw-bold mb-0">{{ row.result.medical_test.name_fr }}</label>
+                    {% if row.normal %}<small class="text-muted d-block">Valeurs normales : {{ row.normal }}</small>{% endif %}</div>
+                <div class="col-lg-7">
+                    {% if row.result.medical_test.is_imaging %}
+                    <textarea class="form-control" rows="4" name="test_result_{{ row.result.pk }}" id="id_test_result_{{ row.result.pk }}" placeholder="Compte rendu">{{ row.result.test_result|default_if_none:"" }}</textarea>
+                    {% else %}
+                    <div class="input-group"><input type="text" class="form-control" name="test_result_{{ row.result.pk }}" id="id_test_result_{{ row.result.pk }}" value="{{ row.result.test_result|default_if_none:'' }}" autocomplete="off">{% if row.result.medical_test.unit %}<span class="input-group-text">{{ row.result.medical_test.unit }}</span>{% endif %}</div>
+                    {% endif %}
                 </div>
-            {% empty %}
-                <div class="alert alert-info">Aucune analyse dans cette demande.</div>
-            {% endfor %}
+            </div>
+            {% empty %}<p class="text-muted">Aucune analyse dans cette demande.</p>{% endfor %}
+            <p class="small text-muted">Vérifiez que l'unité affichée est bien celle du laboratoire. Un nombre est comparé aux valeurs normales ; un texte (« négatif ») est gardé tel quel.</p>
+            <label class="form-label fw-bold" for="documents">Compte rendu du laboratoire</label>
+            <input type="file" class="form-control" id="documents" name="documents" accept=".pdf,.jpg,.jpeg,.png" multiple>
+            <small class="text-muted">PDF, JPEG ou PNG.{% for document in analyses_test.documents.all %} Déjà joint : {{ document.name }}.{% endfor %}</small>
+        </div></div>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Enregistrer les résultats</button>
+            {% if can_prescribe %}<button type="submit" name="mark_read" value="1" class="btn btn-success"><i class="fas fa-check-double me-1"></i>Enregistrer et marquer comme lu</button>{% endif %}
+            <a href="{% url 'analyses:analyses_test_detail' pk=analyses_test.pk %}" class="btn btn-secondary">Annuler</a>
         </div>
-
-        {% if forms %} {# Only show buttons if there are forms to submit #}
-        <div class="mt-4">
-            <button type="submit" class="btn btn-primary">
-                <i class="fas fa-save me-1"></i> Saisir les résultats
-            </button>
-            <a href="{% url 'analyses:analyses_test_detail' pk=analyses_test.pk %}" class="btn btn-secondary ms-2">
-                <i class="fas fa-times me-1"></i> Annuler
-            </a>
-        </div>
-        {% else %}
-         <div class="mt-4">
-             <a href="{% url 'analyses:analyses_test_detail' pk=analyses_test.pk %}" class="btn btn-secondary">
-                <i class="fas fa-arrow-left me-1"></i> Retour à la demande
-            </a>
-        </div>
-        {% endif %}
     </form>
 </div>
-{% endblock %}
-
-{% block styles %}
-{{ block.super }}
-<style>
-    .test-result-item .card-body {
-        padding: 1rem; /* Adjust padding as needed */
-    }
-    @media (max-width: 767.98px) { /* Mobile specific adjustments */
-        .test-result-item .form-label {
-            margin-bottom: 0.5rem; /* Space between label and input on mobile */
-        }
-        .test-result-item .col-lg-5, .test-result-item .col-lg-7 {
-            padding-left: 0.5rem; /* Reduce horizontal padding on mobile */
-            padding-right: 0.5rem;
-        }
-    }
-</style>
 {% endblock %}

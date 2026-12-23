@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block title %}Résultats à lire{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-3">Résultats à lire</h2>
+    <div class="list-group">
+        {% for order in page_obj %}
+        <a href="{% url 'analyses:analyses_test_detail' pk=order.pk %}" class="list-group-item list-group-item-action">
+            <div class="d-flex justify-content-between flex-wrap"><strong>{{ order.patient.last_name|upper }} {{ order.patient.first_name }}</strong><span>{% if order.has_critical %}<span class="badge bg-danger">Critique</span> {% endif %}{% include 'analyses/_status.html' %}</span></div>
+            <small class="text-muted">{{ order.get_kind_display }}, reçu le {{ order.received_at|date:"d/m/Y H:i" }}</small>
+        </a>
+        {% empty %}<p class="text-muted">Aucun résultat en attente de lecture.</p>{% endfor %}
+    </div>
+    {% include 'includes/pages.html' %}
+</div>
+{% endblock %}

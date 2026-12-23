@@ -1,0 +1,19 @@
+{% if safety_alerts %}
+<div class="alert alert-danger border-3" id="safety-alert" role="alert">
+    <h5><i class="fas fa-triangle-exclamation me-1"></i>Interaction ou contre-indication : ordonnance bloquée</h5>
+    <ul>{% for alert in safety_alerts %}<li><strong>{{ alert.label }} : {{ alert.text }}.</strong> {{ alert.message }}</li>{% endfor %}</ul>
+    <p>Retirez le médicament, ou confirmez que vous le prescrivez quand même. Votre confirmation sera notée sur l'ordonnance.</p>
+    <div class="form-check">
+        <input type="checkbox" class="form-check-input" id="confirm-safety"
+               onchange="document.querySelectorAll('.confirmed-safety').forEach(i => i.disabled = !this.checked)">
+        <label class="form-check-label fw-bold" for="confirm-safety">J'ai vu cette alerte et je prescris quand même.</label>
+    </div>
+    {% for alert in safety_alerts %}<input type="hidden" name="confirmed_safety" value="{{ alert.key }}" class="confirmed-safety" disabled>{% endfor %}
+</div>
+{% endif %}
+{% include 'medical_records/_kidney.html' %}
+{% if safety_base %}
+<p class="small text-muted" id="safety-status"><i class="fas fa-shield-halved me-1"></i>Interactions et contre-indications comparées à : {{ safety_base.source }}, chargée le {{ safety_base.imported_at|date:"d/m/Y" }}. L'absence d'alerte n'est pas une garantie.</p>
+{% else %}
+<div class="alert alert-secondary py-2 small" id="safety-status"><i class="fas fa-circle-info me-1"></i><strong>Interactions et contre-indications non vérifiées</strong> : aucune base officielle n'est chargée. Seules les allergies sont contrôlées.</div>
+{% endif %}

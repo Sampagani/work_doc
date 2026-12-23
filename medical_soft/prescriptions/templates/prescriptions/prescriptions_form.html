@@ -15,6 +15,7 @@
             <form method="post" action="{% url 'prescriptions:create_prescription' %}?consultation_id={{ consultation.id }}" id="prescription-form">
                 {% csrf_token %}
                 {% include 'prescriptions/_allergy_alert.html' %}
+                {% include 'prescriptions/_safety_alert.html' %}
                 <div class="form-check mb-3">
                     <input class="form-check-input" type="checkbox" name="type" id="type_special" {% if type_special %}checked{% endif %}>
                     <label class="form-check-label fw-bold" for="type_special">Ordonnance spéciale (traitement au long cours)</label>

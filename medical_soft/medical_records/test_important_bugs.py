@@ -245,8 +245,8 @@ class ImportantBugsTests(TestCase):
             with patch('riskcalculation.views.calculate_score2', return_value=risk):
                 response = self.client.post(url, {
                     'age': 45, 'sex': 'male', 'sbp': 130, 'total_cholesterol': 5, 'hdl': 1.3, 'region': 'low'})
-            self.assertEqual(response.context['score2_level'], level)
-            self.assertTrue(response.context['score2_considerations'][0].startswith(f'Risque {level.lower()} :'))
+            self.assertEqual(response.context['outcome']['level'], level)
+            self.assertTrue(response.context['outcome']['considerations'][0].startswith(f'Risque {level.lower()} :'))
 
     # I17
     def test_doctor_with_records_cannot_be_deleted(self):
@@ -278,4 +278,4 @@ class ImportantBugsTests(TestCase):
         MedicalTest.objects.create(name_fr='A')
         MedicalTest.objects.create(name_fr='Z', en_premier=True)
         response = self.client.get(reverse('analyses:analyses_test_create', args=[self.consultation.pk]))
-        self.assertEqual([test.name_fr for test in response.context['medical_tests']], ['Z', 'A'])
+        self.assertEqual([test.name_fr for test in response.context['groups'][0][1]], ['Z', 'A'])

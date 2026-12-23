@@ -315,7 +315,7 @@ class AccessLogTests(Base):
                 continue
             with self.subTest(view=name):
                 self.assertTrue(
-                    arguments & {'patient_id', 'patient_pk', 'consultation_id', 'item_id'}
+                    arguments & {'patient_id', 'patient_pk', 'consultation_id', 'item_id', 'document_id', 'assessment_id'}
                     or name in VIEW_PK_MODELS or app in known)
 
     def test_journal_is_read_only_and_for_administrators(self):

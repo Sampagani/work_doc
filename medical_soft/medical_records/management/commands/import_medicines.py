@@ -1,45 +1,21 @@
-# medical_records/management/commands/import_medicines.py
-import csv
-import os
-from django.core.management.base import BaseCommand
-from medical_records.models import Medicine
 from pathlib import Path
 
+from django.core.management.base import BaseCommand, CommandError
+
+from medical_records.medicine_import import MODES, import_medicines
+
+
 class Command(BaseCommand):
-    help = 'Imports medicines from a CSV file'
+    help = "Met à jour les médicaments depuis la nomenclature officielle enregistrée en CSV."
+
+    def add_arguments(self, parser):
+        parser.add_argument('fichier')
+        parser.add_argument('--mode', choices=[mode for mode, _ in MODES], default='update')
+        parser.add_argument('--essai', action='store_true', help="Compte sans rien enregistrer.")
 
     def handle(self, *args, **options):
-        # Get the directory of manage.py
-        manage_py_dir = Path(__file__).resolve().parent.parent.parent.parent
-        csv_file_path = os.path.join(manage_py_dir, 'scraped_data.csv')
-
-        if not os.path.exists(csv_file_path):
-            self.stdout.write(self.style.ERROR(f"CSV file not found at: {csv_file_path}"))
-            return
-
-        with open(csv_file_path, 'r', encoding='utf-8') as file:
-            reader = csv.DictReader(file, quoting=csv.QUOTE_MINIMAL)  # Use QUOTE_MINIMAL
-            for row in reader:
-                try:
-                    Medicine.objects.create(
-                        Nom=row['Nom'],
-                        Dci=row['Dci'],
-                        Classe_therapeutique=row['Classe thérapeutique'],
-                        Classe_pharmacologique=row['Classe pharmacologique'],
-                        Dosage=row['Dosage'],
-                        Princeps=row['Princeps'],
-                        Conditionnement=row['Conditionnement'],
-                        N_denregistrement=row['N° d\'enregistrement'],
-                        Laboratoire=row['Laboratoire'],
-                        Fome_galenique=row['Fome galenique'],
-                        Liste=row['Liste'],
-                        Prix=row['Prix'],
-                        PDF_Link=row['PDF_Link'],
-                        Image_Link=row['Image_Link'],
-                        Type=row['Type'],
-                        Pays=row['Pays'],
-                        Remboursable=row['Remboursable'],
-                    )
-                except Exception as e:
-                    self.stdout.write(self.style.ERROR(f"Error importing row: {row}. Error: {e}"))
-        self.stdout.write(self.style.SUCCESS('Successfully imported medicines.'))
+        try:
+            count = import_medicines(Path(options['fichier']).read_bytes(), options['mode'], options['essai'])
+        except (OSError, ValueError) as error:
+            raise CommandError(f"Rien n'a été importé. {error}")
+        self.stdout.write(', '.join(f"{name} : {number}" for name, number in count.items()))

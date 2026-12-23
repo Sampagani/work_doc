@@ -34,6 +34,9 @@
             {% if prescription.allergy_confirmation %}
             <div class="alert alert-warning">Prescrit malgré une alerte allergie : {{ prescription.allergy_confirmation }}</div>
             {% endif %}
+            {% if prescription.safety_confirmation %}
+            <div class="alert alert-warning">Prescrit malgré une alerte : {{ prescription.safety_confirmation }}</div>
+            {% endif %}
             <h4 class="mt-4 mb-3">Médicaments prescrits</h4>
             {% if prescription.items.all %}
                 {% if previous %}

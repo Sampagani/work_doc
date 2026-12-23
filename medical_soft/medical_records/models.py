@@ -417,19 +417,78 @@ class Medicine(models.Model):
     Type = models.CharField(max_length=255, blank=True, null=True)
     # Pays = models.CharField(max_length=255, blank=True, null=True)
     Remboursable = models.CharField(max_length=255, blank=True, null=True)
+    registration_number = models.CharField("numéro d'enregistrement", max_length=100, blank=True, db_index=True)
+    withdrawn_at = models.DateField(
+        "retiré du marché le", blank=True, null=True,
+        help_text="Un médicament retiré n'est plus proposé. Les anciennes ordonnances le gardent.")
 
     def __str__(self):
         return self.Nom
     
 class ECG(models.Model):
     consultation = models.ForeignKey(Consultation, on_delete=models.CASCADE, related_name='ecgs', null=True, blank=True)
+    RHYTHM_CHOICES = [
+        ('sinus', 'Sinusal'),
+        ('af', 'Fibrillation atriale'),
+        ('flutter', 'Flutter atrial'),
+        ('junctional', 'Jonctionnel'),
+        ('paced', 'Électro-entraîné'),
+        ('other', 'Autre'),
+    ]
+    AXIS_CHOICES = [
+        ('normal', 'Normal'),
+        ('left', 'Dévié à gauche'),
+        ('right', 'Dévié à droite'),
+        ('extreme', 'Extrême'),
+    ]
     ecg_pdf = models.FileField(upload_to='ecg_pdfs/', blank=True, null=True, validators=[validate_medical_file])
+    rhythm = models.CharField("rythme", max_length=12, choices=RHYTHM_CHOICES, blank=True, default='')
+    rate = models.PositiveSmallIntegerField("fréquence (/min)", blank=True, null=True)
+    axis = models.CharField("axe", max_length=10, choices=AXIS_CHOICES, blank=True, default='')
+    pr = models.PositiveSmallIntegerField("PR (ms)", blank=True, null=True)
+    qrs = models.PositiveSmallIntegerField("QRS (ms)", blank=True, null=True)
+    qt = models.PositiveSmallIntegerField("QT mesuré (ms)", blank=True, null=True)
     notes = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f"ECG for {self.consultation}" if self.consultation else "ECG (No Consultation)"
+
+    @property
+    def qtc(self):
+        """QT corrigé par la formule de Fridericia, ou None."""
+        return round(self.qt / (60 / self.rate) ** (1 / 3)) if self.qt and self.rate else None
+
+    @property
+    def findings(self):
+        """[(mesure, valeur, anomalie ou ''), …] : seulement ce qui est renseigné."""
+        rows = []
+        if self.rhythm:
+            rows.append(('Rythme', self.get_rhythm_display(), ''))
+        if self.rate:
+            rows.append(('Fréquence', f"{self.rate}/min", ''))
+        if self.axis:
+            rows.append(('Axe', self.get_axis_display(), ''))
+        if self.pr:
+            rows.append(('PR', f"{self.pr} ms", 'long' if self.pr > 200 else 'court' if self.pr < 120 else ''))
+        if self.qrs:
+            rows.append(('QRS', f"{self.qrs} ms", 'large' if self.qrs >= 120 else ''))
+        if self.qtc:
+            # Seuils AHA/ACCF/HRS 2009. Un QRS large allonge le QT : le seuil ne s'applique plus tel quel.
+            gender = self.consultation.patient.gender if self.consultation else ''
+            limit = 460 if gender == 'female' else 450
+            abnormal = 'très allongé' if self.qtc >= 500 else 'allongé' if self.qtc >= limit else ''
+            if abnormal and self.qrs and self.qrs >= 120:
+                abnormal += ', à interpréter avec le QRS large'
+            rows.append(('QTc', f"{self.qtc} ms", abnormal))
+        elif self.qt:
+            rows.append(('QT', f"{self.qt} ms", ''))
+        return rows
+
+    @property
+    def summary(self):
+        return ', '.join(f"{label} {value}{f' ({abnormal})' if abnormal else ''}" for label, value, abnormal in self.findings)
 
 
 class ConsultationFile(models.Model):

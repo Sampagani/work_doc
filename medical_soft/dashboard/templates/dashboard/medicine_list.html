@@ -7,8 +7,17 @@
         <div class="col-md-10">
             <h2 class="text-center mb-4" style="background-color:#007bff; color:white; padding: 10px; border-radius: 5px;">Médicaments</h2>
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <a href="{% url 'dashboard:medicine_create' %}" class="btn btn-primary">Ajouter un médicament</a>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'dashboard:medicine_create' %}" class="btn btn-primary">Ajouter un médicament</a>
+                    {% if is_clinic_admin %}<a href="{% url 'dashboard:medicine_import' %}" class="btn btn-outline-primary">Importer la nomenclature</a>
+                    <a href="{% url 'dashboard:safety_rules' %}" class="btn btn-outline-primary">Interactions</a>{% endif %}
+                </div>
             </div>
+            <form method="get" class="row g-2 mb-3">
+                <div class="col-sm-6"><input type="search" name="q" value="{{ request.GET.q }}" class="form-control" placeholder="Nom ou DCI" aria-label="Nom ou DCI"></div>
+                <div class="col-8 col-sm-4"><select name="status" class="form-select" aria-label="État"><option value="">Tous</option><option value="withdrawn" {% if request.GET.status == 'withdrawn' %}selected{% endif %}>Retirés du marché</option></select></div>
+                <div class="col-4 col-sm-2"><button class="btn btn-secondary w-100">Chercher</button></div>
+            </form>
             <div class="table-responsive">
                 <table class="table table-striped">
                     <thead style="background-color:#007bff; color:white;">
@@ -16,87 +25,35 @@
                             <th>Nom</th>
                             <th>Dosage</th>
                             <th>Conditionnement</th>
+                            <th>Prix (DA)</th>
                             <th class="text-end">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for medicine in medicines %}
                             <tr>
-                                <td>{{ medicine.Nom }}</td>
-                                <td>{{ medicine.Dosage }}</td>
-                                <td>{{ medicine.Conditionnement }}</td>
+                                <td>{{ medicine.Nom }}{% if medicine.withdrawn_at %} <span class="badge bg-danger">Retiré du marché</span>{% endif %}<small class="text-muted d-block">{{ medicine.Dci|default:"" }}</small></td>
+                                <td>{{ medicine.Dosage|default:"-" }}</td>
+                                <td>{{ medicine.Conditionnement|default:"-" }}</td>
+                                <td>{{ medicine.Prix|default:"-" }}</td>
                                 <td class="text-end">
                                     <div class="d-inline-flex">
                                         <a href="{% url 'dashboard:medicine_update' pk=medicine.pk %}" class="btn btn-sm btn-dark me-1" title="Modifier">
                                             <i class="fas fa-edit"></i>
                                         </a>
-                                        <a href="{% url 'dashboard:medicine_delete' pk=medicine.pk %}" class="btn btn-sm btn-danger" title="Supprimer">
-                                            <i class="fas fa-trash-alt"></i>
-                                        </a>
+                                        <form method="post" action="{% url 'dashboard:medicine_withdraw' pk=medicine.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary text-nowrap">{% if medicine.withdrawn_at %}Remettre{% else %}Retirer{% endif %}</button></form>
                                     </div>
                                 </td>
                             </tr>
                         {% empty %}
                             <tr>
-                                <td colspan="13">Aucun médicament.</td>
+                                <td colspan="5">Aucun médicament.</td>
                             </tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
-            {% if is_paginated %}
-            <nav aria-label="Pages">
-                <ul class="pagination justify-content-center">
-                    {% if page_obj.has_previous %}
-                        <li class="page-item">
-                            <a class="page-link" href="?page=1" aria-label="Première">
-                                <span aria-hidden="true">« Première</span>
-                            </a>
-                        </li>
-                        <li class="page-item">
-                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}" aria-label="Précédent">
-                                <span aria-hidden="true">‹</span>
-                            </a>
-                        </li>
-                    {% endif %}
-                    
-                    {% if page_obj.number > 3 %}
-                         <li class="page-item disabled"><span class="page-link">...</span></li>
-                    {% endif %}
-                    
-                    {% for page_num in page_obj.paginator.page_range %}
-                        {% if page_num >= page_obj.number|add:"-2" and page_num <= page_obj.number|add:"2" %}
-                            {% if page_obj.number == page_num %}
-                                <li class="page-item active" aria-current="page">
-                                    <span class="page-link">{{ page_num }}</span>
-                                </li>
-                            {% else %}
-                                <li class="page-item">
-                                    <a class="page-link" href="?page={{ page_num }}">{{ page_num }}</a>
-                                </li>
-                            {% endif %}
-                        {% endif %}
-                    {% endfor %}
-                    
-                    {% if page_obj.paginator.num_pages > page_obj.number|add:"2" %}
-                        <li class="page-item disabled"><span class="page-link">...</span></li>
-                    {% endif %}
-                    
-                    {% if page_obj.has_next %}
-                        <li class="page-item">
-                            <a class="page-link" href="?page={{ page_obj.next_page_number }}" aria-label="Suivant">
-                                <span aria-hidden="true">›</span>
-                            </a>
-                        </li>
-                        <li class="page-item">
-                            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}" aria-label="Dernière">
-                                <span aria-hidden="true">Dernière »</span>
-                            </a>
-                        </li>
-                    {% endif %}
-                </ul>
-            </nav>
-            {% endif %}
+            {% include 'includes/pages.html' %}
         </div>
     </div>
 </div>

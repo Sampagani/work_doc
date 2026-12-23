@@ -1,7 +1,8 @@
 # dashboard/forms.py
 from django import forms
 from medical_records.models import Medicine, MedicalAct  # Import MedicalAct
-from analyses.models import MedicalTest
+from medical_records.medicine_import import MODES
+from analyses.models import MedicalTest, ReferenceRange
 
 from .models import WEEKDAYS, ClinicSettings
 
@@ -27,8 +28,7 @@ class MedicineForm(forms.ModelForm):
         fields = [
             'Nom', 'Dci', 'Classe_therapeutique', 'Classe_pharmacologique',
             'Dosage', 'Princeps', 'Conditionnement', 'Laboratoire',
-            'Fome_galenique', 'Prix', 'Type', 'Remboursable'
-        ]
+            'Fome_galenique', 'Prix', 'Type', 'Remboursable', 'registration_number']
         widgets = {
             'Nom': forms.TextInput(attrs={'class': 'form-control'}),
             'Dci': forms.TextInput(attrs={'class': 'form-control'}),
@@ -42,28 +42,42 @@ class MedicineForm(forms.ModelForm):
             'Prix': forms.TextInput(attrs={'class': 'form-control'}),
             'Type': forms.TextInput(attrs={'class': 'form-control'}),
             'Remboursable': forms.TextInput(attrs={'class': 'form-control'}),
+            'registration_number': forms.TextInput(attrs={'class': 'form-control'}),
         }
 
 
 class MedicalTestForm(forms.ModelForm):
     class Meta:
         model = MedicalTest
-        fields = ['name_en', 'name_fr', 'normal_range', 'en_premier']
-        widgets = {
-            'name_en': forms.TextInput(attrs={'class': 'form-control'}),
-            'name_fr': forms.TextInput(attrs={'class': 'form-control'}),
-            'normal_range': forms.TextInput(attrs={'class': 'form-control'}),
-            'en_premier': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-        }
-        labels = {
-            'name_en': "Nom anglais",
-            'name_fr': "Nom français",
-            'normal_range': "Valeurs normales",
-            'en_premier': "En premier",
-        }
+        fields = ['name_fr', 'name_en', 'category', 'unit', 'normal_range', 'role', 'en_premier']
         help_texts = {
             'en_premier': "Cochez pour afficher cette analyse en premier dans les listes.",
         }
+
+
+ReferenceRangeFormSet = forms.inlineformset_factory(
+    MedicalTest, ReferenceRange, extra=2,
+    fields=['sex', 'age_min', 'age_max', 'critical_low', 'low', 'high', 'critical_high'],
+    widgets={
+        'sex': forms.Select(attrs={'class': 'form-select'}),
+        **{name: forms.NumberInput(attrs={'class': 'form-control', 'step': 'any'}) for name in (
+            'age_min', 'age_max', 'critical_low', 'low', 'high', 'critical_high')},
+    })
+
+
+class MedicineImportForm(forms.Form):
+    file = forms.FileField(label="Fichier CSV")
+    mode = forms.ChoiceField(label="Contenu du fichier", choices=MODES)
+    dry_run = forms.BooleanField(
+        label="Essai : compter sans rien enregistrer", required=False, initial=True)
+
+
+class SafetyImportForm(forms.Form):
+    file = forms.FileField(label="Fichier CSV")
+    source = forms.CharField(
+        label="Source de la base", max_length=255,
+        help_text="Nom, version et date. Affichée sur la page d'ordonnance.")
+
 
 # New MedicalActForm
 class MedicalActForm(forms.ModelForm):

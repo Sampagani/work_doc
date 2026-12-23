@@ -37,6 +37,9 @@ class Prescription(models.Model):
     allergy_confirmation = models.TextField(
         "alerte allergie confirmée", blank=True,
         help_text="Alerte affichée au médecin, qui a confirmé la prescription.")
+    safety_confirmation = models.TextField(
+        "interaction ou contre-indication confirmée", blank=True,
+        help_text="Alerte affichée au médecin, qui a confirmé la prescription.")
     
     def __str__(self):
         return f"Prescription {self.prescription_id} for {self.patient.first_name} {self.patient.last_name}"
@@ -168,6 +171,34 @@ class PrescriptionTemplate(models.Model):
 
 class PrescriptionTemplateItem(PrescriptionLine):
     template = models.ForeignKey(PrescriptionTemplate, on_delete=models.CASCADE, related_name='items')
+
+
+class SafetyRule(models.Model):
+    """Interaction ou contre-indication, chargée depuis une base officielle ou sous licence.
+
+    L'application n'en fournit aucune : sans base, la page d'ordonnance dit que rien n'est vérifié.
+    """
+    KIND_CHOICES = [('interaction', 'Interaction'), ('contraindication', 'Contre-indication')]
+    LEVEL_CHOICES = [
+        ('contraindicated', 'Contre-indiqué'),
+        ('avoid', 'Déconseillé'),
+        ('caution', 'Précaution'),
+    ]
+    kind = models.CharField(max_length=20, choices=KIND_CHOICES)
+    dci = models.CharField("DCI", max_length=255)
+    other = models.CharField(
+        "autre DCI ou code CIM-10", max_length=255, help_text="Début du code pour une contre-indication, par exemple J45.")
+    level = models.CharField("niveau", max_length=20, choices=LEVEL_CHOICES)
+    message = models.TextField("message")
+    source = models.CharField("source", max_length=255)
+    imported_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'règle de sécurité'
+        verbose_name_plural = 'règles de sécurité'
+
+    def __str__(self):
+        return f"{self.get_level_display()} : {self.dci} et {self.other}"
 
 
 class PrintPosition(models.Model):

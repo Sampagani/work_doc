@@ -1,0 +1,3 @@
+{% if kidney %}
+<div class="alert {% if kidney.reduced %}alert-warning{% else %}alert-light border{% endif %} py-2" id="kidney-reminder"><i class="fas fa-droplet me-1"></i><strong>DFG {{ kidney.value }} mL/min/1,73 m²</strong> ({{ kidney.stage }}), le {{ kidney.day|date:"d/m/Y" }} : {{ kidney.source }}.{% if kidney.reduced %} Vérifiez les doses et les contre-indications rénales.{% endif %}{% if kidney.old %} Ce résultat a plus d'un an.{% endif %}</div>
+{% endif %}

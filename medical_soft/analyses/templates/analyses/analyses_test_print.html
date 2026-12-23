@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Analyses</title>
+    <title>{{ analyses_test.get_kind_display }}</title>
     <style>
         @page {
             size: A5 portrait;
@@ -112,7 +112,7 @@
         <span class="data-text">{{ age }} ans</span>
     </div>
 
-    <div class="main-title">ANALYSES</div>
+    <div class="main-title">{{ analyses_test.get_kind_display|upper }}{% if analyses_test.urgent %} - URGENT{% endif %}</div>
 
     <div class="content-area">
         <ul class="analyses-list">
@@ -120,10 +120,11 @@
                 <li>{{ forloop.counter }}/ {{ test.medical_test.name_fr|default:test.medical_test.name_en }}</li>
             {% endfor %}
         </ul>
+        {% if analyses_test.notes %}<p style="font-size: 13px; white-space: pre-line;"><strong>Précisions :</strong> {{ analyses_test.notes }}</p>{% endif %}
     </div>
 
     <div class="no-print">
-        <button onclick="window.print()" class="print-button">🖨️ Imprimer les analyses</button>
+        <button onclick="window.print()" class="print-button">🖨️ Imprimer la demande</button>
     </div>
 
 </body>

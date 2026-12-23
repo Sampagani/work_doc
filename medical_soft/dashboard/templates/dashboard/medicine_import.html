@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block title %}Importer les médicaments{% endblock %}
+
+{% block content %}
+<div class="container mt-4" style="max-width: 860px;">
+    <h2 class="mb-3">Mettre à jour les médicaments</h2>
+    {% if count %}
+    <div class="alert {% if dry_run %}alert-info{% else %}alert-success{% endif %}" id="import-result">
+        <strong>{% if dry_run %}Essai, rien n'est enregistré{% else %}Catalogue mis à jour{% endif %}.</strong>
+        Ajoutés : {{ count.added }}. Modifiés : {{ count.updated }}. Sans changement : {{ count.unchanged }}. Retirés du marché : {{ count.withdrawn }}. Remis au catalogue : {{ count.restored }}.
+        {% if count.unknown %}<br>{{ count.unknown }} médicaments du fichier ne sont pas dans votre catalogue.{% endif %}
+        {% if count.missing %}<br>{{ count.missing }} médicaments de votre catalogue, sans numéro d'enregistrement, ne sont pas dans le fichier. Ils n'ont pas été touchés.{% endif %}
+        {% if dry_run %}<br>Pour enregistrer, choisissez de nouveau le fichier et décochez « Essai ».{% endif %}
+    </div>
+    {% endif %}
+    <div class="card"><div class="card-body">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            {% bootstrap_form form %}
+            <button class="btn btn-primary" type="submit">Envoyer</button>
+            <a href="{% url 'dashboard:medicine_list' %}" class="btn btn-secondary">Retour</a>
+        </form>
+    </div></div>
+    <div class="mt-3 small text-muted">
+        <p>Prenez la nomenclature nationale publiée par le ministère de l'Industrie pharmaceutique, ouvrez-la dans Excel, puis « Enregistrer sous » et « CSV UTF-8 ».</p>
+        <p>Colonnes lues : nom de marque, DCI, numéro d'enregistrement, dosage, forme, conditionnement, laboratoire, classes, prix (DA), type, princeps, remboursable. Le nom et la DCI sont obligatoires. Une case vide n'efface rien. Aucun médicament n'est supprimé.</p>
+        <p>Faites une copie de <code>db.sqlite3</code> avant le premier import.</p>
+    </div>
+</div>
+{% endblock %}

@@ -1,6 +1,8 @@
 """Diagnostics codés, brouillons d'examen et suppression définitive d'un dossier patient."""
 from django.db import transaction
 
+from analyses.models import AnalysesTest, LabDocument, MedicalTestResult
+
 from .models import Allergy, ConsultationDiagnosis, ConsultationFile, DiagnosisCode, ECG, MedicalHistory, Patient, Problem, Vaccination
 
 
@@ -49,7 +51,9 @@ def patient_contents(patient):
         ('vaccinations', patient.vaccination_list.count()),
         ('factures', patient.invoices.count()),
         ('rendez-vous', patient.appointments.count()),
-        ('fichiers et ECG', ConsultationFile.objects.filter(consultation__in=consultations).count()
+        ('calculs de risque', patient.risk_assessments.count()),
+        ('fichiers et ECG', LabDocument.objects.filter(analyses_test__patient=patient).count()
+         + ConsultationFile.objects.filter(consultation__in=consultations).count()
          + ECG.objects.filter(consultation__in=consultations).exclude(ecg_pdf='').exclude(ecg_pdf=None).count()),
     ]
     return [(label, count) for label, count in counts if count]
@@ -60,6 +64,8 @@ def delete_patient_permanently(patient):
     consultations = patient.patient_consultations.all()
     files = [record.file for record in ConsultationFile.objects.filter(consultation__in=consultations)]
     files += [record.ecg_pdf for record in ECG.objects.filter(consultation__in=consultations)]
+    files += [record.file for record in LabDocument.objects.filter(analyses_test__patient=patient)]
+    orders = list(AnalysesTest.history.filter(patient_id=patient.pk).values_list('id', flat=True))
     files = [(file.storage, file.name) for file in files + [patient.profile_image] if file]
     patient_id = patient.pk
 
@@ -70,6 +76,8 @@ def delete_patient_permanently(patient):
         Allergy.history.filter(patient_id=patient_id).delete()
         Problem.history.filter(patient_id=patient_id).delete()
         Vaccination.history.filter(patient_id=patient_id).delete()
+        MedicalTestResult.history.filter(analyses_test_id__in=orders).delete()
+        AnalysesTest.history.filter(patient_id=patient_id).delete()
         # Les fichiers ne partent que si la base a bien tout effacé.
         for storage, name in files:
             transaction.on_commit(lambda storage=storage, name=name: storage.delete(name))

@@ -16,6 +16,7 @@ EVENT_TYPES = [
     ('document', 'Documents', 'fa-file-medical'),
     ('appointment', 'Rendez-vous', 'fa-calendar-days'),
     ('vaccine', 'Vaccins', 'fa-syringe'),
+    ('risk', 'Scores', 'fa-calculator'),
 ]
 
 
@@ -47,9 +48,11 @@ def timeline(patient, kind=None):
                 ', '.join(line.medicine.Nom or '-' for line in prescription.items.all()),
                 'prescriptions:prescription_detail', prescription.pk)
     if kind in (None, 'analysis'):
-        for order in patient.analyses_tests.prefetch_related('test_results__medical_test'):
-            add('analysis', order.created_at, "Demande d'analyses", ', '.join(
-                f"{result.medical_test.name_fr} : {result.test_result or 'en attente'}"
+        for order in patient.analyses_tests.prefetch_related('test_results__medical_test', 'documents'):
+            title = f"{order.title} ({order.status_label.lower()})"
+            add('analysis', order.created_at, title, ', '.join(
+                f"{result.medical_test.name_fr} : {result.display or 'en attente'}"
+                f"{f' ({result.get_flag_display().lower()})' if result.flag not in ('', 'normal') else ''}"
                 for result in order.test_results.all()), 'analyses:analyses_test_detail', order.pk)
     if kind in (None, 'document'):
         for letter in patient.orientation_letters.all():
@@ -61,8 +64,8 @@ def timeline(patient, kind=None):
         for record in ConsultationFile.objects.filter(consultation__patient=patient):
             add('document', record.uploaded_at, 'Fichier', record.description or record.file.name.split('/')[-1],
                 url=record.file.url)
-        for ecg in ECG.objects.filter(consultation__patient=patient):
-            add('document', ecg.created_at, 'ECG', ecg.notes or '', url=ecg.ecg_pdf.url if ecg.ecg_pdf else None)
+        for ecg in ECG.objects.filter(consultation__patient=patient).select_related('consultation__patient'):
+            add('document', ecg.created_at, 'ECG', ' · '.join(filter(None, (ecg.summary, ecg.notes))), url=ecg.ecg_pdf.url if ecg.ecg_pdf else None)
     if kind in (None, 'appointment'):
         for appointment in patient.appointments.all():
             add('appointment', _aware(appointment.date, appointment.start_time),
@@ -71,6 +74,9 @@ def timeline(patient, kind=None):
     if kind in (None, 'vaccine'):
         for vaccination in patient.vaccination_list.all():
             add('vaccine', _aware(vaccination.given_on), f"Vaccin : {vaccination.vaccine}", vaccination.dose)
+    if kind in (None, 'risk'):
+        for item in patient.risk_assessments.all():
+            add('risk', item.created_at, str(item), item.level)
     return sorted(events, key=lambda event: event['at'], reverse=True)
 
 

@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="container-fluid pt-3">
-    <h2>Analyses de {{ patient.first_name }} {{ patient.last_name }}</h2>
+    <h2>Analyses et imagerie de {{ patient.first_name }} {{ patient.last_name }}</h2>
     <div class="card">
         <div class="card-body">
             <div class="table-responsive">
@@ -12,6 +12,7 @@
                     <thead style="background-color:#007bff; color:white;">
                         <tr>
                             <th>Date</th>
+                            <th>État</th>
                             <th>Analyses et résultats</th>
                             <th class="text-end">Actions</th>
                         </tr>
@@ -20,6 +21,7 @@
                         {% for analyses_test in analyses_tests %}
                             <tr>
                                 <td class="text-nowrap">{{ analyses_test.created_at|date:"d/m/Y H:i" }}</td>
+                                <td>{% include 'analyses/_status.html' with order=analyses_test %}<small class="text-muted d-block">{{ analyses_test.get_kind_display }}{% if analyses_test.documents.all %}, <i class="fas fa-paperclip"></i> {{ analyses_test.documents.all|length }}{% endif %}</small></td>
                                 <td>
                                     {% if analyses_test.test_results.all %}
                                     <ul class="list-unstyled mb-0">
@@ -27,8 +29,8 @@
                                             <li>
                                                 <strong>{{ result.medical_test.name_fr }}:</strong> 
                                                 <span class="{% if not result.test_result %}text-warning fst-italic{% endif %}">
-                                                    {{ result.test_result|default:"En attente" }}
-                                                </span>
+                                                    {{ result.display|default:"En attente" }}
+                                                </span> {% include 'analyses/_flag.html' %}
                                             </li>
                                         {% endfor %}
                                     </ul>
@@ -57,7 +59,7 @@
                             </tr>
                         {% empty %}
                             <tr>
-                                <td colspan="3" class="text-center">
+                                <td colspan="4" class="text-center">
                                     <p class="mb-2">Aucune analyse pour ce patient.</p>
                                     <a href="{% url 'analyses:analyses_test_create' consultation_id=consultation.id %}" class="btn btn-sm btn-success">
                                         <i class="fas fa-plus me-1"></i> Nouvelle demande d'analyses
@@ -120,7 +122,7 @@
                 analysesTestToDeleteId = button.getAttribute('data-analyses-test-id');
                 const analysesTestInfo = button.getAttribute('data-analyses-test-info');
                 if (deleteModalBody) {
-                    deleteModalBody.textContent = `Are you sure you want to delete the analyses test from ${analysesTestInfo}? This action cannot be undone.`;
+                    deleteModalBody.textContent = `Supprimer la demande du ${analysesTestInfo}, ses résultats et ses documents ? Cette action est définitive.`;
                 }
             });
 

@@ -1,167 +1,188 @@
-# analyses/views.py
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required
+"""Demandes d'analyses et d'imagerie : création, résultats, lecture, impression."""
 from django.contrib import messages
-from .models import AnalysesTest, MedicalTest, MedicalTestResult
-from .forms import AnalysesTestForm, AnalysesTestResultsForm, MedicalTestResultForm
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from accounts.permissions import can_prescribe
 from medical_records.models import Consultation
-from django.http import HttpResponse
-from django.template.loader import render_to_string
-# from weasyprint import HTML
-from django.conf import settings
-import os
-import json
-from django.forms import formset_factory
+
+from .forms import AnalysesTestForm, clean_documents
+from .models import AnalysesTest, LabDocument, MedicalTest, MedicalTestResult, TestPanel, range_text
+from .services import mark_read, range_for, refresh_reception, save_results, unread_orders
 
 
 @login_required
 def analyses_test_create(request, consultation_id):
     consultation = get_object_or_404(Consultation, id=consultation_id)
-    medical_tests = MedicalTest.objects.all().order_by('-en_premier', 'name_fr')
-
+    form = AnalysesTestForm(request.POST if request.method == 'POST' else None)
     if request.method == 'POST':
-        form = AnalysesTestForm(request.POST)
         if form.is_valid():
-            analyses_test = form.save(commit=False)
-            analyses_test.doctor = request.user
-            analyses_test.patient = consultation.patient
-            analyses_test.consultation = consultation
-            analyses_test.save()
-            
-            selected_tests = form.cleaned_data['medical_tests']
-            for test in selected_tests:
-                MedicalTestResult.objects.create(analyses_test=analyses_test, medical_test=test)
-            
-            messages.success(request, "Demande d'analyses enregistrée.")
-            return redirect('analyses:analyses_test_detail', pk=analyses_test.pk)
-        else:
-             messages.error(request, 'Corrigez les erreurs ci-dessous.')
-    else:
-        form = AnalysesTestForm()
+            orders = _create_orders(request.user, consultation, form.cleaned_data)
+            messages.success(request, "Demande enregistrée." if len(orders) == 1 else
+                             "Deux demandes enregistrées : les analyses et l'imagerie s'impriment à part.")
+            if len(orders) == 1:
+                return redirect('analyses:analyses_test_detail', pk=orders[0].pk)
+            return redirect('analyses:patient_analyses_list', consultation_id=consultation.pk)
+        messages.error(request, 'Corrigez les erreurs ci-dessous.')
+
+    tests = list(MedicalTest.objects.order_by('-en_premier', 'name_fr'))
+    groups = [(label, [test for test in tests if test.category == category])
+              for category, label in MedicalTest.CATEGORY_CHOICES]
     return render(request, 'analyses/analyses_test_form.html', {
         'form': form,
         'consultation': consultation,
-        'form_type': 'Add',
+        'groups': [(label, items) for label, items in groups if items],
+        'checked': set(request.POST.getlist('medical_tests')),
+        'panels': [{'name': panel.name, 'tests': [test.pk for test in panel.tests.all()]}
+                   for panel in TestPanel.objects.prefetch_related('tests')],
         'active_tab': 'analyses',
-        'medical_tests': medical_tests, # Pass all tests
     })
+
+
+@transaction.atomic
+def _create_orders(user, consultation, data):
+    """Une demande pour le laboratoire, une autre pour l'imagerie : elles ne vont pas au même endroit."""
+    orders = []
+    for kind in ('lab', 'imaging'):
+        tests = [test for test in data['medical_tests'] if test.is_imaging == (kind == 'imaging')]
+        if tests:
+            order = AnalysesTest.objects.create(
+                doctor=user, patient=consultation.patient, consultation=consultation, kind=kind,
+                urgent=data['urgent'], notes=data['notes'])
+            for test in tests:
+                MedicalTestResult.objects.create(analyses_test=order, medical_test=test)
+            orders.append(order)
+    return orders
+
+
+def _order(pk):
+    return get_object_or_404(
+        AnalysesTest.objects.select_related('patient', 'consultation', 'doctor', 'read_by').prefetch_related(
+            'test_results__medical_test__ranges', 'documents'), pk=pk)
+
 
 @login_required
 def analyses_test_detail(request, pk):
-    analyses_test = get_object_or_404(AnalysesTest, pk=pk)
-    # *** ADDED consultation to context ***
-    consultation = analyses_test.consultation 
+    order = _order(pk)
     return render(request, 'analyses/analyses_test_detail.html', {
-        'analyses_test': analyses_test,
-        'consultation': consultation, # Pass the consultation object for the sidebar
-        'active_tab': 'analyses_detail', # For sidebar active state
-        'show_print_button': True
+        'analyses_test': order,
+        'consultation': order.consultation,
+        'active_tab': 'analyses_detail',
     })
 
 
 @login_required
 def print_analyses_test(request, pk):
-    analyses_test = get_object_or_404(AnalysesTest, pk=pk)
-    show_date = request.GET.get('show_date', 'true') == 'true'
-    
-    context = {
-        'analyses_test': analyses_test,
-        'show_date': show_date,
-        'date': analyses_test.created_at.strftime("%d/%m/%Y"),
-        'doctor_name': f"{analyses_test.doctor.first_name} {analyses_test.doctor.last_name}",
-        'patient_last_name': analyses_test.patient.last_name,
-        'patient_first_name': analyses_test.patient.first_name,
-        'age': analyses_test.patient.age,
-        'patient_id': analyses_test.patient.id,
-        'test_results': analyses_test.test_results.select_related('medical_test'),
-        'hospital_name': settings.HOSPITAL_NAME,
-        'hospital_address': settings.HOSPITAL_ADDRESS,
-        'hospital_contact': settings.HOSPITAL_CONTACT
-    }
-    
-    return render(request, 'analyses/analyses_test_print.html', context)
-
-@login_required
-def analyses_test_update_results(request, pk):
-    analyses_test = get_object_or_404(AnalysesTest, pk=pk)
-    # *** ADDED consultation to context ***
-    consultation = analyses_test.consultation
-    results = MedicalTestResult.objects.filter(analyses_test=analyses_test)
-    
-    if request.method == 'POST':
-        forms = []
-        all_valid = True
-        for result in results:
-            form_data = {
-                'id': result.id,
-                'test_result': request.POST.get(f'test_result_{result.id}')
-            }
-            form = MedicalTestResultForm(data=form_data, instance=result)
-            if form.is_valid():
-                forms.append(form)
-            else:
-                all_valid = False
-                # Add errors to messages or pass invalid forms back
-                for field, errors in form.errors.items():
-                    for error in errors:
-                        messages.error(request, f"{result.medical_test.name_fr} : {error}")
-            
-        if all_valid:
-            for form in forms:
-                form.save()
-            messages.success(request, "Résultats d'analyses enregistrés.")
-            return redirect('analyses:analyses_test_detail', pk=analyses_test.pk)
-        else:
-            # If not all valid, re-render the form with errors.
-            # We need to re-create the form instances with POST data to show errors
-            error_forms = []
-            for result in results:
-                form_data = {
-                    'id': result.id,
-                    'test_result': request.POST.get(f'test_result_{result.id}')
-                }
-                # Create form with data to show errors, and instance for context
-                error_forms.append(MedicalTestResultForm(data=form_data, instance=result))
-            
-            return render(request, 'analyses/analyses_test_results_form.html', {
-                'analyses_test': analyses_test,
-                'forms': error_forms, # Pass forms with errors
-                'consultation': consultation, # Pass consultation for sidebar
-                'active_tab': 'analyses_update' # For sidebar active state
-            })
-    else:
-        forms = [MedicalTestResultForm(instance=result) for result in results]
-    
-    return render(request, 'analyses/analyses_test_results_form.html', {
-        'analyses_test': analyses_test,
-        'forms': forms,
-        'consultation': consultation, # Pass consultation for sidebar
-        'active_tab': 'analyses_update' # For sidebar active state
+    order = _order(pk)
+    return render(request, 'analyses/analyses_test_print.html', {
+        'analyses_test': order,
+        'date': order.created_at.strftime("%d/%m/%Y"),
+        'patient_last_name': order.patient.last_name,
+        'patient_first_name': order.patient.first_name,
+        'age': order.patient.age,
+        'test_results': order.test_results.all(),
     })
 
 
+@login_required
+def analyses_test_update_results(request, pk):
+    order = _order(pk)
+    results = list(order.test_results.all())
+    if request.method == 'POST':
+        # Un champ absent de la page envoyée garde sa valeur.
+        texts = {result.pk: request.POST[f'test_result_{result.pk}'] for result in results
+                 if f'test_result_{result.pk}' in request.POST}
+        files, errors = clean_documents(request.FILES.getlist('documents'))
+        read = 'mark_read' in request.POST and can_prescribe(request.user) and not errors
+        warnings = save_results(order, texts, request.user, files, read)
+        for warning in warnings:
+            messages.warning(request, warning)
+        for error in errors:
+            messages.error(request, error)
+        messages.success(request, "Résultats enregistrés.")
+        critical = MedicalTestResult.objects.filter(
+            analyses_test=order, flag__startswith='critical').select_related('medical_test')
+        if critical and not read:
+            messages.error(request, "Valeur critique, prévenez le médecin : " + ', '.join(
+                f"{result.medical_test.name_fr} {result.display}" for result in critical) + '.')
+        return redirect('analyses:analyses_test_detail', pk=pk)
 
+    rows = []
+    for result in results:
+        limits = range_for(result.medical_test, order.patient)
+        rows.append({'result': result, 'normal': (
+            range_text(limits.low, limits.high, result.medical_test.unit) if limits else ''
+        ) or result.medical_test.normal_range or ''})
+    return render(request, 'analyses/analyses_test_results_form.html', {
+        'analyses_test': order,
+        'rows': rows,
+        'consultation': order.consultation,
+        'active_tab': 'analyses_update',
+    })
+
+
+@login_required
+@require_POST
+def analyses_test_read(request, pk):
+    """« Lu par le médecin ». Réservé aux prescripteurs (voir accounts/permissions.py)."""
+    order = get_object_or_404(AnalysesTest, pk=pk)
+    if not order.received_at:
+        messages.error(request, "Aucun résultat reçu à lire.")
+    elif order.read_at:
+        messages.info(request, "Ces résultats sont déjà marqués comme lus.")
+    elif request.POST.get('received_at') != order.received_at.isoformat():
+        # Un résultat est arrivé pendant que la page était ouverte : le médecin ne l'a pas vu.
+        messages.error(request, "Un résultat a changé depuis l'ouverture de la page. Relisez avant de confirmer.")
+    else:
+        mark_read(order, request.user)
+        messages.success(request, "Résultats marqués comme lus.")
+    return redirect('analyses:analyses_test_detail', pk=pk)
+
+
+@login_required
+def unread_list(request):
+    return render(request, 'analyses/unread_list.html', {
+        'page_obj': Paginator(unread_orders(), 20).get_page(request.GET.get('page'))})
 
 
 @login_required
 def patient_analyses_list(request, consultation_id):
     consultation = get_object_or_404(Consultation, id=consultation_id)
-    patient = consultation.patient
-    analyses_tests = AnalysesTest.objects.filter(patient=patient).order_by('-created_at')
-    return render(request, 'analyses/patient_analyses_list.html', {'analyses_tests': analyses_tests, 'patient': patient,'consultation': consultation, 'active_tab': 'analyses'})
+    orders = AnalysesTest.objects.filter(patient=consultation.patient).select_related('read_by').prefetch_related(
+        'test_results__medical_test', 'documents').order_by('-created_at')
+    return render(request, 'analyses/patient_analyses_list.html', {
+        'analyses_tests': orders, 'patient': consultation.patient, 'consultation': consultation,
+        'active_tab': 'analyses_list'})
+
+
+def _delete_files(documents):
+    for storage, name in [(document.file.storage, document.file.name) for document in documents]:
+        transaction.on_commit(lambda storage=storage, name=name: storage.delete(name))
+
 
 @login_required
 def analyses_test_delete(request, pk):
-    analyses_test = get_object_or_404(AnalysesTest, pk=pk)
-    consultation_id = analyses_test.consultation.id # Get consultation ID before deleting
-
+    order = get_object_or_404(AnalysesTest, pk=pk)
+    consultation_id = order.consultation_id
     if request.method == 'POST':
-        analyses_test.delete()
-        messages.success(request, "Demande d'analyses supprimée.")
-        # Redirect back to the patient's analyses list for the specific consultation
-        return redirect('analyses:patient_analyses_list', consultation_id=consultation_id)
-    # If not a POST request, it means someone tried to access the delete URL directly,
-    # or the modal is being used, which handles the POST.
-    # For direct access, we can redirect them or show an error.
-    # For now, we'll just redirect to the list.
+        with transaction.atomic():
+            _delete_files(order.documents.all())
+            order.delete()
+        messages.success(request, "Demande supprimée.")
     return redirect('analyses:patient_analyses_list', consultation_id=consultation_id)
+
+
+@login_required
+@require_POST
+def document_delete(request, document_id):
+    document = get_object_or_404(LabDocument.objects.select_related('analyses_test'), pk=document_id)
+    order = document.analyses_test
+    with transaction.atomic():
+        _delete_files([document])
+        document.delete()
+        refresh_reception(order)
+    messages.success(request, "Document supprimé.")
+    return redirect('analyses:analyses_test_detail', pk=order.pk)

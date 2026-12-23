@@ -2,7 +2,8 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from .forms import AllergyForm, AllergyFormSet, EMPTY_ALLERGIES, PatientForm, MedicalHistoryForm, VitalsForm, ExaminationForm, TestOrderForm, MedicalActForm, ScheduleAfterAnalysisForm
+from .charts import vitals_series
+from .forms import ECGForm, AllergyForm, AllergyFormSet, EMPTY_ALLERGIES, PatientForm, MedicalHistoryForm, VitalsForm, ExaminationForm, TestOrderForm, MedicalActForm, ScheduleAfterAnalysisForm
 from .models import Allergy, Patient, WaitingList, MedicalHistory, Consultation, MedicalTest, MedicalAct, TestOrder, ConsultationAct, Medicine, ECG, ConsultationFile, ConsultationTemplate, DiagnosisCode
 from django.db.models import Count, Q, Max, OuterRef, Subquery, Prefetch
 from django.contrib import messages
@@ -20,7 +21,7 @@ from .search import parse_day, patient_search, same_person
 from .services import (
     EXAMINATION_FIELDS, delete_patient_permanently, patient_contents, set_diagnoses, unsaved_drafts)
 from .validators import validate_medical_file
-from .vitals import abnormal_vitals, parse_blood_pressure, parse_number
+from .vitals import abnormal_vitals
 from django.utils import timezone
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
@@ -29,8 +30,8 @@ from datetime import timedelta
 from itertools import zip_longest
 from appointments.models import Appointment
 from appointments.services import first_free_slot
-from analyses.models import AnalysesTest, MedicalTestResult, MedicalTest
-from analyses.forms import MedicalTestResultForm
+from analyses.models import AnalysesTest, LabDocument, MedicalTestResult
+from analyses.services import kidney_function, result_series, save_results
 from billing.services import UnpricedActError, close_consultation
 from prescriptions.models import Prescription, PrescriptionItem
 from django.utils.safestring import mark_safe
@@ -162,14 +163,9 @@ def patient_detail(request, pk):
     patient = get_object_or_404(Patient, pk=pk)
     medical_history = getattr(patient, 'medical_history', None)
 
-    last_analyses_test = AnalysesTest.objects.filter(patient=patient).order_by('-created_at').first()
-
-    if last_analyses_test:
-        results = MedicalTestResult.objects.filter(analyses_test=last_analyses_test)
-        results_without_values = results.filter(test_result__isnull=True)
-    else:
-        results = None
-        results_without_values = None
+    last_analyses_test = AnalysesTest.objects.filter(patient=patient, kind='lab').order_by('-created_at').first()
+    pending_results = last_analyses_test.test_results.filter(
+        Q(test_result=None) | Q(test_result='')).select_related('medical_test') if last_analyses_test else []
 
     if request.method == 'POST':
         if 'medical_history_form_submitted' in request.POST:
@@ -188,29 +184,12 @@ def patient_detail(request, pk):
                 return render(request, 'medical_records/patient_form.html',
                               {'form': form, 'form_type': 'Edit', 'patient': patient,
                                'medical_history_form': medical_history_form})
-        elif 'analyses_results_form_submitted' in request.POST and last_analyses_test and results_without_values:
-            forms = []
-            for result in results_without_values:
-                form_data = {
-                    'id': result.id,
-                    'test_result': request.POST.get(f'test_result_{result.id}')
-                }
-                form = MedicalTestResultForm(data=form_data, instance=result)
-                forms.append(form)
-
-            if all(form.is_valid() for form in forms):
-                for form in forms:
-                    form.save()
-                messages.success(request, "Résultats d'analyses enregistrés.")
-                return redirect('medical_records:patient_detail', pk=pk)
-            else:
-                messages.error(request, 'Corrigez les erreurs ci-dessous.')
-                form = PatientForm(instance=patient)
-                medical_history_form = MedicalHistoryForm(instance=medical_history, patient=patient)
-                return render(request, 'medical_records/patient_form.html',
-                              {'form': form, 'form_type': 'Edit', 'patient': patient,
-                               'medical_history_form': medical_history_form, 'results': results_without_values,
-                               'forms': forms})
+        elif 'analyses_results_form_submitted' in request.POST and last_analyses_test:
+            texts = {result.pk: request.POST.get(f'test_result_{result.pk}', '') for result in pending_results}
+            for warning in save_results(last_analyses_test, texts, request.user):
+                messages.warning(request, warning)
+            messages.success(request, "Résultats d'analyses enregistrés.")
+            return redirect('medical_records:patient_detail', pk=pk)
         else:
             form = PatientForm(request.POST, request.FILES, instance=patient)
             medical_history_form = MedicalHistoryForm(instance=medical_history, patient=patient)
@@ -226,18 +205,13 @@ def patient_detail(request, pk):
         form = PatientForm(instance=patient)
         medical_history_form = MedicalHistoryForm(instance=medical_history, patient=patient)
 
-    if results_without_values:
-        forms = [MedicalTestResultForm(instance=result) for result in results_without_values]
-    else:
-        forms = None
-
     return render(request, 'medical_records/patient_detail.html', {
         'patient': patient,
         'consultations': patient.patient_consultations.select_related('doctor').order_by('-started_at'),
         'medical_history_form': medical_history_form,
         'form': form,
-        'results': results_without_values,
-        'forms': forms,
+        'results': pending_results,
+        'kidney': kidney_function(patient),
     })
 
 
@@ -518,7 +492,7 @@ def medical_history_edit(request, patient_pk):
 class ConsultationView(LoginRequiredMixin, View):
     template_name = 'medical_records/consultation_page.html'
 
-    def get(self, request, consultation_id, vitals_form=None):
+    def get(self, request, consultation_id, vitals_form=None, ecg_form=None):
         consultation = get_object_or_404(Consultation, id=consultation_id)
         patient = consultation.patient
         today = timezone.now().date()
@@ -535,26 +509,6 @@ class ConsultationView(LoginRequiredMixin, View):
             consultation_date = consultation.started_at.date()
             previous_date = previous_consultation.started_at.date()
             days_since_last_consultation = (consultation_date - previous_date).days
-
-        all_consultations = patient.patient_consultations.all().order_by('started_at')
-
-        # Une visite compte dès qu'elle a une constante ; une valeur absente laisse un trou dans la courbe.
-        charted = ('temperature', 'heart_rate', 'weight', 'spo2', 'glycemia', 'respiratory_rate', 'waist', 'pain')
-        vitals_data = {name: [] for name in ('labels', 'blood_pressure', *charted)}
-        for c in all_consultations:
-            if not c.blood_pressure and all(getattr(c, name) in (None, '') for name in charted):
-                continue
-            vitals_data['labels'].append(timezone.localtime(c.started_at).strftime('%d/%m/%y'))
-            try:
-                systolic, diastolic = map(int, parse_blood_pressure(c.blood_pressure or ''))
-            except ValidationError:
-                systolic = diastolic = None
-            vitals_data['blood_pressure'].append({'systolic': systolic, 'diastolic': diastolic})
-            for name in charted:
-                try:
-                    vitals_data[name].append(float(parse_number(getattr(c, name))))
-                except ValidationError:
-                    vitals_data[name].append(None)
 
         bmi = None
         bmi_category = None
@@ -616,7 +570,9 @@ class ConsultationView(LoginRequiredMixin, View):
             'act_form': MedicalActForm(),
             'schedule_form': ScheduleAfterAnalysisForm(),
             'available_acts': MedicalAct.objects.all(),
-            'vitals_data': vitals_data,
+            'vitals_data': vitals_series(patient),
+            'ecg_form': ecg_form or ECGForm(instance=consultation.ecgs.first()),
+            'kidney': kidney_function(patient),
             'medical_history_form': MedicalHistoryForm(
                 instance=getattr(patient, 'medical_history', None), patient=patient),
             'today': today,
@@ -723,25 +679,23 @@ class ConsultationView(LoginRequiredMixin, View):
                 return self.get(request, consultation_id)
 
         elif action == 'save_ecg':
-            ecg = consultation.ecgs.first()
-            notes = request.POST.get('notes')
             ecg_pdf = request.FILES.get('ecg_pdf')
+            form = ECGForm(request.POST, instance=consultation.ecgs.first() or ECG(consultation=consultation))
+            if not form.is_valid():
+                messages.error(request, "ECG non enregistré : corrigez les valeurs signalées.")
+                return self.get(request, consultation_id, ecg_form=form)
             if ecg_pdf:
                 try:
                     validate_medical_file(ecg_pdf)
                 except ValidationError as error:
                     messages.error(request, error.message)
                     ecg_pdf = None
-                    if not notes:
+                    if not any(form.cleaned_data.values()):
                         return redirect('medical_records:consultation_page', consultation_id=consultation_id)
-            if ecg:
-                if notes is not None:
-                    ecg.notes = notes
-                if ecg_pdf:
-                    ecg.ecg_pdf = ecg_pdf
-                ecg.save()
-            else:
-                ECG.objects.create(consultation=consultation, notes=notes, ecg_pdf=ecg_pdf)
+            ecg = form.save(commit=False)
+            if ecg_pdf:
+                ecg.ecg_pdf = ecg_pdf
+            ecg.save()
             messages.success(request, 'ECG enregistré.', extra_tags='ecg_saved')
             return redirect('medical_records:consultation_page', consultation_id=consultation_id)
 
@@ -822,7 +776,7 @@ class ConsultationView(LoginRequiredMixin, View):
 @login_required
 def search_medicines(request):
     query = request.GET.get('q', '')
-    medicines = Medicine.objects.filter(Q(Nom__icontains=query) | Q(Dci__icontains=query))[:10]
+    medicines = Medicine.objects.filter(withdrawn_at=None).filter(Q(Nom__icontains=query) | Q(Dci__icontains=query))[:10]
     results = [{'id': med.id, 'Nom': med.Nom, 'Dci': med.Dci} for med in medicines]
     return JsonResponse(results, safe=False)
 
@@ -924,7 +878,11 @@ def consultation_delete(request, pk):
     if request.method == 'POST':
         try:
             consultation_date = consultation_to_delete.started_at.strftime("%Y-%m-%d %H:%M")
+            documents = [(d.file.storage, d.file.name) for d in LabDocument.objects.filter(
+                analyses_test__consultation=consultation_to_delete)]
             consultation_to_delete.delete()
+            for storage, name in documents:
+                storage.delete(name)
             messages.success(request, f"Consultation du {consultation_date} supprimée, avec toutes ses données.")
 
             if current_consultation_id:
@@ -1048,23 +1006,12 @@ def patient_report_view(request, patient_id):
         prescription_history.append(history_entry)
         previous_items_dict = current_items_dict
 
-    all_results = MedicalTestResult.objects.filter(
-        analyses_test__patient=patient
-    ).select_related(
-        'medical_test',
-        'analyses_test'
-    ).order_by(
-        'medical_test__name_fr',
-        'analyses_test__created_at'
-    )
-
+    results = MedicalTestResult.objects.filter(
+        analyses_test__patient=patient, test_result__gt='',
+    ).select_related('medical_test', 'analyses_test').order_by('medical_test__name_fr', 'analyses_test__created_at')
     analyses_evolution = defaultdict(list)
-    for result in all_results:
-        test_name = result.medical_test.name_fr
-        analyses_evolution[test_name].append({
-            'date': result.analyses_test.created_at,
-            'result': result.test_result or "N/A"
-        })
+    for result in results:
+        analyses_evolution[result.medical_test.name_fr].append(result)
 
     latest_consultation = Consultation.objects.filter(patient=patient).order_by('-started_at').first()
 
@@ -1073,6 +1020,9 @@ def patient_report_view(request, patient_id):
         'consultations': consultations,
         'prescription_history': prescription_history,
         'analyses_evolution': dict(analyses_evolution),
+        'result_series': result_series(patient),
+        'vitals_data': vitals_series(patient),
+        'risk_assessments': patient.risk_assessments.select_related('author'),
         'consultation': latest_consultation,
         'active_tab': 'patient_report'
     }

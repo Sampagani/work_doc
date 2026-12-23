@@ -58,7 +58,7 @@
             <a href="{% url 'analyses:analyses_test_create' consultation_id=consultation.id %}"
                class="nav-link {% if active_tab == 'analyses' %}active{% endif %}">
                 <i class="fas fa-vial {% if active_tab == 'analyses' %}text-white{% else %}text-indigo{% endif %}"></i>
-                <span>Nouvelle demande d'analyses</span>
+                <span>Nouvelle demande</span>
             </a>
         </li>
         <!-- Analyses Test Detail (Conditional) -->
@@ -84,7 +84,7 @@
             <a href="{% url 'analyses:patient_analyses_list' consultation_id=consultation.id %}"
                class="nav-link {% if active_tab == 'analyses_list' %}active{% endif %}">
                 <i class="fas fa-clipboard-list {% if active_tab == 'analyses_list' %}text-white{% else %}text-orange{% endif %}"></i>
-                <span>Analyses</span>
+                <span>Analyses et imagerie</span>
             </a>
         </li>
         <!-- Orient (Referral Letter) -->
@@ -149,6 +149,9 @@
                 <span>SCORE2-Diabetes</span>
             </a>
         </li>
+        <li class="nav-item"><a href="{% url 'riskcalculation:cha2ds2_vasc' consultation.id %}" class="nav-link {% if active_tab == 'cha2ds2_vasc' %}active{% endif %}"><i class="fas fa-calculator text-blue"></i> <span>CHA₂DS₂-VASc</span></a></li>
+        <li class="nav-item"><a href="{% url 'riskcalculation:has_bled' consultation.id %}" class="nav-link {% if active_tab == 'has_bled' %}active{% endif %}"><i class="fas fa-calculator text-orange"></i> <span>HAS-BLED</span></a></li>
+        <li class="nav-item"><a href="{% url 'riskcalculation:egfr' consultation.id %}" class="nav-link {% if active_tab == 'egfr' %}active{% endif %}"><i class="fas fa-calculator text-green"></i> <span>DFG estimé</span></a></li>
         <!-- Patient Report Link -->
         <li class="nav-item">
             <a href="{% url 'medical_records:patient_report' patient_id=consultation.patient.pk %}"

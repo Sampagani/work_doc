@@ -1,6 +1,6 @@
 # medical_records/forms.py
 from django import forms
-from .models import Allergy, Patient, MedicalHistory, Consultation, ConsultationTemplate, DiagnosisCode, MedicalAct, MedicalTest, Medicine, Problem, TestOrder, ConsultationAct, Vaccination
+from .models import Allergy, ECG, Patient, MedicalHistory, Consultation, ConsultationTemplate, DiagnosisCode, MedicalAct, MedicalTest, Medicine, Problem, TestOrder, ConsultationAct, Vaccination
 from django.utils import timezone
 from django.core.exceptions import ValidationError
 from django.conf import settings
@@ -94,6 +94,27 @@ class KeepMissingFieldsMixin:
         if self.is_bound:
             for name in [name for name in self.fields if self.add_prefix(name) not in self.data]:
                 del self.fields[name]
+
+
+class ECGForm(KeepMissingFieldsMixin, forms.ModelForm):
+    LIMITS = {'rate': (20, 350), 'pr': (50, 600), 'qrs': (40, 300), 'qt': (150, 800)}
+
+    class Meta:
+        model = ECG
+        fields = ['rhythm', 'rate', 'axis', 'pr', 'qrs', 'qt', 'notes']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name, field in self.fields.items():
+            field.widget.attrs['class'] = 'form-select' if name in ('rhythm', 'axis') else 'form-control'
+            field.label = field.label[:1].upper() + field.label[1:]
+
+    def clean(self):
+        data = super().clean()
+        for name, (low, high) in self.LIMITS.items():
+            if data.get(name) is not None and not low <= data[name] <= high:
+                self.add_error(name, f"Valeur impossible (attendu entre {low} et {high}).")
+        return data
 
 
 class MedicalHistoryForm(KeepMissingFieldsMixin, forms.ModelForm):

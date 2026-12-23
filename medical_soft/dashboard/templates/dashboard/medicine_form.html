@@ -14,6 +14,7 @@
                          {% bootstrap_form form %}
                          <button type="submit" class="btn btn-primary">Enregistrer</button>
                          <a href="{% url 'dashboard:medicine_list' %}" class="btn btn-secondary">Annuler</a>
+                         {% if form.instance.pk %}<a href="{% url 'dashboard:medicine_delete' pk=form.instance.pk %}" class="btn btn-link text-danger">Supprimer (erreur de saisie)</a>{% endif %}
                      </form>
                  </div>
              </div>

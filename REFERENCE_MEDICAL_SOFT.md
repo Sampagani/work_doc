@@ -25,6 +25,18 @@
 - **Fin de traitement :** `prescriptions/services.py` la calcule d'après la ligne la plus courte ; la date se corrige à la main. Le traitement en cours ne connaît que les ordonnances faites dans l'application.
 - **Fichiers :** `medical_records/dossier.py`, `record_views.py`, `cim10.py`, `prescriptions/services.py`.
 
+**Mise à jour du lot 4 :**
+
+- **Analyses (`analyses`) :** `ReferenceRange` (bornes normales et critiques par sexe et âge), `TestPanel` (bilans), `LabDocument` (comptes rendus). Un résultat garde son texte, sa valeur, son unité, ses bornes et son signalement du jour de la saisie : modifier le catalogue ne change pas les anciens résultats.
+- **Statuts :** demandé, reçu en partie, reçu, lu. Un résultat ajouté ou corrigé redevient « à lire ». Les résultats saisis avant ce lot sont marqués « Résultats saisis » ; seuls ceux des 7 derniers jours sont mis à lire.
+- **Bornes fournies :** valeurs courantes de l'adulte, sans source officielle. À vérifier avec celles du laboratoire avant usage.
+- **Scores (`riskcalculation`) :** `RiskAssessment` enregistre SCORE2, SCORE2-Diabetes, CHA₂DS₂-VASc, HAS-BLED et DFG (CKD-EPI 2021). SCORE2-Diabetes utilise désormais les seuils ESC 2023 : 5, 10 et 20 %, à tout âge.
+- **SCORE2-OP :** toujours désactivé, et l'ancien calcul faux est supprimé du code. Les coefficients de la publication restent à obtenir et à vérifier.
+- **Interactions (`prescriptions/safety.py`) :** aucune règle n'est fournie. L'administrateur charge un CSV `type;dci;autre;niveau;message` dans « Catalogues ». « Contre-indiqué » et « Déconseillé » bloquent jusqu'à confirmation ; « Précaution » prévient seulement.
+- **Médicaments :** import CSV depuis « Catalogues », ou `python -m django import_medicines fichier.csv --settings=config.settings --pythonpath=.`. Les noms de colonnes de la nomenclature officielle n'ont pas été vérifiés sur le vrai fichier : faire d'abord un essai à blanc.
+- **ECG :** rythme, fréquence, axe, PR, QRS, QT ; QTc selon Fridericia.
+- **Fichiers :** `analyses/services.py`, `analyses/common.py`, `riskcalculation/services.py`, `medical_records/charts.py`, `medicine_import.py`, `tables.py`, `static/js/charts.js`.
+
 **Comment lire les constats :**
 
 | Marque | Sens |
@@ -896,7 +908,7 @@ Statuts prévus : `scheduled`, `in_progress`, `completed`, `cancelled`. L'interf
 | SCORE2-OP (**désactivé**) | 70 à 89 ans | sexe, tabac, région, tension systolique |
 | SCORE2-Diabetes | 40 à 69 ans | les mêmes que SCORE2, plus âge du diabète, HbA1c, DFG |
 
-Le résultat n'est **pas enregistré** dans le dossier : il disparaît quand on quitte la page 📖.
+Depuis le lot 4, chaque résultat est enregistré dans le dossier. CHA₂DS₂-VASc, HAS-BLED et DFG CKD-EPI 2021 s'ajoutent à cette liste.
 
 ### 7.9 Messagerie (`messaging`)
 
@@ -1194,10 +1206,9 @@ Les valeurs SCORE2 de la région « faible » et les survies de base (0,9605 hom
 | SCORE2 | moins de 50 ans | moins de 2,5 % | 2,5 à 7,5 % | 7,5 % et plus |
 | SCORE2 | 50 à 69 ans | moins de 5 % | 5 à 10 % | 10 % et plus |
 | SCORE2-OP | 70 à 89 ans | moins de 7,5 % | 7,5 à 15 % | 15 % et plus |
-| SCORE2-Diabetes | moins de 50 ans | moins de 7,5 % | 7,5 à 15 % | 15 % et plus |
-| SCORE2-Diabetes | 50 à 69 ans | moins de 10 % | 10 à 20 % | 20 % et plus |
+| SCORE2-Diabetes | 40 à 69 ans | moins de 5 % (faible), 5 à 10 % (modéré) | 10 à 20 % | 20 % et plus |
 
-Les seuils avant 50 ans du SCORE2-Diabetes, et tous les seuils en général, sont à faire valider par un médecin.
+Tous les seuils sont à faire valider par un médecin.
 
 ---
 
@@ -1578,7 +1589,7 @@ Il n'existe pas d'API pour une application mobile. Un projet Expo devrait d'abor
 | Commande | Rôle | État |
 |---|---|---|
 | `generate_appointments` | Crée de faux rendez-vous (paquet `faker`) | 📖 À ne jamais lancer sur la vraie base |
-| `import_medicines` | Importe `scraped_data.csv` | ✅ **Ne fonctionne pas** : chaque ligne échoue, puis « Successfully imported medicines » s'affiche |
+| `import_medicines` | Importe `scraped_data.csv` | Réécrit au lot 4 : importe un fichier CSV et affiche le nombre de lignes ajoutées, modifiées ou ignorées |
 
 `manage.py` étant absent du dossier fourni, les commandes se lancent avec :
 

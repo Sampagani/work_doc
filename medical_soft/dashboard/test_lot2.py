@@ -16,6 +16,7 @@ from PIL import Image
 
 from accounts.models import UserProfile
 from analyses.models import AnalysesTest, MedicalTest, MedicalTestResult
+from analyses.services import mark_read, save_results
 from appointments.models import Appointment
 from appointments.services import end_time_for, first_free_slot
 from billing.models import Invoice
@@ -99,10 +100,12 @@ class Lot2Tests(TestCase):
         self.assertEqual((context['unpaid_count'], context['unpaid_total']), (1, 600))
         self.assertEqual(list(context['results']), [])  # demandé, sans résultat
 
-        result.test_result = '1,02'
-        result.save()
+        save_results(order, {result.pk: '1,02'})
         self.assertEqual(list(self.client.get(reverse('home')).context['results']), [order])
-        MedicalTestResult.objects.update(updated_at=timezone.now() - timedelta(days=8))
+        # Un résultat reste sur l'accueil jusqu'à sa lecture, même après 7 jours.
+        AnalysesTest.objects.update(received_at=timezone.now() - timedelta(days=30))
+        self.assertEqual(list(self.client.get(reverse('home')).context['results']), [order])
+        mark_read(AnalysesTest.objects.get(), self.doctor)
         self.assertEqual(list(self.client.get(reverse('home')).context['results']), [])
 
     # Liste des patients

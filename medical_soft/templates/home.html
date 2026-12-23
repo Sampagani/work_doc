@@ -119,18 +119,19 @@
         {% if results is not None %}
         <div class="col-md-6 col-xl-4" id="home-results">
             <div class="card home-card shadow-sm">
-                <div class="card-header"><i class="fas fa-vials me-2"></i>Résultats d'analyses à lire</div>
+                <div class="card-header"><i class="fas fa-vials me-2"></i>Résultats à lire{% if results_count %} <span class="badge bg-danger">{{ results_count }}</span>{% endif %}</div>
                 <ul class="list-group list-group-flush">
                     {% for test in results %}
                     <li class="list-group-item">
                         <a href="{% url 'analyses:analyses_test_detail' pk=test.pk %}" class="text-decoration-none">{{ test.patient.last_name|upper }} {{ test.patient.first_name }}</a>
-                        <small class="text-muted d-block">saisi le {{ test.received_at|date:"d/m/Y H:i" }}</small>
+                        {% if test.has_critical %}<span class="badge bg-danger">Critique</span>{% endif %}{% if test.urgent %} <span class="badge bg-warning text-dark">Urgent</span>{% endif %}
+                        <small class="text-muted d-block">{{ test.get_kind_display }}, reçu le {{ test.received_at|date:"d/m/Y H:i" }}</small>
                     </li>
                     {% empty %}
-                    <li class="list-group-item text-muted">Aucun nouveau résultat.</li>
+                    <li class="list-group-item text-muted">Aucun résultat en attente de lecture.</li>
                     {% endfor %}
                 </ul>
-                <div class="card-footer mt-auto text-muted small">Résultats saisis depuis {{ results_days }} jours, déjà lus ou non.</div>
+                <div class="card-footer mt-auto small"><a href="{% url 'analyses:unread_list' %}">Voir tous les résultats à lire</a></div>
             </div>
         </div>
         {% endif %}
