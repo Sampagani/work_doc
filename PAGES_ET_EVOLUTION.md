@@ -15,13 +15,13 @@ Le détail technique (champs, relations, règles) est dans [REFERENCE_MEDICAL_SO
 
 | Lot | Contenu | Évolutions | Pourquoi dans cet ordre |
 |:-:|---|:-:|---|
-| **1** | Sécurité du patient et droits d'accès | 22 | Évite un accident ou une fuite |
-| **2** | Accueil utile, français partout, défauts visibles | 15 | Gain immédiat chaque jour |
+| **1** | Sécurité du patient et droits d'accès | 23 | Évite un accident ou une fuite |
+| **2** | Accueil utile, français partout, défauts visibles | 19 | Gain immédiat chaque jour |
 | **3** | Dossier et consultation structurés | 20 | Consultation plus rapide et plus complète |
 | **4** | Analyses, alertes et scores | 21 | S'appuie sur les données du lot 3 |
 | **5** | Agenda, caisse et gestion du cabinet | 31 | Organisation et revenus fiables |
 | **6** | Documents professionnels en PDF | 13 | Image du cabinet, traçabilité |
-| **7** | Mise en ligne, sauvegardes, connexions externes | 4 | À faire quand tout le reste est stable |
+| **7** | Mise en ligne, sauvegardes, connexions externes | 7 | À faire quand tout le reste est stable |
 
 Dans les tableaux, la colonne « Lot » renvoie à cette liste.
 
