@@ -6,17 +6,17 @@
             {% for problem in resolved %}{% include 'medical_records/_problem_line.html' %}{% endfor %}</details>{% endif %}
         {% if can_edit %}
         <details class="add-form"><summary>Ajouter une maladie</summary>
-        <form method="post" action="{% url 'medical_records:problem_add' patient_pk=patient.pk %}" class="row g-2">
+        <form method="post" action="{% url 'medical_records:problem_add' patient_pk=patient.pk %}" class="grid grid-cols-12 gap-2">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ next }}">
-            <div class="col-md-6 position-relative" data-code-search="{% url 'medical_records:search_diagnosis_codes' %}">
+            <div class="col-span-12 md:col-span-6 relative" data-code-search="{% url 'medical_records:search_diagnosis_codes' %}">
                 <label for="problem_label" class="form-label mb-1">Maladie</label>{{ form.label }}{{ form.code }}
                 <small class="text-muted picked-code"></small>
-                <div class="list-group picker-results shadow d-none"></div></div>
-            <div class="col-md-3"><label for="problem_started" class="form-label mb-1">Début</label>{{ form.started }}</div>
-            <div class="col-md-3"><label for="problem_status" class="form-label mb-1">État</label>{{ form.status }}</div>
-            <div class="col-md-9"><label for="problem_notes" class="form-label mb-1">Remarques</label>{{ form.notes }}</div>
-            <div class="col-md-3 d-flex align-items-end"><button type="submit" class="btn btn-outline-primary">Ajouter</button></div>
+                <div class="list-group picker-results hidden"></div></div>
+            <div class="col-span-12 md:col-span-3"><label for="problem_started" class="form-label mb-1">Début</label>{{ form.started }}</div>
+            <div class="col-span-12 md:col-span-3"><label for="problem_status" class="form-label mb-1">État</label>{{ form.status }}</div>
+            <div class="col-span-12 md:col-span-9"><label for="problem_notes" class="form-label mb-1">Remarques</label>{{ form.notes }}</div>
+            <div class="col-span-12 md:col-span-3 flex items-end"><button type="submit" class="btn btn-outline-primary">Ajouter</button></div>
         </form></details>
         {% endif %}
     </div>

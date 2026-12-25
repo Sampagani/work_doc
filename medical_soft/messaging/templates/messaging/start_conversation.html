@@ -10,19 +10,19 @@
     <div class="panel panel-form">
         <form method="post" id="startConversationForm">
             {% csrf_token %}
-            <div class="mb-3">
+            <div class="mb-4">
                 {% bootstrap_field form.recipient_username layout='vertical' %}
                 <div id="user-search-results" class="list-group mt-1 scroll-list-tall" style="display: none;"></div>
                 {% bootstrap_field form.recipient layout='vertical' %}
                 {% for error in form.recipient.errors %}<div class="text-danger">{{ error }}</div>{% endfor %}
             </div>
-            {{ form.patient }}<div class="mb-3">{% include 'messaging/_patient_picker.html' %}</div>
+            {{ form.patient }}<div class="mb-4">{% include 'messaging/_patient_picker.html' %}</div>
             {% bootstrap_field form.initial_message layout='vertical' %}
             <div class="form-actions"><button type="submit" class="btn btn-primary">Envoyer</button><a href="{% url 'messaging:inbox' %}" class="btn btn-outline-secondary">Annuler</a></div>
         </form>
         {% if user_results and not form.is_bound %}
-        <p class="text-muted mt-3">Résultats pour « {{ recipient_username_query }} » :</p>
-        <div class="list-group scroll-list">{% for user_res in user_results %}<a href="#" class="list-group-item list-group-item-action select-user-from-list" data-user-id="{{ user_res.pk }}" data-user-username="{{ user_res.username }}" data-user-fullname="{{ user_res.display_name }}">{{ user_res.display_name }} ({{ user_res.username }})</a>{% endfor %}</div>
+        <p class="text-muted mt-4">Résultats pour « {{ recipient_username_query }} » :</p>
+        <div class="list-group scroll-list">{% for user_res in user_results %}<a href="#" class="list-group-item select-user-from-list" data-user-id="{{ user_res.pk }}" data-user-username="{{ user_res.username }}" data-user-fullname="{{ user_res.display_name }}">{{ user_res.display_name }} ({{ user_res.username }})</a>{% endfor %}</div>
         {% endif %}
     </div>
 </div>
@@ -58,7 +58,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             data.users.forEach(user => {
                                 const item = document.createElement('a');
                                 item.href = '#';
-                                item.classList.add('list-group-item', 'list-group-item-action', 'p-2');
+                                item.classList.add('list-group-item', 'p-2');
                                 
                                 // textContent : un nom ne peut jamais contenir de code exécuté.
                                 item.textContent = `${user.full_name || user.username} (@${user.username})`;

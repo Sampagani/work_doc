@@ -35,7 +35,7 @@
                             {% endfor %}
                         </div>
                         <p class="form-problem" id="vitals-problem" role="alert" hidden>Constantes non enregistrées. Corrigez-les ici, puis recommencez.</p>
-                        {% if not locked %}<button type="submit" class="btn btn-primary mt-3">Enregistrer les constantes</button>{% endif %}
+                        {% if not locked %}<button type="submit" class="btn btn-primary mt-4">Enregistrer les constantes</button>{% endif %}
                     </fieldset>
                 </form>
             </section>
@@ -48,12 +48,12 @@
                     <form id="medical-history-form" method="post" action="{% url 'medical_records:save_medical_history' pk=consultation.patient.pk %}">
                         {% csrf_token %}
                         <input type="hidden" name="medical_history_form_submitted" value="1">
-                        <div class="row">
+                        <div class="grid grid-cols-12 gap-x-6">
                         {% for field in medical_history_form %}
-                            <div class="{% if field.field.widget.input_type %}col-md-4{% else %}col-12{% endif %}">
+                            <div class="{% if field.field.widget.input_type %}col-span-12 md:col-span-4{% else %}col-span-12{% endif %}">
                                 {% bootstrap_field field %}
                                 {% if not field.field.widget.input_type %}
-                                <button type="button" class="btn btn-outline-secondary btn-sm mb-3 record-button" data-target="{{ field.id_for_label }}" aria-label="Dicter"><i class="fas fa-microphone"></i></button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm mb-4 record-button" data-target="{{ field.id_for_label }}" aria-label="Dicter"><i class="fas fa-microphone"></i></button>
                                 {% endif %}
                             </div>
                         {% endfor %}
@@ -61,7 +61,7 @@
                         <button type="submit" class="btn btn-primary">Enregistrer les antécédents</button>
                         <div id="history-message" class="mt-2" role="status"></div>
                     </form>
-                    <div class="mt-3">{% problem_editor consultation.patient %}{% vaccination_editor consultation.patient %}</div>
+                    <div class="mt-4">{% problem_editor consultation.patient %}{% vaccination_editor consultation.patient %}</div>
                 </div>
             </details>
 
@@ -69,7 +69,7 @@
                 <summary>Actes <span>{% if acts %}{{ acts|length }} réalisé{{ acts|length|pluralize }}{% else %}Aucun{% endif %}</span></summary>
                 <div class="panel-body">
                     {% if acts %}
-                    <ul class="lines mb-3">{% for act in acts %}<li><span>{{ act.medical_act.name }}{% if act.notes %}<small>{{ act.notes }}</small>{% endif %}</span><span>{{ act.price }} DA</span></li>{% endfor %}</ul>
+                    <ul class="lines mb-4">{% for act in acts %}<li><span>{{ act.medical_act.name }}{% if act.notes %}<small>{{ act.notes }}</small>{% endif %}</span><span>{{ act.price }} DA</span></li>{% endfor %}</ul>
                     {% endif %}
                     {% if consultation.status == 'in_progress' %}
                     <form method="post" action="{% url 'medical_records:consultation_page' consultation.id %}">
@@ -77,9 +77,9 @@
                         <input type="hidden" name="action" value="add_act">
                         <label class="form-label" for="{{ act_form.medical_act.id_for_label }}">Choisir un acte</label>
                         {{ act_form.medical_act }}
-                        <label class="form-label mt-3" for="{{ act_form.notes.id_for_label }}">Notes</label>
+                        <label class="form-label mt-4" for="{{ act_form.notes.id_for_label }}">Notes</label>
                         {{ act_form.notes }}
-                        <button type="submit" class="btn btn-primary mt-3">Ajouter l'acte</button>
+                        <button type="submit" class="btn btn-primary mt-4">Ajouter l'acte</button>
                     </form>
                     {% else %}<p class="text-muted mb-0">On ne peut pas ajouter d'acte à une consultation terminée.</p>{% endif %}
                 </div>
@@ -100,16 +100,16 @@
                         <input type="hidden" name="action" value="save_ecg">
                         <label for="ecg-upload" class="form-label">Fichier ECG</label>
                         <input type="file" class="form-control" id="ecg-upload" name="ecg_pdf" accept=".pdf, .jpg, .jpeg, .png"/>
-                        <div class="row g-2 mt-2">
+                        <div class="grid grid-cols-12 gap-2 mt-2">
                             {% for field in ecg_form.visible_fields %}{% if field.name != 'notes' %}
-                            <div class="col-6 col-lg-3"><label class="form-label small mb-1" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
-                                {% for error in field.errors %}<small class="text-danger d-block">{{ error }}</small>{% endfor %}</div>
+                            <div class="col-span-6 lg:col-span-3"><label class="form-label text-sm mb-1" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+                                {% for error in field.errors %}<small class="text-danger block">{{ error }}</small>{% endfor %}</div>
                             {% endif %}{% endfor %}
                         </div>
-                        <p class="small text-muted mt-1 mb-0">Le QTc est calculé seul, avec la formule de Fridericia, d'après le QT et la fréquence.</p>
-                        <label class="form-label mt-3" for="ecg-notes">Notes</label>
+                        <p class="text-sm text-muted mt-1 mb-0">Le QTc est calculé seul, avec la formule de Fridericia, d'après le QT et la fréquence.</p>
+                        <label class="form-label mt-4" for="ecg-notes">Notes</label>
                         <textarea class="form-control" id="ecg-notes" name="notes" rows="3">{{ ecg_form.notes.value|default_if_none:"" }}</textarea>
-                        <button type="submit" class="btn btn-primary mt-3">Enregistrer l'ECG</button>
+                        <button type="submit" class="btn btn-primary mt-4">Enregistrer l'ECG</button>
                     </form>
                     {% elif not ecg %}<p class="text-muted mb-0">La consultation est terminée : ajoutez un nouveau document dans « Fichiers ».</p>{% endif %}
                 </div>
@@ -121,15 +121,15 @@
                 <summary>Fichiers <span>{% if files %}{{ files|length }}{% else %}Aucun{% endif %}</span></summary>
                 <div class="panel-body">
                     {% if files %}
-                    <ul class="lines mb-3">{% for file in files %}<li><a href="{{ file.file.url }}" target="_blank" class="break-long-words">{{ file.description|default:file.file.name }}</a><span class="text-muted">{{ file.uploaded_at|date:"d/m/Y H:i" }}</span></li>{% endfor %}</ul>
+                    <ul class="lines mb-4">{% for file in files %}<li><a href="{{ file.file.url }}" target="_blank" class="break-long-words">{{ file.description|default:file.file.name }}</a><span class="text-muted">{{ file.uploaded_at|date:"d/m/Y H:i" }}</span></li>{% endfor %}</ul>
                     {% endif %}
                     <form method="post" action="{% url 'medical_records:consultation_page' consultation.id %}" enctype="multipart/form-data">
                         {% csrf_token %}
                         <input type="hidden" name="action" value="upload_files">
                         <label for="file-upload" class="form-label">Ajouter des fichiers (PDF, JPEG ou PNG)</label>
                         <input type="file" class="form-control" id="file-upload" name="files" accept=".pdf,.jpg,.jpeg,.png" multiple>
-                        <div id="description-inputs" class="mt-3"></div>
-                        <button type="submit" class="btn btn-primary mt-3">Envoyer les fichiers</button>
+                        <div id="description-inputs" class="mt-4"></div>
+                        <button type="submit" class="btn btn-primary mt-4">Envoyer les fichiers</button>
                     </form>
                 </div>
             </details>
@@ -138,7 +138,7 @@
             {% if vitals_data.labels %}
             <details class="panel fold" id="curves">
                 <summary>Courbes des autres constantes</summary>
-                <div class="panel-body"><div class="row g-3" data-charts="vitals-data" data-without="blood_pressure"></div></div>
+                <div class="panel-body"><div class="grid grid-cols-12 gap-4" data-charts="vitals-data" data-without="blood_pressure"></div></div>
             </details>
             {% endif %}
         </div>
@@ -156,7 +156,7 @@
                     <input type="hidden" name="action" value="schedule_appointment">
                     <label for="{{ schedule_form.schedule_after.id_for_label }}" class="form-label">Premier créneau libre dans</label>
                     {{ schedule_form.schedule_after }}
-                    <button type="submit" class="btn btn-outline-primary w-100 mt-2">Planifier</button>
+                    <button type="submit" class="btn btn-outline-primary w-full mt-2">Planifier</button>
                 </form>
             </section>
         </aside>

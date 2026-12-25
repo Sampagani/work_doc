@@ -1,11 +1,11 @@
 {# Un message. Attend message et other_participant. Rendu aussi pour l'arrivée en direct. #}
 {% with mine=message.sender_id|stringformat:"d" me=request.user.pk|stringformat:"d" %}
-<div class="d-flex mb-3 {% if mine == me %}justify-content-end{% else %}justify-content-start{% endif %}" data-message="{{ message.pk }}"{% if mine == me %} data-mine{% endif %}>
+<div class="flex mb-4 {% if mine == me %}justify-end{% else %}justify-start{% endif %}" data-message="{{ message.pk }}"{% if mine == me %} data-mine{% endif %}>
     {% if mine != me %}{% include 'includes/avatar.html' with person=other_participant extra='avatar-sm me-2 align-self-end' %}{% endif %}
     <div class="message-bubble{% if mine == me %} message-mine{% endif %}">
         <p class="mb-1">{{ message.content|linebreaksbr }}</p>
-        {% if message.patient %}<a href="{% if is_care_staff or is_clinic_admin %}{% url 'medical_records:patient_detail' message.patient.pk %}{% else %}{% url 'billing:patient_invoice_list' message.patient.pk %}{% endif %}" class="pill pill-info text-decoration-none"><i class="fas fa-user me-1"></i>{{ message.patient.last_name|upper }} {{ message.patient.first_name }}</a>{% endif %}
-        <small class="d-block text-end message-time {% if mine != me %}text-muted{% endif %}">{{ message.timestamp|date:"d/m H:i" }}{% if mine == me %} <i class="fas {% if message.is_read %}fa-check-double{% else %}fa-check{% endif %} ms-1" title="{% if message.is_read %}Lu{% else %}Envoyé{% endif %}"></i>{% endif %}</small>
+        {% if message.patient %}<a href="{% if is_care_staff or is_clinic_admin %}{% url 'medical_records:patient_detail' message.patient.pk %}{% else %}{% url 'billing:patient_invoice_list' message.patient.pk %}{% endif %}" class="pill pill-info no-underline"><i class="fas fa-user me-1"></i>{{ message.patient.last_name|upper }} {{ message.patient.first_name }}</a>{% endif %}
+        <small class="block text-end message-time {% if mine != me %}text-muted{% endif %}">{{ message.timestamp|date:"d/m H:i" }}{% if mine == me %} <i class="fas {% if message.is_read %}fa-check-double{% else %}fa-check{% endif %} ms-1" title="{% if message.is_read %}Lu{% else %}Envoyé{% endif %}"></i>{% endif %}</small>
     </div>
 </div>
 {% endwith %}

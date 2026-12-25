@@ -1,13 +1,13 @@
 {# Lignes d'une ordonnance : recherche, modèles, prises et surlignage des changements. #}
-<div class="row g-3 mb-3">
-    <div class="col-lg-7 position-relative">
-        <label class="form-label fw-bold" for="medicine-search-input">Ajouter un médicament (nom ou DCI)</label>
+<div class="grid grid-cols-12 gap-4 mb-4">
+    <div class="col-span-12 lg:col-span-7 relative">
+        <label class="form-label font-bold" for="medicine-search-input">Ajouter un médicament (nom ou DCI)</label>
         <input type="text" id="medicine-search-input" class="form-control" autocomplete="off"
                data-url="{% url 'prescriptions:search_medicines' %}">
-        <div class="list-group picker-results shadow d-none" id="medicine-results"></div>
+        <div class="list-group picker-results hidden" id="medicine-results"></div>
     </div>
-    <div class="col-lg-5">
-        <label class="form-label fw-bold" for="template-select">Ajouter un modèle</label>
+    <div class="col-span-12 lg:col-span-5">
+        <label class="form-label font-bold" for="template-select">Ajouter un modèle</label>
         <div class="input-group">
             <select id="template-select" class="form-select" {% if not templates %}disabled{% endif %}>
                 <option value="">{% if templates %}Choisir…{% else %}Aucun modèle{% endif %}</option>
@@ -17,9 +17,9 @@
         </div>
     </div>
 </div>
-<div id="form-message" class="alert alert-warning d-none" role="alert"></div>
+<div id="form-message" class="alert alert-warning hidden" role="alert"></div>
 {% if baseline %}
-<div class="d-flex flex-wrap align-items-center gap-2 mb-2 small" id="changes-legend">
+<div class="flex flex-wrap items-center gap-2 mb-2 text-sm" id="changes-legend">
     <span>Par rapport à l'ordonnance du {{ baseline_date|date:"d/m/Y" }} :</span>
     <span class="pill pill-warning">Modifié</span><span class="pill pill-success">Ajouté</span><span class="pill pill-alert">Retiré</span>
 </div>
@@ -29,11 +29,11 @@
     {% for form in item_formset %}{% include 'prescriptions/_item_row.html' %}{% endfor %}
 </div>
 <template id="empty-item">{% include 'prescriptions/_item_row.html' with form=item_formset.empty_form %}</template>
-<p class="text-muted {% if item_formset.forms %}d-none{% endif %}" id="no-item">Aucun médicament pour l'instant.</p>
+<p class="text-muted {% if item_formset.forms %}hidden{% endif %}" id="no-item">Aucun médicament pour l'instant.</p>
 <div id="removed-items"></div>
-<div class="row mt-3 {% if not special and not type_special %}d-none{% endif %}" id="treatment-until">
-    <div class="col-md-5 col-lg-4">
-        <label class="form-label fw-bold" for="{{ form.treatment_until.id_for_label }}">Fin du traitement</label>
+<div class="grid grid-cols-12 gap-x-6 mt-4 {% if not special and not type_special %}hidden{% endif %}" id="treatment-until">
+    <div class="col-span-12 md:col-span-5 lg:col-span-4">
+        <label class="form-label font-bold" for="{{ form.treatment_until.id_for_label }}">Fin du traitement</label>
         {{ form.treatment_until }}
         <small class="text-muted">Vide : calculée d'après la durée la plus courte. Une alerte s'affiche 15 jours avant.</small>
     </div>

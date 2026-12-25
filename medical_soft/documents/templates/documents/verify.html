@@ -9,17 +9,17 @@
     </form>
     {% if issued %}
     <div class="panel">
-        <div class="alert {% if state == 'valid' %}alert-success{% else %}alert-danger{% endif %} m-3 mb-0 fw-bold">
+        <div class="alert {% if state == 'valid' %}alert-success{% else %}alert-danger{% endif %} m-4 mb-0 font-bold">
             {% if state == 'valid' %}<i class="fas fa-check me-2"></i>Document délivré par ce cabinet{% elif state == 'cancelled' %}<i class="fas fa-ban me-2"></i>Document annulé par le médecin{% else %}<i class="fas fa-ban me-2"></i>Document supprimé par le cabinet{% endif %}
         </div>
-        <div class="panel-body pt-3">
-            <dl class="row mb-0">
-                <dt class="col-sm-5">Type</dt><dd class="col-sm-7">{{ issued.get_kind_display }}</dd>
-                {% if day %}<dt class="col-sm-5">Date</dt><dd class="col-sm-7">{{ day|date:"d/m/Y" }}</dd>{% endif %}
-                {% if doctor %}<dt class="col-sm-5">Médecin</dt><dd class="col-sm-7">{{ doctor }}</dd>{% endif %}
-                <dt class="col-sm-5">Initiales du patient</dt><dd class="col-sm-7">{{ initials }}</dd>
-                {% for label, value in details %}<dt class="col-sm-5">{{ label }}</dt><dd class="col-sm-7">{{ value }}</dd>{% endfor %}
-                {% if clinic.name or clinic.phone %}<dt class="col-sm-5">Cabinet</dt><dd class="col-sm-7">{{ clinic.name }} {{ clinic.phone }}</dd>{% endif %}
+        <div class="panel-body pt-4">
+            <dl class="grid grid-cols-12 gap-x-6 mb-0">
+                <dt class="col-span-12 sm:col-span-5">Type</dt><dd class="col-span-12 sm:col-span-7">{{ issued.get_kind_display }}</dd>
+                {% if day %}<dt class="col-span-12 sm:col-span-5">Date</dt><dd class="col-span-12 sm:col-span-7">{{ day|date:"d/m/Y" }}</dd>{% endif %}
+                {% if doctor %}<dt class="col-span-12 sm:col-span-5">Médecin</dt><dd class="col-span-12 sm:col-span-7">{{ doctor }}</dd>{% endif %}
+                <dt class="col-span-12 sm:col-span-5">Initiales du patient</dt><dd class="col-span-12 sm:col-span-7">{{ initials }}</dd>
+                {% for label, value in details %}<dt class="col-span-12 sm:col-span-5">{{ label }}</dt><dd class="col-span-12 sm:col-span-7">{{ value }}</dd>{% endfor %}
+                {% if clinic.name or clinic.phone %}<dt class="col-span-12 sm:col-span-5">Cabinet</dt><dd class="col-span-12 sm:col-span-7">{{ clinic.name }} {{ clinic.phone }}</dd>{% endif %}
             </dl>
             {% if staff %}<a class="btn btn-outline-primary mt-2" href="{% url 'documents:patient_documents' issued.patient_id %}">Documents de {{ issued.patient }}</a>{% endif %}
         </div>

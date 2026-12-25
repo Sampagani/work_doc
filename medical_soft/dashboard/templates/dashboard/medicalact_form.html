@@ -12,13 +12,13 @@
         <p class="text-muted">Sans tarif particulier, le prix ci-dessus s'applique. Les organismes s'ajoutent dans les réglages du cabinet.</p>
         {{ prices.management_form }}
         {% for error in prices.non_form_errors %}<div class="text-danger">{{ error }}</div>{% endfor %}
-        <div class="row g-2 form-label" aria-hidden="true"><div class="col-6">Assurance</div><div class="col-4">Prix (DA)</div></div>
+        <div class="grid grid-cols-12 gap-2 form-label" aria-hidden="true"><div class="col-span-6">Assurance</div><div class="col-span-4">Prix (DA)</div></div>
         {% for row in prices %}
-        <div class="row g-2 mb-2">{{ row.id }}
-            <div class="col-6">{{ row.insurer }}{{ row.insurer.errors }}</div>
-            <div class="col-4">{{ row.price }}{{ row.price.errors }}</div>
-            <div class="col-2 pt-2">{% if row.instance.pk %}<label>{{ row.DELETE }} Retirer</label>{% endif %}</div>
-            {% for error in row.non_field_errors %}<div class="col-12 text-danger">{{ error }}</div>{% endfor %}
+        <div class="grid grid-cols-12 gap-2 mb-2">{{ row.id }}
+            <div class="col-span-6">{{ row.insurer }}{{ row.insurer.errors }}</div>
+            <div class="col-span-4">{{ row.price }}{{ row.price.errors }}</div>
+            <div class="col-span-2 pt-2">{% if row.instance.pk %}<label>{{ row.DELETE }} Retirer</label>{% endif %}</div>
+            {% for error in row.non_field_errors %}<div class="col-span-12 text-danger">{{ error }}</div>{% endfor %}
         </div>
         {% endfor %}
         <div class="form-actions"><button type="submit" class="btn btn-primary">Enregistrer</button><a href="{% url 'dashboard:medicalact_list' %}" class="btn btn-outline-secondary">Annuler</a></div>
@@ -26,7 +26,7 @@
     {% if changes %}
     <section class="panel" id="price-history"><div class="panel-head"><h2>Historique des prix</h2></div>
         <table class="table"><thead><tr><th>Date</th><th>Tarif</th><th class="text-end">Ancien</th><th class="text-end">Nouveau</th><th>Par</th></tr></thead><tbody>
-        {% for change in changes %}<tr><td>{{ change.at|date:"d/m/Y H:i" }}</td><td>{{ change.label }}{% if change.reason %}<small class="d-block text-muted">{{ change.reason }}</small>{% endif %}</td><td class="text-end">{{ change.old|default_if_none:"-" }}</td><td class="text-end fw-bold">{{ change.new|default_if_none:"retiré" }}</td><td>{{ change.user.display_name|default:"-" }}</td></tr>{% endfor %}
+        {% for change in changes %}<tr><td>{{ change.at|date:"d/m/Y H:i" }}</td><td>{{ change.label }}{% if change.reason %}<small class="block text-muted">{{ change.reason }}</small>{% endif %}</td><td class="text-end">{{ change.old|default_if_none:"-" }}</td><td class="text-end font-bold">{{ change.new|default_if_none:"retiré" }}</td><td>{{ change.user.display_name|default:"-" }}</td></tr>{% endfor %}
         </tbody></table></section>
     {% endif %}
 </div>

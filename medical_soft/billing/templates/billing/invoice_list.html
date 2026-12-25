@@ -46,7 +46,7 @@
                 </tr>
             {% endfor %}
             </tbody>
-            {% if group.invoices|length > 1 %}<tfoot class="d-none d-md-table-footer-group"><tr><td colspan="3">Total de cette page pour ce jour</td><td class="text-end">{{ group.sums.amount|floatformat:2 }}</td><td class="text-end">{{ group.sums.discount|floatformat:2 }}</td><td class="text-end">{{ group.sums.paid|floatformat:2 }}</td><td class="text-end{% if group.sums.unpaid %} text-danger{% endif %}">{{ group.sums.unpaid|floatformat:2 }}</td><td colspan="2"></td></tr></tfoot>{% endif %}
+            {% if group.invoices|length > 1 %}<tfoot class="hidden md:table-footer-group"><tr><td colspan="3">Total de cette page pour ce jour</td><td class="text-end">{{ group.sums.amount|floatformat:2 }}</td><td class="text-end">{{ group.sums.discount|floatformat:2 }}</td><td class="text-end">{{ group.sums.paid|floatformat:2 }}</td><td class="text-end{% if group.sums.unpaid %} text-danger{% endif %}">{{ group.sums.unpaid|floatformat:2 }}</td><td colspan="2"></td></tr></tfoot>{% endif %}
         </table>
     </section>
     {% empty %}<p class="panel panel-form">Aucune facture trouvée.</p>

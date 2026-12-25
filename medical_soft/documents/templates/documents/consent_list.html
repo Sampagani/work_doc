@@ -13,8 +13,8 @@
             <p class="mb-2">{{ consent.text|truncatechars:220|linebreaksbr }}</p>
             <p class="text-muted">Préparé le {{ consent.created_at|date:"d/m/Y" }}{% if consent.created_by %} par {{ consent.created_by.display_name }}{% endif %}{% if consent.decided_by %}. {{ consent.get_decision_display }} le {{ consent.decided_on|date:"d/m/Y" }}, noté par {{ consent.decided_by.display_name }}{% endif %}{% if consent.withdrawn_on %}. Retiré le {{ consent.withdrawn_on|date:"d/m/Y" }}{% if consent.withdrawn_by %}, noté par {{ consent.withdrawn_by.display_name }}{% endif %}{% endif %}.</p>
             <div class="view-actions">{% if not consent.decision %}<a class="btn btn-primary" href="{% url 'documents:consent_decide' consent.pk %}">Noter la décision</a>{% endif %}
-            <a class="btn btn-outline-primary" href="{% url 'documents:consent_print' consent.pk %}"><i class="fas fa-print me-1"></i>Imprimer</a>
-            {% if consent.signed_file %}<a class="btn btn-outline-primary" href="{{ consent.signed_file.url }}" target="_blank"><i class="fas fa-paperclip me-1"></i>Document signé</a>{% endif %}
+            <a class="btn btn-outline-primary" href="{% url 'documents:consent_print' consent.pk %}"><i class="fas fa-print"></i>Imprimer</a>
+            {% if consent.signed_file %}<a class="btn btn-outline-primary" href="{{ consent.signed_file.url }}" target="_blank"><i class="fas fa-paperclip"></i>Document signé</a>{% endif %}
             {% if not consent.withdrawn_on and consent.decision != 'refused' %}
             <form method="post" action="{% url 'documents:consent_withdraw' consent.pk %}" {% if consent.decision %}data-confirm="Noter que le patient retire son accord ?" data-confirm-text="La décision reste écrite dans le dossier, avec la date du retrait."{% else %}data-confirm="Supprimer ce texte sans réponse ?" data-confirm-text="Cette action est définitive."{% endif %}>{% csrf_token %}
                 <button class="btn btn-outline-danger">{% if consent.decision %}Retirer l'accord{% else %}Supprimer{% endif %}</button></form>{% endif %}</div>

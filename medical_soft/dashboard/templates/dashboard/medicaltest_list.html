@@ -17,7 +17,7 @@
                     <td><span><strong>{{ test.name_fr }}</strong>{% if test.en_premier %} <span class="pill pill-info">En premier</span>{% endif %}</span></td>
                     <td data-label="Catégorie">{{ test.get_category_display }}</td>
                     <td data-label="Unité">{{ test.unit|default:"-" }}</td>
-                    <td data-label="Valeurs normales"><span>{% for limits in test.ranges.all %}<span class="d-block">{% if limits.sex %}{{ limits.get_sex_display }} : {% endif %}{{ limits.text }}{% if limits.ages %} <small class="text-muted">({{ limits.ages }})</small>{% endif %}</span>{% empty %}{{ test.normal_range|default:"-" }}{% endfor %}</span></td>
+                    <td data-label="Valeurs normales"><span>{% for limits in test.ranges.all %}<span class="block">{% if limits.sex %}{{ limits.get_sex_display }} : {% endif %}{{ limits.text }}{% if limits.ages %} <small class="text-muted">({{ limits.ages }})</small>{% endif %}</span>{% empty %}{{ test.normal_range|default:"-" }}{% endfor %}</span></td>
                     <td><div class="row-actions">
                         <a href="{% url 'dashboard:medicaltest_update' pk=test.pk %}" class="btn btn-sm btn-outline-secondary">Modifier</a>
                         <form method="post" action="{% url 'dashboard:medicaltest_delete' pk=test.pk %}" data-confirm="Supprimer « {{ test.name_fr }} » ?" data-confirm-text="Cette action est définitive.">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Supprimer {{ test.name_fr }}">Supprimer</button></form>

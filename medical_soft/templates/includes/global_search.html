@@ -9,11 +9,11 @@
     let timer = null, latest = 0;
     function row(tag, text, detail) {
         const item = document.createElement(tag);
-        item.className = 'list-group-item list-group-item-action py-2';
+        item.className = 'list-group-item py-2';
         item.textContent = text;
         if (detail) {
             const small = document.createElement('small');
-            small.className = 'd-block text-muted';
+            small.className = 'block text-muted';
             small.textContent = detail;
             item.appendChild(small);
         }

@@ -2,7 +2,7 @@
     <div class="panel-head"><h2>Allergies</h2></div>
     <div class="panel-body">
         {% for allergy in allergies %}
-        <div class="d-flex flex-wrap align-items-center gap-2 border-bottom py-2">
+        <div class="flex flex-wrap items-center gap-2 border-b border-border py-2">
             <strong>{{ allergy.substance }}</strong>
             {% if allergy.reaction %}<span>{{ allergy.reaction }}</span>{% endif %}
             <span class="pill {% if allergy.severity == 'severe' %}pill-alert{% elif allergy.severity == 'moderate' %}pill-warning{% else %}pill-muted{% endif %}">{{ allergy.get_severity_display }}</span>
@@ -28,7 +28,7 @@
             <div><label for="allergy_substance" class="form-label mb-1">Substance</label>{{ form.substance }}</div>
             <div><label for="allergy_reaction" class="form-label mb-1">Réaction</label>{{ form.reaction }}</div>
             <div><label for="allergy_severity" class="form-label mb-1">Gravité</label>{{ form.severity }}</div>
-            <div class="d-flex align-items-end"><button type="submit" class="btn btn-outline-primary">Ajouter</button></div>
+            <div class="flex items-end"><button type="submit" class="btn btn-outline-primary">Ajouter</button></div>
         </form></details>
         {% if can_edit and not allergies and not free_text and not patient.no_known_allergies %}
         <form method="post" action="{% url 'medical_records:declare_no_allergies' patient_pk=patient.pk %}" class="mt-2">

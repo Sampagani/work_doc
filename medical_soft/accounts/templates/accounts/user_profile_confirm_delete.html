@@ -6,7 +6,7 @@
     <header class="view-head"><div><h1>Supprimer un compte</h1></div></header>
     <form method="post" class="panel panel-form">{% csrf_token %}
         <p>Voulez-vous vraiment supprimer le compte de <strong>{{ profile.get_full_name|default:profile.username }}</strong> ({{ profile.username }}) ?</p>
-        <p class="text-danger fw-bold">Cette action est définitive.</p>
+        <p class="text-danger font-bold">Cette action est définitive.</p>
         <div class="form-actions"><button type="submit" class="btn btn-danger">Supprimer le compte</button><a href="{% url 'accounts:profile_detail' pk=profile.pk %}" class="btn btn-outline-secondary">Annuler</a></div>
     </form>
 </div>

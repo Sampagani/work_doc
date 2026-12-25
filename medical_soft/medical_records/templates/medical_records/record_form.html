@@ -9,7 +9,7 @@
     <form method="post" class="panel panel-form">
         {% csrf_token %}
         {% if next is not None %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-        {% if form.label %}<div class="position-relative" data-code-search="{% url 'medical_records:search_diagnosis_codes' %}">{% bootstrap_field form.label %}<small class="text-muted picked-code"></small><div class="list-group picker-results shadow d-none"></div>{{ form.code }}{{ form.code.errors }}</div>{% endif %}
+        {% if form.label %}<div class="relative" data-code-search="{% url 'medical_records:search_diagnosis_codes' %}">{% bootstrap_field form.label %}<small class="text-muted picked-code"></small><div class="list-group picker-results hidden"></div>{{ form.code }}{{ form.code.errors }}</div>{% endif %}
         {% for field in form %}{% if field.name != 'label' and field.name != 'code' %}{% bootstrap_field field %}{% endif %}{% endfor %}
         <div class="form-actions"><button type="submit" class="btn btn-primary">Enregistrer</button>
         <a href="{% if patient %}{% url 'medical_records:patient_detail' pk=patient.pk %}{% else %}{{ back }}{% endif %}" class="btn btn-outline-secondary">Annuler</a>

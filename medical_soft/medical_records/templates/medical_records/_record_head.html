@@ -5,8 +5,8 @@
         <p>{{ patient.get_gender_display }}{% if patient.age is not None %}, {{ patient.age }} ans, né{% if patient.gender == 'female' %}e{% elif patient.gender != 'male' %}(e){% endif %} le {{ patient.date_of_birth|date:"d/m/Y" }}{% endif %}. Dossier {{ patient.pk }}.{% if patient.phone_number %} <a href="tel:{{ patient.phone_number }}">{{ patient.phone_number }}</a>{% endif %}</p>
     </div>
     <div class="record-actions">
-        <div class="dropdown">
-            <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Créer</button>
+        <div class="relative">
+            <button type="button" class="btn btn-outline-primary" data-menu aria-expanded="false">Créer <i class="fas fa-caret-down" aria-hidden="true"></i></button>
             <ul class="dropdown-menu">{% for link in head.create %}<li><a class="dropdown-item" href="{{ link.url }}"><i class="fas {{ link.icon }} fa-fw me-2" aria-hidden="true"></i>{{ link.label }}</a></li>{% endfor %}</ul>
         </div>
         {% if head.can_end %}

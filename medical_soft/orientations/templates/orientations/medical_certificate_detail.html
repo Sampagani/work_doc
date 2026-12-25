@@ -7,12 +7,12 @@
             <a href="{% url 'documents:patient_documents' certificate.patient_id %}?kind=certificate" class="btn btn-outline-secondary">Tous les certificats</a>
             {% if can_prescribe and not certificate.cancelled_at %}{% if certificate.doctor == request.user or request.user.is_staff %}<form method="post" action="{% url 'orientations:medical_certificate_cancel' certificate.pk %}" data-confirm="Annuler ce certificat ?" data-confirm-text="Il reste dans le dossier, marqué « annulé », et ne s'imprime plus." data-confirm-button="Annuler le certificat" data-confirm-reason="Motif de l'annulation">{% csrf_token %}<button class="btn btn-outline-danger">Annuler ce certificat</button></form>{% endif %}{% endif %}
             {% if can_prescribe and not locked %}<a href="{% url 'orientations:medical_certificate_update' certificate.pk %}" class="btn btn-outline-primary">Modifier</a>{% endif %}
-            {% if not certificate.cancelled_at %}<a href="{% url 'orientations:medical_certificate_print' certificate.pk %}" class="btn btn-primary"><i class="fas fa-print me-2"></i>Imprimer</a>{% endif %}
+            {% if not certificate.cancelled_at %}<a href="{% url 'orientations:medical_certificate_print' certificate.pk %}" class="btn btn-primary"><i class="fas fa-print"></i>Imprimer</a>{% endif %}
         </div></header>
     {% if certificate.cancelled_at %}<div class="alert alert-danger">Annulé le {{ certificate.cancelled_at|date:"d/m/Y à H:i" }}{% if certificate.cancelled_by %} par {{ certificate.cancelled_by.display_name }}{% endif %} : {{ certificate.cancel_reason }}</div>{% endif %}
     <div class="panel panel-form">
-        <div class="certificate-text{% if centered %} text-center{% endif %} break-long-words"><strong class="d-block text-center mb-2">{{ title }}</strong>{{ text|linebreaksbr }}</div>
-        {% if certificate.sick_leave_reason %}<p class="mt-3 mb-0"><strong>Motif de l'arrêt (non imprimé, sauf dans un modèle qui le demande) :</strong> {{ certificate.sick_leave_reason }}</p>{% endif %}
+        <div class="certificate-text{% if centered %} text-center{% endif %} break-long-words"><strong class="block text-center mb-2">{{ title }}</strong>{{ text|linebreaksbr }}</div>
+        {% if certificate.sick_leave_reason %}<p class="mt-4 mb-0"><strong>Motif de l'arrêt (non imprimé, sauf dans un modèle qui le demande) :</strong> {{ certificate.sick_leave_reason }}</p>{% endif %}
     </div>
     {% if can_prescribe and not certificate.cancelled_at %}{% if certificate.doctor == request.user or request.user.is_staff %}
     {% if locked %}<p class="text-muted">Déjà imprimé : le texte ne se modifie plus. En cas d'erreur, annulez ce certificat et écrivez-en un nouveau.</p>{% endif %}{% endif %}{% endif %}

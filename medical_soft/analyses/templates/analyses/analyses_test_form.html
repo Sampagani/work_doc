@@ -11,20 +11,20 @@
         <div class="panel-body">
             {% for error in form.medical_tests.errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
             {% if panels %}
-            <div class="mb-3"><strong class="d-block mb-2">Bilans</strong>
+            <div class="mb-4"><strong class="block mb-2">Bilans</strong>
                 {% for panel in panels %}<button type="button" class="btn btn-outline-primary mb-1 panel-button" data-tests="{{ panel.tests|join:',' }}">{{ panel.name }}</button> {% endfor %}
             </div>
             {% elif can_prescribe %}
             <div class="alert alert-info">Les bilans groupés ne sont pas encore installés : <a href="{% url 'dashboard:medicaltest_list' %}">ouvrir le catalogue des analyses</a>.</div>
             {% endif %}
             <label class="form-label" for="test-search">Chercher une analyse ou un examen</label>
-            <input type="search" id="test-search" class="form-control mb-3" autocomplete="off">
-            <div id="test-groups" class="border rounded p-3 mb-3">
+            <input type="search" id="test-search" class="form-control mb-4" autocomplete="off">
+            <div id="test-groups" class="border border-border rounded-md p-4 mb-4">
                 {% for label, tests in groups %}
-                <fieldset class="test-group mb-3"><legend class="fs-6 fw-bold">{{ label }}</legend>
-                    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-1">
+                <fieldset class="test-group mb-4"><legend class="text-base font-bold">{{ label }}</legend>
+                    <div class="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
                         {% for test in tests %}
-                        <div class="col test-choice"><div class="form-check">
+                        <div class="test-choice"><div class="form-check">
                             <input type="checkbox" name="medical_tests" value="{{ test.pk }}" class="form-check-input" id="test_{{ test.pk }}" {% if test.pk|stringformat:"d" in checked %}checked{% endif %}>
                             <label class="form-check-label" for="test_{{ test.pk }}">{{ test.name_fr }}</label>
                         </div></div>
@@ -32,18 +32,18 @@
                     </div>
                 </fieldset>
                 {% empty %}<p class="text-muted mb-0">Le catalogue est vide.</p>{% endfor %}
-                <p class="text-muted mb-0 d-none" id="no-test">Aucune analyse ne correspond.</p>
+                <p class="text-muted mb-0 hidden" id="no-test">Aucune analyse ne correspond.</p>
             </div>
-            <p id="selection" class="small"></p>
-            <div class="form-check mb-3">
+            <p id="selection" class="text-sm"></p>
+            <div class="form-check mb-4">
                 <input type="checkbox" class="form-check-input" name="urgent" id="urgent" {% if form.urgent.value %}checked{% endif %}>
-                <label class="form-check-label fw-bold" for="urgent">Urgent</label>
+                <label class="form-check-label font-bold" for="urgent">Urgent</label>
             </div>
-            <label class="form-label fw-bold" for="clinical_info">Renseignements cliniques</label>
+            <label class="form-label font-bold" for="clinical_info">Renseignements cliniques</label>
             <textarea class="form-control" id="clinical_info" name="clinical_info" rows="3" maxlength="1000">{{ form.clinical_info.value|default_if_none:"" }}</textarea>
             <p class="text-muted">Repris de la consultation et imprimés pour le laboratoire : effacez ce qui ne doit pas sortir du cabinet.</p>
-            <label class="form-label fw-bold" for="notes">Précisions</label>
-            <textarea class="form-control mb-3" id="notes" name="notes" rows="2" maxlength="1000" placeholder="Côté, région, question posée… Imprimé sur la demande.">{{ form.notes.value|default_if_none:"" }}</textarea>
+            <label class="form-label font-bold" for="notes">Précisions</label>
+            <textarea class="form-control mb-4" id="notes" name="notes" rows="2" maxlength="1000" placeholder="Côté, région, question posée… Imprimé sur la demande.">{{ form.notes.value|default_if_none:"" }}</textarea>
             <div class="form-actions"><button type="submit" class="btn btn-primary">Enregistrer</button>
             <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-outline-secondary">Annuler</a></div>
         </div>

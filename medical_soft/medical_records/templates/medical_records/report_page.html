@@ -6,17 +6,17 @@
 <div class="view">
     <header class="view-head"><div><h1>Rapport</h1><p>{{ patient.last_name|upper }} {{ patient.first_name }} ({{ patient.age }} ans)</p></div>
         <div class="view-actions"><a href="{% url 'medical_records:patient_detail' pk=patient.pk %}" class="btn btn-outline-secondary">Retour au patient</a></div></header>
-    <ul class="nav choices" id="reportTabs" role="tablist">
-        <li class="nav-item" role="presentation"><button class="nav-link active" id="consultations-tab" data-bs-toggle="pill" data-bs-target="#consultations" type="button" role="tab" aria-controls="consultations" aria-selected="true">Consultations et actes</button></li>
-        <li class="nav-item" role="presentation"><button class="nav-link" id="prescriptions-tab" data-bs-toggle="pill" data-bs-target="#prescriptions" type="button" role="tab" aria-controls="prescriptions" aria-selected="false">Ordonnances</button></li>
-        <li class="nav-item" role="presentation"><button class="nav-link" id="analyses-tab" data-bs-toggle="pill" data-bs-target="#analyses" type="button" role="tab" aria-controls="analyses" aria-selected="false">Évolution des analyses</button></li>
-        <li class="nav-item" role="presentation"><button class="nav-link" id="vitals-report-tab" data-bs-toggle="pill" data-bs-target="#vitals-report" type="button" role="tab" aria-controls="vitals-report" aria-selected="false">Constantes</button></li>
-        <li class="nav-item" role="presentation"><button class="nav-link" id="risks-tab" data-bs-toggle="pill" data-bs-target="#risks" type="button" role="tab" aria-controls="risks" aria-selected="false">Scores</button></li>
+    <ul class="choices" id="reportTabs" role="tablist">
+        <li role="presentation"><button id="consultations-tab" data-tab type="button" role="tab" aria-controls="consultations" aria-selected="true">Consultations et actes</button></li>
+        <li role="presentation"><button id="prescriptions-tab" data-tab type="button" role="tab" aria-controls="prescriptions" aria-selected="false">Ordonnances</button></li>
+        <li role="presentation"><button id="analyses-tab" data-tab type="button" role="tab" aria-controls="analyses" aria-selected="false">Évolution des analyses</button></li>
+        <li role="presentation"><button id="vitals-report-tab" data-tab type="button" role="tab" aria-controls="vitals-report" aria-selected="false">Constantes</button></li>
+        <li role="presentation"><button id="risks-tab" data-tab type="button" role="tab" aria-controls="risks" aria-selected="false">Scores</button></li>
     </ul>
-    <div class="tab-content" id="reportTabsContent">
-        <div class="tab-pane fade show active" id="consultations" role="tabpanel" aria-labelledby="consultations-tab">
+    <div id="reportTabsContent">
+        <div class="tab-pane" id="consultations" role="tabpanel" aria-labelledby="consultations-tab">
             {% for cons in consultations %}
-            <section class="panel mb-3">
+            <section class="panel mb-4">
                 <div class="panel-head"><h2>{{ cons.started_at|date:"d/m/Y H:i" }}</h2><span>Dr. {{ cons.doctor.last_name }}, {{ cons.get_type_display|lower }}</span></div>
                 <div class="panel-body">
                     <div class="facts">
@@ -29,15 +29,15 @@
                     {% include 'medical_records/_addenda.html' with entries=cons.addenda.all %}
                     <h3 class="form-section">Actes réalisés</h3>
                     <ul class="plain">{% for act in cons.consultationact_set.all %}<li>{{ act.medical_act.name }} ({{ act.price|default:"-" }}){% if act.notes %} : {{ act.notes }}{% endif %}</li>{% empty %}<li class="text-muted">Aucun acte pour cette consultation.</li>{% endfor %}</ul>
-                    <a href="{% url 'medical_records:consultation_page' cons.id %}" class="btn btn-outline-primary mt-3">Ouvrir la consultation</a>
+                    <a href="{% url 'medical_records:consultation_page' cons.id %}" class="btn btn-outline-primary mt-4">Ouvrir la consultation</a>
                 </div>
             </section>
             {% empty %}<p class="panel panel-form">Aucune consultation pour ce patient.</p>{% endfor %}
         </div>
 
-        <div class="tab-pane fade" id="prescriptions" role="tabpanel" aria-labelledby="prescriptions-tab">
+        <div class="tab-pane" id="prescriptions" role="tabpanel" aria-labelledby="prescriptions-tab" hidden>
             {% for entry in prescription_history reversed %}
-            <section class="panel mb-3">
+            <section class="panel mb-4">
                 <div class="panel-head"><h2>{{ entry.prescription.created_at|date:"d/m/Y H:i" }}</h2><span>Dr. {{ entry.prescription.doctor.last_name }}{% if entry.prescription.type %} (spéciale){% endif %}</span></div>
                 <ul class="lines">
                     {% for change in entry.changes %}
@@ -46,27 +46,27 @@
                         {% if change.status == 'added' %}<span class="pill pill-success">Ajouté</span>{% elif change.status == 'deleted' %}<span class="pill pill-alert">Retiré</span>{% elif change.status == 'increased' %}<span class="pill pill-warning">Augmenté</span>{% elif change.status == 'decreased' %}<span class="pill pill-info">Diminué</span>{% endif %}</li>
                     {% empty %}<li class="text-muted">Ordonnance vide.</li>{% endfor %}
                 </ul>
-                <div class="panel-foot"><a href="{% url 'prescriptions:print_prescription_html' entry.prescription.pk %}" class="btn btn-outline-primary"><i class="fas fa-print me-2"></i>Imprimer</a></div>
+                <div class="panel-foot"><a href="{% url 'prescriptions:print_prescription_html' entry.prescription.pk %}" class="btn btn-outline-primary"><i class="fas fa-print"></i>Imprimer</a></div>
             </section>
             {% empty %}<p class="panel panel-form">Aucune ordonnance pour ce patient.</p>{% endfor %}
         </div>
 
-        <div class="tab-pane fade" id="analyses" role="tabpanel" aria-labelledby="analyses-tab">
-            {% if result_series %}<div class="row g-3 mb-3" data-charts="result-series"></div>{% endif %}
+        <div class="tab-pane" id="analyses" role="tabpanel" aria-labelledby="analyses-tab" hidden>
+            {% if result_series %}<div class="grid grid-cols-12 gap-4 mb-4" data-charts="result-series"></div>{% endif %}
             {% for test_name, results in analyses_evolution.items %}
-            <section class="panel mb-3"><div class="panel-head"><h2>{{ test_name }}</h2></div>
+            <section class="panel mb-4"><div class="panel-head"><h2>{{ test_name }}</h2></div>
                 <table class="table"><thead><tr><th>Date</th><th>Résultat</th><th></th><th>Valeurs normales</th></tr></thead>
                     <tbody>{% for result in results %}<tr><td>{{ result.analyses_test.created_at|date:"d/m/Y" }}</td><td class="preserve-lines">{{ result.display }}</td><td>{% include 'analyses/_flag.html' %}</td><td>{{ result.normal_text|default:"-" }}</td></tr>{% endfor %}</tbody></table>
             </section>
             {% empty %}<p class="panel panel-form">Aucun résultat d'analyse pour ce patient.</p>{% endfor %}
         </div>
 
-        <div class="tab-pane fade" id="vitals-report" role="tabpanel" aria-labelledby="vitals-report-tab">
-            {% if vitals_data.labels %}<div class="row g-3" data-charts="vitals-data"></div>
+        <div class="tab-pane" id="vitals-report" role="tabpanel" aria-labelledby="vitals-report-tab" hidden>
+            {% if vitals_data.labels %}<div class="grid grid-cols-12 gap-4" data-charts="vitals-data"></div>
             {% else %}<p class="panel panel-form">Aucune constante pour ce patient.</p>{% endif %}
         </div>
 
-        <div class="tab-pane fade" id="risks" role="tabpanel" aria-labelledby="risks-tab">
+        <div class="tab-pane" id="risks" role="tabpanel" aria-labelledby="risks-tab" hidden>
             <ul class="panel lines">{% for item in risk_assessments %}<li><span><strong>{{ item }}</strong>{% if item.level %}, {{ item.level }}{% endif %}</span><span class="text-muted">{{ item.created_at|date:"d/m/Y" }}</span></li>{% empty %}<li class="text-muted">Aucun calcul enregistré.</li>{% endfor %}</ul>
         </div>
     </div>

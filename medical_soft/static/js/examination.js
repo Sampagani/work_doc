@@ -55,7 +55,7 @@
     function addCode(item) {
         if ([...chips.querySelectorAll('input')].some(input => input.value === item.code)) return;
         const chip = document.createElement('span');
-        chip.className = 'pill pill-muted gap-1 text-wrap text-start';
+        chip.className = 'pill pill-muted gap-1 whitespace-normal text-start';
         chip.append(`${item.code} ${item.label}`);
         const input = Object.assign(document.createElement('input'), {type: 'hidden', name: 'diagnosis_code', value: item.code});
         const button = Object.assign(document.createElement('button'), {type: 'button', className: 'btn-close', ariaLabel: `Retirer ${item.code}`});
@@ -99,7 +99,7 @@
             const name = category.replaceAll('_', ' ');
             title.textContent = LABELS[category] || name[0].toUpperCase() + name.slice(1);
             const group = document.createElement('div');
-            group.className = 'd-flex flex-wrap gap-2 mb-3';
+            group.className = 'flex flex-wrap gap-2 mb-4';
             group.append(...found.map(text => {
                 const button = Object.assign(document.createElement('button'), {
                     type: 'button', className: 'btn btn-sm btn-outline-secondary text-start', textContent: text});

@@ -18,7 +18,7 @@
             <form method="post" action="{% url 'prescriptions:prescription_renew' pk=prescription.pk %}" onsubmit="this.querySelector('button').disabled = true">{% csrf_token %}<button type="submit" class="btn btn-outline-primary">Renouveler</button></form>
             {% endif %}
             {% endif %}
-            <a class="btn btn-primary" href="{% url 'prescriptions:print_prescription_html' prescription.pk %}"><i class="fas fa-print me-2"></i>Imprimer</a>
+            <a class="btn btn-primary" href="{% url 'prescriptions:print_prescription_html' prescription.pk %}"><i class="fas fa-print"></i>Imprimer</a>
             {% endif %}
         </div>
     </header>
@@ -42,9 +42,9 @@
                         <td><del>{{ old.medicine.Nom }}</del></td><td><del>{{ old.posology }}</del></td><td><del>{{ old.duration }}</del></td><td></td>
                         {% else %}
                         <td>{{ item.medicine.Nom }} <small class="text-muted">({{ item.medicine.Dci|default:"-" }})</small></td>
-                        <td>{{ item.posology }}{% if state == 'changed' and old.posology != item.posology %}<small class="d-block">avant : {{ old.posology }}</small>{% endif %}</td>
-                        <td>{{ item.duration|default:"-" }}{% if state == 'changed' and old.quantity != item.quantity %}<small class="d-block">avant : {{ old.duration|default:"-" }}</small>{% endif %}</td>
-                        <td>{{ item.instructions|default:"-" }}{% if state == 'changed' and old.instructions != item.instructions %}<small class="d-block">avant : {{ old.instructions|default:"-" }}</small>{% endif %}</td>
+                        <td>{{ item.posology }}{% if state == 'changed' and old.posology != item.posology %}<small class="block">avant : {{ old.posology }}</small>{% endif %}</td>
+                        <td>{{ item.duration|default:"-" }}{% if state == 'changed' and old.quantity != item.quantity %}<small class="block">avant : {{ old.duration|default:"-" }}</small>{% endif %}</td>
+                        <td>{{ item.instructions|default:"-" }}{% if state == 'changed' and old.instructions != item.instructions %}<small class="block">avant : {{ old.instructions|default:"-" }}</small>{% endif %}</td>
                         {% endif %}
                     </tr>
                 {% endfor %}
@@ -65,12 +65,12 @@
     {% if can_prescribe and prescription.items.all %}
     <details class="panel fold">
         <summary>Enregistrer comme modèle</summary>
-        <form method="post" action="{% url 'prescriptions:template_save' pk=prescription.pk %}" class="panel-body row g-2 align-items-end">
+        <form method="post" action="{% url 'prescriptions:template_save' pk=prescription.pk %}" class="panel-body grid grid-cols-12 gap-2 items-end">
             {% csrf_token %}
-            <div class="col-md-4"><label class="form-label" for="template-name">Nom du modèle</label><input type="text" name="name" id="template-name" maxlength="100" required class="form-control"></div>
-            <div class="col-md-4"><label class="form-label" for="template-condition">Maladie</label><input type="text" name="condition" id="template-condition" maxlength="100" class="form-control" list="known-conditions" placeholder="HTA, diabète…">
+            <div class="col-span-12 md:col-span-4"><label class="form-label" for="template-name">Nom du modèle</label><input type="text" name="name" id="template-name" maxlength="100" required class="form-control"></div>
+            <div class="col-span-12 md:col-span-4"><label class="form-label" for="template-condition">Maladie</label><input type="text" name="condition" id="template-condition" maxlength="100" class="form-control" list="known-conditions" placeholder="HTA, diabète…">
                 <datalist id="known-conditions">{% for condition in conditions %}<option value="{{ condition }}">{% endfor %}</datalist></div>
-            <div class="col-auto"><button type="submit" class="btn btn-outline-primary">Enregistrer</button></div>
+            <div class="col-span-12 md:col-span-4"><button type="submit" class="btn btn-outline-primary">Enregistrer</button></div>
         </form>
         <p class="panel-foot text-muted mb-0">Seuls les médicaments et la posologie sont gardés, rien du patient. Les autres médecins du cabinet voient aussi ce modèle.</p>
     </details>

@@ -19,7 +19,7 @@
 
     function say(text) {
         message.textContent = text;
-        message.classList.toggle('d-none', !text);
+        message.classList.toggle('hidden', !text);
     }
 
     function reindex() {
@@ -31,7 +31,7 @@
             }
         }));
         total.value = list.length;
-        document.getElementById('no-item').classList.toggle('d-none', list.length > 0);
+        document.getElementById('no-item').classList.toggle('hidden', list.length > 0);
     }
 
     // Le total est calculé dès qu'une prise est détaillée.
@@ -61,7 +61,7 @@
         }
         removed.replaceChildren(...[...before.values()].map(line => {
             const box = document.createElement('div');
-            box.className = 'border border-danger rounded p-2 mb-2 d-flex align-items-center gap-2';
+            box.className = 'border border-danger rounded-md p-2 mb-2 flex items-center gap-2';
             const badge = document.createElement('span');
             badge.className = 'pill pill-alert';
             badge.textContent = 'Retiré';
@@ -119,14 +119,14 @@
     });
 
     document.getElementById('type_special')?.addEventListener('change', event =>
-        document.getElementById('treatment-until').classList.toggle('d-none', !event.target.checked));
+        document.getElementById('treatment-until').classList.toggle('hidden', !event.target.checked));
 
     let timer, latest = 0;
     search.addEventListener('input', () => {
         clearTimeout(timer);
         const query = search.value.trim();
         const asked = ++latest;
-        results.classList.add('d-none');
+        results.classList.add('hidden');
         if (query.length < 2) return;
         timer = setTimeout(async () => {
             let medicines;
@@ -141,28 +141,28 @@
             results.replaceChildren(...medicines.map(medicine => {
                 const button = document.createElement('button');
                 button.type = 'button';
-                button.className = 'list-group-item list-group-item-action';
+                button.className = 'list-group-item';
                 button.textContent = [`${medicine.Nom} (${medicine.Dci || '-'})`, medicine.Dosage, medicine.Forme].filter(Boolean).join(', ');
                 button.addEventListener('click', () => {
                     const added = addRow({medicine: String(medicine.id), medicine_search: medicine.Nom});
                     say(added ? '' : `« ${medicine.Nom} » est déjà dans l'ordonnance.`);
                     search.value = '';
-                    results.classList.add('d-none');
+                    results.classList.add('hidden');
                     if (added) field(allRows().at(-1), 'morning').focus();
                 });
                 return button;
             }));
             if (!medicines.length) results.textContent = 'Aucun résultat';
-            results.classList.remove('d-none');
+            results.classList.remove('hidden');
         }, 200);
     });
     search.addEventListener('keydown', event => {
         if (event.key !== 'Enter') return;
         event.preventDefault(); // Entrée choisit le premier résultat, sans envoyer l'ordonnance
-        if (!results.classList.contains('d-none')) results.querySelector('button')?.click();
+        if (!results.classList.contains('hidden')) results.querySelector('button')?.click();
     });
     document.addEventListener('click', event => {
-        if (!results.contains(event.target) && event.target !== search) results.classList.add('d-none');
+        if (!results.contains(event.target) && event.target !== search) results.classList.add('hidden');
     });
 
     allRows().forEach(showRow);

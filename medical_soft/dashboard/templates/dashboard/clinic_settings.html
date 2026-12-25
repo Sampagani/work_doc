@@ -10,7 +10,7 @@
     <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
         {% bootstrap_form_errors form type='non_fields' %}
-        <div class="panel mb-3">
+        <div class="panel mb-4">
             <div class="panel-head"><h2>Cabinet et documents imprimés</h2></div>
             <div class="panel-body">
                 {% bootstrap_field form.name %}
@@ -24,13 +24,13 @@
                 {% bootstrap_field form.legal_ids %}
             </div>
         </div>
-        <div class="panel mb-3">
+        <div class="panel mb-4">
             <div class="panel-head"><h2>Horaires et agenda</h2></div>
             <div class="panel-body">
-                <div class="row">
-                    <div class="col-sm-4">{% bootstrap_field form.opening_time %}</div>
-                    <div class="col-sm-4">{% bootstrap_field form.closing_time %}</div>
-                    <div class="col-sm-4">{% bootstrap_field form.appointment_minutes %}</div>
+                <div class="grid grid-cols-12 gap-x-6">
+                    <div class="col-span-12 sm:col-span-4">{% bootstrap_field form.opening_time %}</div>
+                    <div class="col-span-12 sm:col-span-4">{% bootstrap_field form.closing_time %}</div>
+                    <div class="col-span-12 sm:col-span-4">{% bootstrap_field form.appointment_minutes %}</div>
                 </div>
                 {% bootstrap_field form.closed_weekdays %}
                 {% bootstrap_field form.first_weekday %}
@@ -39,11 +39,11 @@
                     La nouvelle durée s'applique aux prochains rendez-vous, pas à ceux déjà enregistrés.</p>
             </div>
         </div>
-        <div class="panel mb-3">
+        <div class="panel mb-4">
             <div class="panel-head"><h2>Dossier du patient</h2></div>
             <div class="panel-body">{% bootstrap_field form.show_obstetrics %}</div>
         </div>
-        <div class="panel mb-3">
+        <div class="panel mb-4">
             <div class="panel-head"><h2>Sécurité</h2></div>
             <div class="panel-body">{% bootstrap_field form.require_two_factor %}
                 <a href="{% url 'system:backups' %}">Sauvegardes</a></div>

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ document.title }} {{ document.subtitle }}</title>
     <link rel="stylesheet" href="{% static 'fontawesome/css/all.min.css' %}">
-    <link rel="stylesheet" href="{% static 'bootstrap/css/bootstrap.min.css' %}">
+    {% include 'includes/head_styles.html' %}
     <link rel="stylesheet" href="{% static 'css/document.css' %}">
     <style>@page { size: {{ options.paper }} portrait; margin: 13mm 0; } @page :first { margin-top: 0; }</style>
 </head>
@@ -13,39 +13,39 @@
 <div class="tools">
     {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags }} py-2">{{ message }}</div>{% endfor %}{% endif %}
     {% if preview %}
-    <h1 class="h5">Imprimer : {{ document.title|lower|capfirst }} {{ document.subtitle }}</h1>
+    <h1 class="text-xl">Imprimer : {{ document.title|lower|capfirst }} {{ document.subtitle }}</h1>
     <form method="post" action="{% url 'documents:print_issue' document.kind document.record_id %}" id="print-form">
         {% csrf_token %}<input type="hidden" name="set" value="1">
-        <div class="mb-3">
-            <span class="d-block fw-bold">Papier</span>
+        <div class="mb-4">
+            <span class="block font-bold">Papier</span>
             <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="paper" value="A5" id="a5"{% if options.paper == 'A5' %} checked{% endif %}><label class="form-check-label" for="a5">A5</label></div>
             <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="paper" value="A4" id="a4"{% if options.paper == 'A4' %} checked{% endif %}><label class="form-check-label" for="a4">A4</label></div>
         </div>
-        <div class="mb-3">
-            <div class="form-check"><input class="form-check-input" type="checkbox" name="header" id="header"{% if options.header %} checked{% endif %}><label class="form-check-label" for="header">Imprimer l'en-tête <small class="text-muted d-block">Décochez avec un papier déjà imprimé.</small></label></div>
-            {% if document.doctor %}<div class="form-check"><input class="form-check-input" type="checkbox" name="signature" id="signature"{% if options.signature and can_sign %} checked{% endif %}{% if not can_sign %} disabled{% endif %}><label class="form-check-label" for="signature">Ajouter le cachet et la signature{% if not can_sign %} <small class="text-muted d-block">{% if document.doctor == request.user %}Ajoutez vos images dans votre profil.{% else %}Seul {{ document.doctor_name }} peut les ajouter, ou autoriser l'équipe dans son profil.{% endif %}</small>{% endif %}</label></div>{% endif %}
+        <div class="mb-4">
+            <div class="form-check"><input class="form-check-input" type="checkbox" name="header" id="header"{% if options.header %} checked{% endif %}><label class="form-check-label" for="header">Imprimer l'en-tête <small class="text-muted block">Décochez avec un papier déjà imprimé.</small></label></div>
+            {% if document.doctor %}<div class="form-check"><input class="form-check-input" type="checkbox" name="signature" id="signature"{% if options.signature and can_sign %} checked{% endif %}{% if not can_sign %} disabled{% endif %}><label class="form-check-label" for="signature">Ajouter le cachet et la signature{% if not can_sign %} <small class="text-muted block">{% if document.doctor == request.user %}Ajoutez vos images dans votre profil.{% else %}Seul {{ document.doctor_name }} peut les ajouter, ou autoriser l'équipe dans son profil.{% endif %}</small>{% endif %}</label></div>{% endif %}
             {% if document.kind != 'certificate' %}<div class="form-check"><input class="form-check-input" type="checkbox" name="show_date" id="show_date"{% if options.show_date %} checked{% endif %}><label class="form-check-label" for="show_date">Écrire la date</label></div>{% endif %}
             {% if document.can_hide_name %}<div class="form-check"><input class="form-check-input" type="checkbox" name="show_name" id="show_name"{% if options.show_name %} checked{% endif %}><label class="form-check-label" for="show_name">Écrire le nom et l'âge</label></div>{% endif %}
         </div>
-        {% if summary_sections %}<fieldset class="mb-3"><legend class="fs-6 fw-bold mb-1">Contenu</legend>
+        {% if summary_sections %}<fieldset class="mb-4"><legend class="text-base font-bold mb-1">Contenu</legend>
             {% for name, label in summary_sections %}<div class="form-check"><input class="form-check-input" type="checkbox" name="sections" value="{{ name }}" id="s-{{ name }}"{% if name in options.sections %} checked{% endif %}><label class="form-check-label" for="s-{{ name }}">{{ label }}</label></div>{% endfor %}
         </fieldset>{% endif %}
         {% if will_be_duplicate %}<p class="alert alert-warning py-2">Ce certificat a déjà été imprimé : la nouvelle copie portera la mention DUPLICATA.</p>{% endif %}
-        <button type="submit" class="btn btn-primary w-100"><i class="fas fa-print me-1"></i>Créer le PDF à imprimer</button>
-        <button type="submit" name="html" value="1" class="btn btn-link btn-sm w-100">Imprimer sans PDF, depuis le navigateur</button>
+        <button type="submit" class="btn btn-primary w-full"><i class="fas fa-print"></i>Créer le PDF à imprimer</button>
+        <button type="submit" name="html" value="1" class="btn btn-link btn-sm w-full">Imprimer sans PDF, depuis le navigateur</button>
     </form>
-    <a class="btn btn-outline-secondary btn-sm w-100" href="{{ document.back_url }}">Retour</a>
+    <a class="btn btn-outline-secondary btn-sm w-full" href="{{ document.back_url }}">Retour</a>
     {% if prints %}
-    <h2 class="h6 mt-4">Impressions déjà faites</h2>
-    <ul class="list-unstyled small">
+    <h2 class="text-base mt-6">Impressions déjà faites</h2>
+    <ul class="list-none p-0 text-sm">
         {% for copy in prints %}<li><a href="{% url 'documents:print_copy' copy.pk %}">N° {{ copy.copy_number }}, le {{ copy.printed_at|date:"d/m/Y à H:i" }}</a>{% if copy.printed_by %}, {{ copy.printed_by.display_name }}{% endif %}</li>{% endfor %}
     </ul>
-    <p class="small text-muted">Code de vérification : {{ issued.code }}</p>
+    <p class="text-sm text-muted">Code de vérification : {{ issued.code }}</p>
     {% endif %}
     {% else %}
     {% if warning %}<p class="alert alert-warning py-2">{{ warning }}</p>{% endif %}
-    <button type="button" class="btn btn-primary w-100 mb-2" onclick="window.print()"><i class="fas fa-print me-1"></i>Imprimer</button>
-    <a class="btn btn-outline-secondary btn-sm w-100" href="{{ document.back_url }}">Retour</a>
+    <button type="button" class="btn btn-primary w-full mb-2" onclick="window.print()"><i class="fas fa-print"></i>Imprimer</button>
+    <a class="btn btn-outline-secondary btn-sm w-full" href="{{ document.back_url }}">Retour</a>
     {% endif %}
 </div>
 <main>

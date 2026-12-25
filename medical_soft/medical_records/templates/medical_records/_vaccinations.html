@@ -5,7 +5,7 @@
         <div class="alert alert-warning py-2">Rappel {{ vaccination.vaccine }} {% if vaccination.next_due_on < today %}en retard, prévu{% else %}à faire{% endif %} le {{ vaccination.next_due_on|date:"d/m/Y" }}.</div>
         {% endfor %}
         {% if vaccinations %}
-        <div class="table-responsive"><table class="table align-middle">
+        <div class="overflow-x-auto"><table class="table align-middle">
             <thead><tr><th>Vaccin</th><th>Fait le</th><th>Dose</th><th>N° de lot</th><th>Prochain rappel</th><th></th></tr></thead>
             <tbody>{% for vaccination in vaccinations %}
                 <tr><td>{{ vaccination.vaccine }}</td><td>{{ vaccination.given_on|date:"d/m/Y" }}</td><td>{{ vaccination.dose|default:"-" }}</td>
@@ -15,13 +15,13 @@
         {% else %}<p class="text-muted mb-2">Aucun vaccin noté.</p>{% endif %}
         {% if can_edit %}
         <details class="add-form"><summary>Ajouter un vaccin</summary>
-        <form method="post" action="{% url 'medical_records:vaccination_add' patient_pk=patient.pk %}" class="row g-2">
+        <form method="post" action="{% url 'medical_records:vaccination_add' patient_pk=patient.pk %}" class="grid grid-cols-12 gap-2">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ next }}">
             {% for field in form %}
-            <div class="col-md-4"><label for="{{ field.id_for_label }}" class="form-label mb-1">{{ field.label|capfirst }}</label>{{ field }}</div>
+            <div class="col-span-12 md:col-span-4"><label for="{{ field.id_for_label }}" class="form-label mb-1">{{ field.label|capfirst }}</label>{{ field }}</div>
             {% endfor %}
-            <div class="col-md-4 d-flex align-items-end"><button type="submit" class="btn btn-outline-primary">Ajouter</button></div>
+            <div class="col-span-12 md:col-span-4 flex items-end"><button type="submit" class="btn btn-outline-primary">Ajouter</button></div>
         </form></details>
         {% endif %}
     </div>

@@ -14,8 +14,8 @@
                     <td><div class="person">{% include 'includes/avatar.html' with person=profile %}
                         <span><a href="{% url 'accounts:profile_detail' pk=profile.pk %}" class="row-name">{% if profile.last_name or profile.first_name %}{{ profile.last_name|upper }} {{ profile.first_name }}{% else %}{{ profile.username }}{% endif %}</a><small>{{ profile.username }}</small></span></div></td>
                     <td data-label="Rôle">{{ profile.get_user_type_display }}</td>
-                    <td data-label="Contact"><span>{{ profile.phone_number|default:"-" }}{% if profile.email %}<small class="d-block text-muted break-long-words">{{ profile.email }}</small>{% endif %}</span></td>
-                    <td data-label="Dernière connexion" class="text-nowrap">{{ profile.last_login|date:"d/m/Y H:i"|default:"Jamais" }}</td>
+                    <td data-label="Contact"><span>{{ profile.phone_number|default:"-" }}{% if profile.email %}<small class="block text-muted break-long-words">{{ profile.email }}</small>{% endif %}</span></td>
+                    <td data-label="Dernière connexion" class="whitespace-nowrap">{{ profile.last_login|date:"d/m/Y H:i"|default:"Jamais" }}</td>
                     <td data-label="Statut">{% if profile.is_active %}<span class="pill pill-success">Actif</span>{% else %}<span class="pill pill-muted">Désactivé</span>{% endif %}</td>
                     <td><div class="row-actions">
                         {% if profile.pk == request.user.pk or request.user.is_staff or request.user.is_superuser %}<a href="{% url 'accounts:profile_edit' pk=profile.pk %}" class="btn btn-sm btn-outline-secondary" title="Modifier le profil">Modifier</a>{% endif %}

@@ -8,34 +8,34 @@
         {% if selected_patient %}<p>Pour <strong>{{ selected_patient.last_name|upper }} {{ selected_patient.first_name }}</strong>{% if origin %}, en remplacement de celui du {{ origin.date|date:"d/m/Y" }} à {{ origin.start_time|time:"H:i" }}{% endif %}</p>{% endif %}</div></header>
     <div class="panel panel-form">
         {% if form_type == 'Add' and not selected_patient %}
-        <div class="mb-3 position-relative" data-patient-picker="{% url 'appointments:search_patients' %}" data-target="id_patient">
+        <div class="mb-4 relative" data-patient-picker="{% url 'appointments:search_patients' %}" data-target="id_patient">
             <label for="patient-search" class="form-label">Chercher un patient</label>
             <input type="search" id="patient-search" class="form-control" autocomplete="off">
-            <div class="picker-results list-group shadow p-0"></div>
+            <div class="picker-results list-group p-0"></div>
         </div>
         {% endif %}
         <form method="post" id="appointment-form" data-slots="{% url 'appointments:free_slots' %}" data-exclude="{{ appointment.pk|default:'' }}">
             {% csrf_token %}
             {% bootstrap_form_errors form type='non_fields' %}
             {% bootstrap_field form.patient %}
-            <div class="row">
-                {% if form.kind %}<div class="col-md-4">{% bootstrap_field form.kind %}</div>{% endif %}
-                <div class="col-md-4">{% bootstrap_field form.doctor %}</div>
-                {% if form.room %}<div class="col-md-4">{% bootstrap_field form.room %}</div>{% endif %}
+            <div class="grid grid-cols-12 gap-x-6">
+                {% if form.kind %}<div class="col-span-12 md:col-span-4">{% bootstrap_field form.kind %}</div>{% endif %}
+                <div class="col-span-12 md:col-span-4">{% bootstrap_field form.doctor %}</div>
+                {% if form.room %}<div class="col-span-12 md:col-span-4">{% bootstrap_field form.room %}</div>{% endif %}
             </div>
             <fieldset class="slots">
                 <legend>Prochains créneaux libres</legend>
                 <div id="free-slots" class="view-actions" aria-live="polite"></div>
             </fieldset>
-            <div class="row">
-                <div class="col-md-4">{% bootstrap_field form.date %}</div>
-                <div class="col-6 col-md-4">{% bootstrap_field form.start_time %}</div>
-                <div class="col-6 col-md-4">{% bootstrap_field form.end_time %}</div>
+            <div class="grid grid-cols-12 gap-x-6">
+                <div class="col-span-12 md:col-span-4">{% bootstrap_field form.date %}</div>
+                <div class="col-span-6 md:col-span-4">{% bootstrap_field form.start_time %}</div>
+                <div class="col-span-6 md:col-span-4">{% bootstrap_field form.end_time %}</div>
             </div>
             {% if form.repeat %}
-            <div class="row">
-                <div class="col-md-6">{% bootstrap_field form.repeat %}</div>
-                <div class="col-md-6">{% bootstrap_field form.count %}</div>
+            <div class="grid grid-cols-12 gap-x-6">
+                <div class="col-span-12 md:col-span-6">{% bootstrap_field form.repeat %}</div>
+                <div class="col-span-12 md:col-span-6">{% bootstrap_field form.count %}</div>
             </div>
             {% endif %}
             {% bootstrap_field form.notes %}

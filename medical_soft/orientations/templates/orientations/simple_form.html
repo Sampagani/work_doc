@@ -7,9 +7,9 @@
     <form method="post" class="panel panel-form">{% csrf_token %}
         {% bootstrap_form form %}
         {% if placeholders %}
-        <div class="mb-3"><h2>Mots remplacés à l'écriture</h2><div>
+        <div class="mb-4"><h2>Mots remplacés à l'écriture</h2><div>
             <p class="text-muted">Cliquez pour ajouter un mot au texte. Le formulaire du certificat demandera ensuite seulement les champs utiles. Une ligne dont un mot reste vide n'est pas imprimée.</p>
-            <div class="d-flex flex-wrap gap-1">{% for word, label in placeholders %}<button type="button" class="btn btn-sm btn-outline-secondary" data-word="{{ word }}">{{ word }} <small>{{ label }}</small></button>{% endfor %}</div>
+            <div class="flex flex-wrap gap-1">{% for word, label in placeholders %}<button type="button" class="btn btn-sm btn-outline-secondary" data-word="{{ word }}">{{ word }} <small>{{ label }}</small></button>{% endfor %}</div>
         </div></div>
         <script>
             document.querySelectorAll('[data-word]').forEach(button => button.addEventListener('click', () => {

@@ -8,8 +8,8 @@ from django.views.decorators.cache import cache_control
 
 # Seuls les fichiers de présentation sont gardés sur l'appareil. Aucune page de patient ne l'est jamais.
 WORKER = """
-const CACHE = 'medical-soft-1', OFFLINE = '%(offline)s', STATIC = '%(static)s';
-const FILES = [OFFLINE, '%(css)s', '%(icon)s'];
+const CACHE = 'medical-soft-2', OFFLINE = '%(offline)s', STATIC = '%(static)s';
+const FILES = [OFFLINE, '%(css)s', '%(tokens)s', '%(icon)s'];
 self.addEventListener('install', event => {
     event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
 });
@@ -51,7 +51,7 @@ def manifest(request):
 def service_worker(request):
     return HttpResponse(WORKER % {
         'offline': reverse('offline'), 'static': settings.STATIC_URL,
-        'css': static('bootstrap/css/bootstrap.min.css'), 'icon': static('pwa/icon-192.png'),
+        'css': static('css/app.css'), 'tokens': static('css/tokens.css'), 'icon': static('pwa/icon-192.png'),
     }, content_type='text/javascript; charset=utf-8')
 
 

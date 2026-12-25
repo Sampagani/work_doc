@@ -8,16 +8,16 @@
 
     function draw(container, id, labels, datasets, unit) {
         const column = document.createElement('div');
-        column.className = container.classList.contains('row') ? 'col-md-6' : '';
+        column.className = container.classList.contains('grid') ? 'col-span-12 md:col-span-6' : '';
         const canvas = document.createElement('canvas');
         canvas.id = id;
         canvas.width = 400;
         canvas.height = 200;
         const body = document.createElement('div');
-        body.className = 'card-body';
+        body.className = 'chart-body';
         body.append(canvas);
         const card = document.createElement('div');
-        card.className = 'card';
+        card.className = 'panel chart';
         card.append(body);
         column.append(card);
         container.append(column);
@@ -69,9 +69,8 @@
         const pane = container.closest('.tab-pane');
         const fold = container.closest('details');
         if (fold && !fold.open) return fold.addEventListener('toggle', callback, { once: true });
-        if (!pane || pane.classList.contains('active')) return callback();
-        const link = document.querySelector(`[data-bs-target="#${pane.id}"], a[href="#${pane.id}"]`);
-        link.addEventListener('shown.bs.tab', callback, { once: true });
+        if (!pane || !pane.hidden) return callback();
+        pane.addEventListener('tab-open', callback, { once: true });
     }
 
     document.querySelectorAll('[data-charts]').forEach(container => {

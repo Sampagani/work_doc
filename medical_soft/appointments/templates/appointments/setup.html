@@ -6,14 +6,14 @@
         <div class="view-actions"><a href="{% url 'dashboard:clinic_settings' %}" class="btn btn-outline-secondary">Réglages du cabinet</a></div></header>
     <form method="post">{% csrf_token %}
         {% for title, help, formset in sections %}
-        <div class="panel mb-3"><div class="panel-head"><h2>{{ title }}</h2></div><div class="panel-body">
+        <div class="panel mb-4"><div class="panel-head"><h2>{{ title }}</h2></div><div class="panel-body">
             {% if help %}<p class="text-muted">{{ help }}</p>{% endif %}
             {{ formset.management_form }}{{ formset.non_form_errors }}
-            <div class="row g-2 form-label" aria-hidden="true"><div class="col-6">Nom</div>{% if formset.empty_form.minutes %}<div class="col-3">Durée</div>{% endif %}</div>
-            {% for form in formset %}<div class="row g-2 mb-2 align-items-start">{{ form.id }}
-                <div class="col-6"><input class="form-control" name="{{ form.name.html_name }}" value="{{ form.name.value|default_if_none:'' }}" maxlength="100" aria-label="Nom" {% if not form.instance.pk %}placeholder="Ajouter…"{% endif %}>{% for error in form.name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
-                {% if form.minutes %}<div class="col-3"><div class="input-group flex-nowrap"><input type="number" min="5" max="480" class="form-control" name="{{ form.minutes.html_name }}" value="{{ form.minutes.value|default_if_none:'' }}" aria-label="Durée en minutes"><span class="input-group-text">min</span></div>{% for error in form.minutes.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endif %}
-                <div class="col-3 pt-2"><label>{{ form.active }} {{ form.active.label }}</label></div></div>{% endfor %}
+            <div class="grid grid-cols-12 gap-2 form-label" aria-hidden="true"><div class="col-span-6">Nom</div>{% if formset.empty_form.minutes %}<div class="col-span-3">Durée</div>{% endif %}</div>
+            {% for form in formset %}<div class="grid grid-cols-12 gap-2 mb-2 items-start">{{ form.id }}
+                <div class="col-span-6"><input class="form-control" name="{{ form.name.html_name }}" value="{{ form.name.value|default_if_none:'' }}" maxlength="100" aria-label="Nom" {% if not form.instance.pk %}placeholder="Ajouter…"{% endif %}>{% for error in form.name.errors %}<div class="text-danger text-sm">{{ error }}</div>{% endfor %}</div>
+                {% if form.minutes %}<div class="col-span-3"><div class="input-group flex-nowrap"><input type="number" min="5" max="480" class="form-control" name="{{ form.minutes.html_name }}" value="{{ form.minutes.value|default_if_none:'' }}" aria-label="Durée en minutes"><span class="input-group-text">min</span></div>{% for error in form.minutes.errors %}<div class="text-danger text-sm">{{ error }}</div>{% endfor %}</div>{% endif %}
+                <div class="col-span-3 pt-2"><label>{{ form.active }} {{ form.active.label }}</label></div></div>{% endfor %}
         </div></div>
         {% endfor %}
         <div class="form-actions"><button class="btn btn-primary">Enregistrer</button></div>

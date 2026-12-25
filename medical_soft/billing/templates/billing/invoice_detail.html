@@ -8,7 +8,7 @@
         <div class="view-actions">
             <a href="{% url 'billing:patient_invoice_list' invoice.patient.pk %}" class="btn btn-outline-secondary">Toutes ses factures</a>
             {% if invoice.status != 'cancelled' and not invoice.amount_paid %}<form method="post" data-confirm="Annuler cette facture ?" data-confirm-text="Elle garde son numéro et son contenu, et n'est plus due." data-confirm-button="Annuler la facture" data-confirm-reason="Motif de l'annulation">{% csrf_token %}<input type="hidden" name="action" value="cancel"><button class="btn btn-outline-danger">Annuler la facture</button></form>{% endif %}
-            <a href="{% url 'billing:invoice_print' invoice.pk %}" class="btn btn-outline-primary"><i class="fas fa-print me-2"></i>Imprimer</a>
+            <a href="{% url 'billing:invoice_print' invoice.pk %}" class="btn btn-outline-primary"><i class="fas fa-print"></i>Imprimer</a>
         </div>
     </header>
     <div class="record-columns">
@@ -31,7 +31,7 @@
                 <ul class="lines">
                 {% for payment in payments %}
                     <li class="flex-wrap">
-                        <span{% if payment.cancelled_at %} class="text-decoration-line-through text-muted"{% endif %}>
+                        <span{% if payment.cancelled_at %} class="line-through text-muted"{% endif %}>
                             <strong>{{ payment.amount|floatformat:2 }} DA</strong>, {{ payment.get_method_display|lower }}, le {{ payment.paid_on|date:"d/m/Y" }}
                             <small>Reçu n° {{ payment.number }}{% if payment.received_by %}, encaissé par {{ payment.received_by.display_name }}{% endif %}{% if payment.note %} ({{ payment.note }}){% endif %}</small>
                         </span>
@@ -39,7 +39,7 @@
                         <small>Annulé le {{ payment.cancelled_at|date:"d/m/Y H:i" }}{% if payment.cancelled_by %} par {{ payment.cancelled_by.display_name }}{% endif %} : {{ payment.cancel_reason }}</small>
                         {% else %}
                         <span class="row-actions">
-                            <a href="{% url 'billing:receipt_print' payment.pk %}" class="btn btn-sm btn-outline-primary"><i class="fas fa-print me-1"></i>Reçu</a>
+                            <a href="{% url 'billing:receipt_print' payment.pk %}" class="btn btn-sm btn-outline-primary"><i class="fas fa-print"></i>Reçu</a>
                             {% if not payment.refund_of_id and not payment.refund %}<form method="post" action="{% url 'billing:payment_cancel' payment.pk %}" data-confirm="Annuler le paiement de {{ payment.amount|floatformat:2 }} DA ?" data-confirm-text="Le reçu n° {{ payment.number }} restera visible, marqué « annulé ». Si la caisse de ce jour est clôturée, un remboursement est enregistré." data-confirm-button="Annuler le paiement" data-confirm-reason="Motif de l'annulation ou du remboursement">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Annuler</button></form>{% endif %}
                         </span>
                         {% endif %}
@@ -68,31 +68,31 @@
             {% else %}
             {% if invoice.unpaid_amount %}
             <section class="panel"><div class="invoice-due">Reste à payer<strong>{{ invoice.unpaid_amount|floatformat:2 }} DA</strong></div>
-                <form method="post" id="payment-form" class="panel-body pt-3">{% csrf_token %}<input type="hidden" name="action" value="pay">
-                    <div class="row g-3">
-                        <div class="col-6"><label class="form-label" for="amount">Montant (DA)</label><input type="number" min="0.01" step="0.01" max="{{ invoice.unpaid_amount|stringformat:'.2f' }}" name="amount" id="amount" class="form-control" value="{{ invoice.unpaid_amount|stringformat:'.2f' }}" required></div>
-                        <div class="col-6"><label class="form-label" for="method">Mode</label><select name="method" id="method" class="form-select">{% for value, label in methods %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
-                        <div class="col-6"><label class="form-label" for="paid_on">Date</label><input type="date" name="paid_on" id="paid_on" class="form-control" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" required></div>
-                        <div class="col-6"><label class="form-label" for="note">Remarque</label><input name="note" id="note" class="form-control" maxlength="255" placeholder="N° de chèque…"></div>
+                <form method="post" id="payment-form" class="panel-body pt-4">{% csrf_token %}<input type="hidden" name="action" value="pay">
+                    <div class="grid grid-cols-12 gap-4">
+                        <div class="col-span-6"><label class="form-label" for="amount">Montant (DA)</label><input type="number" min="0.01" step="0.01" max="{{ invoice.unpaid_amount|stringformat:'.2f' }}" name="amount" id="amount" class="form-control" value="{{ invoice.unpaid_amount|stringformat:'.2f' }}" required></div>
+                        <div class="col-span-6"><label class="form-label" for="method">Mode</label><select name="method" id="method" class="form-select">{% for value, label in methods %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+                        <div class="col-span-6"><label class="form-label" for="paid_on">Date</label><input type="date" name="paid_on" id="paid_on" class="form-control" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" required></div>
+                        <div class="col-span-6"><label class="form-label" for="note">Remarque</label><input name="note" id="note" class="form-control" maxlength="255" placeholder="N° de chèque…"></div>
                     </div>
-                    <button class="btn btn-primary mt-3">Enregistrer le paiement</button></form>
+                    <button class="btn btn-primary mt-4">Enregistrer le paiement</button></form>
             </section>
             {% endif %}
             {% if acts %}
             <details class="panel fold"><summary>Ajouter un acte oublié</summary>
                 <form method="post" class="panel-body">{% csrf_token %}<input type="hidden" name="action" value="add_act">
                     <label class="form-label" for="medical_act">Acte</label><select name="medical_act" id="medical_act" class="form-select mb-2" required><option value="">Choisir un acte</option>{% for act in acts %}<option value="{{ act.pk }}">{{ act.name }}</option>{% endfor %}</select>
-                    <label class="form-label" for="act-reason">Motif</label><input name="reason" id="act-reason" class="form-control mb-3" maxlength="150" required><button class="btn btn-outline-primary">Ajouter</button></form>
+                    <label class="form-label" for="act-reason">Motif</label><input name="reason" id="act-reason" class="form-control mb-4" maxlength="150" required><button class="btn btn-outline-primary">Ajouter</button></form>
             </details>
             {% endif %}
             <details class="panel fold"><summary>Remise{% if invoice.discount_amount %} <span>{{ invoice.discount_amount|floatformat:2 }} DA</span>{% endif %}</summary>
                 <form method="post" class="panel-body">{% csrf_token %}<input type="hidden" name="action" value="discount">
                     <label class="form-label" for="discount_amount">Montant total de la remise (DA)</label><input type="number" min="0" step="0.01" name="discount_amount" id="discount_amount" class="form-control mb-2" value="{{ invoice.discount_amount|stringformat:'.2f' }}" required>
-                    <label class="form-label" for="discount-reason">Motif</label><input name="reason" id="discount-reason" class="form-control mb-3" maxlength="255" required><button class="btn btn-outline-primary">Enregistrer la remise</button></form>
+                    <label class="form-label" for="discount-reason">Motif</label><input name="reason" id="discount-reason" class="form-control mb-4" maxlength="255" required><button class="btn btn-outline-primary">Enregistrer la remise</button></form>
             </details>
             {% endif %}
             <section class="panel"><div class="panel-head"><h2>Notes</h2></div>
-                <form method="post" class="panel-body">{% csrf_token %}<input type="hidden" name="action" value="notes"><textarea name="notes" class="form-control mb-3" rows="2" aria-label="Notes">{{ invoice.notes|default:"" }}</textarea><button class="btn btn-outline-primary">Enregistrer les notes</button></form>
+                <form method="post" class="panel-body">{% csrf_token %}<input type="hidden" name="action" value="notes"><textarea name="notes" class="form-control mb-4" rows="2" aria-label="Notes">{{ invoice.notes|default:"" }}</textarea><button class="btn btn-outline-primary">Enregistrer les notes</button></form>
             </section>
         </aside>
     </div>

@@ -11,7 +11,7 @@
             <form method="post">{% csrf_token %}
                 {% bootstrap_field form.minutes %}
                 {% for label, fields, errors in form.days %}
-                <div class="row g-2 mb-3 align-items-center"><div class="col-12 fw-bold">{{ label }}</div>{% for field in fields %}<div class="col-6 col-sm-3">{{ field }}</div>{% endfor %}{% for error in errors %}<div class="col-12 text-danger">{{ error }}</div>{% endfor %}</div>
+                <div class="grid grid-cols-12 gap-2 mb-4 items-center"><div class="col-span-12 font-bold">{{ label }}</div>{% for field in fields %}<div class="col-span-6 sm:col-span-3">{{ field }}</div>{% endfor %}{% for error in errors %}<div class="col-span-12 text-danger">{{ error }}</div>{% endfor %}</div>
                 {% endfor %}
                 <button class="btn btn-primary">Enregistrer les horaires</button>
             </form></div></section>

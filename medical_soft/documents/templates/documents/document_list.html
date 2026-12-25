@@ -4,7 +4,7 @@
 <div class="view">
     <header class="view-head"><h2>Documents</h2>
         <div class="view-actions"><a class="btn btn-outline-secondary" href="{% url 'documents:consent_list' patient.pk %}">Consentements</a>
-            <a class="btn btn-outline-primary" href="{% url 'documents:summary_print' patient.pk %}"><i class="fas fa-print me-2"></i>Résumé du dossier</a></div></header>
+            <a class="btn btn-outline-primary" href="{% url 'documents:summary_print' patient.pk %}"><i class="fas fa-print"></i>Résumé du dossier</a></div></header>
     <nav class="choices" aria-label="Type de document"><a href="{% querystring kind=None page=None %}"{% if not kind %} aria-current="true"{% endif %}>Tous</a>{% for name, label, icon in kinds %}<a href="{% querystring kind=name page=None %}"{% if kind == name %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav>
     <form method="get" class="filters">
         {% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}
@@ -18,7 +18,7 @@
             {% for row in page_obj %}
                 <tr>
                     <td><div class="person"><i class="fas {{ row.icon }} fa-fw text-muted" aria-hidden="true"></i><span><strong>{{ row.title }}</strong>{% if row.detail %}<small>{{ row.detail|truncatechars:120 }}</small>{% endif %}</span></div></td>
-                    <td data-label="Date" class="text-nowrap">{{ row.at|date:"d/m/Y" }}</td>
+                    <td data-label="Date" class="whitespace-nowrap">{{ row.at|date:"d/m/Y" }}</td>
                     <td data-label="Auteur">{{ row.author|default:"-" }}</td>
                     <td data-label="État">{{ row.state|default:"-" }}</td>
                     <td><div class="row-actions">

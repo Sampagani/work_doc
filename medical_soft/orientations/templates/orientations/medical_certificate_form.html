@@ -9,13 +9,13 @@
             {% csrf_token %}
             {% bootstrap_form_errors form type='non_fields' %}
             {% bootstrap_field form.template %}
-            <div data-field="diagnosis" hidden>{% bootstrap_field form.diagnosis %}<button type="button" class="btn btn-outline-secondary mb-3 record-button" data-target="{{ form.diagnosis.id_for_label }}" title="Dicter"><i class="fas fa-microphone me-2"></i>Dicter</button></div>
-            <div data-field="notes" hidden>{% bootstrap_field form.notes %}<button type="button" class="btn btn-outline-secondary mb-3 record-button" data-target="{{ form.notes.id_for_label }}" title="Dicter"><i class="fas fa-microphone me-2"></i>Dicter</button></div>
+            <div data-field="diagnosis" hidden>{% bootstrap_field form.diagnosis %}<button type="button" class="btn btn-outline-secondary mb-4 record-button" data-target="{{ form.diagnosis.id_for_label }}" title="Dicter"><i class="fas fa-microphone"></i>Dicter</button></div>
+            <div data-field="notes" hidden>{% bootstrap_field form.notes %}<button type="button" class="btn btn-outline-secondary mb-4 record-button" data-target="{{ form.notes.id_for_label }}" title="Dicter"><i class="fas fa-microphone"></i>Dicter</button></div>
             <div data-field="sick_leave_start_date" hidden>{% bootstrap_field form.sick_leave_start_date %}</div>
             <div data-field="sick_leave_end_date" hidden>{% bootstrap_field form.sick_leave_end_date %}</div>
-            <div data-field="sick_leave_reason" hidden>{% bootstrap_field form.sick_leave_reason %}<button type="button" class="btn btn-outline-secondary mb-3 record-button" data-target="{{ form.sick_leave_reason.id_for_label }}" title="Dicter"><i class="fas fa-microphone me-2"></i>Dicter</button></div>
-            <div data-field="chronic_illness_pathology" hidden>{% bootstrap_field form.chronic_illness_pathology %}<button type="button" class="btn btn-outline-secondary mb-3 record-button" data-target="{{ form.chronic_illness_pathology.id_for_label }}" title="Dicter"><i class="fas fa-microphone me-2"></i>Dicter</button></div>
-            <div data-field="chronic_illness_treatments" hidden>{% bootstrap_field form.chronic_illness_treatments %}<button type="button" class="btn btn-outline-secondary mb-3 record-button" data-target="{{ form.chronic_illness_treatments.id_for_label }}" title="Dicter"><i class="fas fa-microphone me-2"></i>Dicter</button></div>
+            <div data-field="sick_leave_reason" hidden>{% bootstrap_field form.sick_leave_reason %}<button type="button" class="btn btn-outline-secondary mb-4 record-button" data-target="{{ form.sick_leave_reason.id_for_label }}" title="Dicter"><i class="fas fa-microphone"></i>Dicter</button></div>
+            <div data-field="chronic_illness_pathology" hidden>{% bootstrap_field form.chronic_illness_pathology %}<button type="button" class="btn btn-outline-secondary mb-4 record-button" data-target="{{ form.chronic_illness_pathology.id_for_label }}" title="Dicter"><i class="fas fa-microphone"></i>Dicter</button></div>
+            <div data-field="chronic_illness_treatments" hidden>{% bootstrap_field form.chronic_illness_treatments %}<button type="button" class="btn btn-outline-secondary mb-4 record-button" data-target="{{ form.chronic_illness_treatments.id_for_label }}" title="Dicter"><i class="fas fa-microphone"></i>Dicter</button></div>
             <p class="text-muted" id="no-field" hidden>Ce modèle n'a besoin d'aucune autre information.</p>
             <p class="text-muted">L'aperçu s'ouvre après l'enregistrement. Le certificat reste modifiable jusqu'à la première impression.</p>
             <div class="form-actions"><button type="submit" class="btn btn-primary">Enregistrer et voir l'aperçu</button>

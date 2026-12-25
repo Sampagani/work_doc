@@ -18,7 +18,7 @@
         <form method="post" class="message-form panel-foot">
             {% csrf_token %}
             {{ form.patient }}<div class="mb-2">{% include 'messaging/_patient_picker.html' %}</div>
-            <div class="d-flex align-items-end gap-2">
+            <div class="flex items-end gap-2">
                 <textarea name="{{ form.content.name }}" id="{{ form.content.id_for_label }}" class="form-control" rows="{{ form.content.field.widget.attrs.rows|default:1 }}" placeholder="{{ form.content.field.widget.attrs.placeholder|default:'Votre message…' }}" aria-label="Message">{% if form.content.value %}{{ form.content.value }}{% endif %}</textarea>
                 <button class="btn btn-primary" type="submit" id="button-send">Envoyer</button>
             </div>

@@ -19,9 +19,7 @@
 .record-name p { margin: .2rem 0 0; }
 .record-name a { white-space: nowrap; }
 .record-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
-.record-actions .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; font-weight: 600; }
 .record-actions .dropdown-menu { z-index: 1015; } /* passe devant le bandeau collé */
-.record-actions .dropdown-item { padding: .6rem 1rem; }
 .record-head + .patient-banner { margin-bottom: 0; }
 .record-head + .patient-banner > * { border-radius: 0; margin-bottom: 0 !important; }
 .record-head ~ #kidney-reminder { margin: 0 var(--page-gap); border-width: 0 1px; border-radius: 0; }
@@ -78,8 +76,9 @@
 .vital-alert strong { color: var(--color-warning-text); }
 .form-problem { margin: 1rem 0 0; color: var(--color-danger-text); font-weight: 600; }
 #draft-status { color: var(--color-success-text); font-weight: 600; }
-.chart-side .card { border: 0; }
-.chart-side .card-body { padding: 0; }
+.chart-body { padding: 1rem; }
+.chart-side .chart { margin: 0; border: 0; }
+.chart-side .chart-body { padding: 0; }
 @media (max-width: 575.98px) { .vitals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; } .main-page-content-wrapper .vital-box .form-control { padding-left: .6rem; font-size: 1.1rem; } .vital-box { padding-right: .5rem; } }
 
 /* Comparaison de deux consultations */
@@ -107,13 +106,15 @@
 .message-form textarea { resize: vertical; }
 @media (max-width: 575.98px) { .message-bubble { max-width: 88%; } }
 
-/* Modèles de certificat */
-
 /* Facture : le reste à payer */
 .invoice-due { padding: 1rem 1.25rem; border-radius: var(--radius-large) var(--radius-large) 0 0; background: var(--color-selected); }
 .invoice-due strong { display: block; font-size: 1.85rem; font-weight: 800; line-height: 1.2; }
 
-
+/* Agenda : ces noms servent aussi à static/js/agenda.js et à l'état d'un rendez-vous. */
+.agenda-now { @apply pointer-events-none absolute inset-x-0 z-[2] border-t-[3px] border-now; }
+.agenda-now::before { @apply absolute -top-[.45rem] -left-[.35rem] size-[.7rem] rounded-full bg-now; content: ''; }
+.agenda-drop { @apply outline-3 -outline-offset-3 outline-action; }
+.agenda-moving { @apply opacity-50; }
 
 /* État d'un rendez-vous : même couleur dans l'agenda, les listes et la fiche. L'ambre, c'est maintenant. */
 .status-scheduled { border-color: var(--color-action); background: var(--color-selected); color: var(--color-action-strong); }
@@ -123,6 +124,7 @@
 .status-completed { border-color: var(--color-success-text); background: var(--color-success-soft); color: var(--color-success-text); }
 .status-missed { border-color: var(--color-danger); background: var(--color-danger-soft); color: var(--color-danger-text); }
 .status-cancelled { border-color: var(--color-field); background: var(--color-surface-strong); color: var(--color-text-muted); }
+a.status-cancelled { text-decoration: line-through; }
 .slots { margin: 0 0 1rem; padding: .85rem 1rem 1rem; border-radius: var(--radius); background: var(--color-surface-soft); }
 .slots legend { float: left; width: 100%; margin-bottom: .6rem; font-size: 1rem; font-weight: 700; }
 .slots #free-slots { clear: both; }

@@ -38,13 +38,13 @@
             let visible = 0;
             group.querySelectorAll('.test-choice').forEach(choice => {
                 const matches = words.every(word => plain(choice.textContent).includes(word));
-                choice.classList.toggle('d-none', !matches);
+                choice.classList.toggle('hidden', !matches);
                 visible += matches;
             });
-            group.classList.toggle('d-none', !visible);
+            group.classList.toggle('hidden', !visible);
             found += visible;
         });
-        document.getElementById('no-test').classList.toggle('d-none', found > 0);
+        document.getElementById('no-test').classList.toggle('hidden', found > 0);
     });
     // Entrée dans la recherche ne doit pas envoyer la demande.
     search.addEventListener('keydown', event => { if (event.key === 'Enter') event.preventDefault(); });

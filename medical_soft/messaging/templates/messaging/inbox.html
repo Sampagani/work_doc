@@ -19,7 +19,7 @@
         <li{% if conversation.unread_count > 0 %} class="conversation-new"{% endif %}><a href="{{ conversation.get_absolute_url }}" class="conversation">
             {% include 'includes/avatar.html' with person=other_participant %}
             <span><strong>{{ other_participant.display_name }}</strong>
-                {% with last_message=conversation.get_last_message %}<small{% if conversation.unread_count > 0 %} class="fw-bold"{% endif %}>{% if last_message %}{% if last_message.sender == request.user %}Vous : {% endif %}{{ last_message.content|truncatechars:70 }}{% else %}Aucun message.{% endif %}</small>{% endwith %}</span>
+                {% with last_message=conversation.get_last_message %}<small{% if conversation.unread_count > 0 %} class="font-bold"{% endif %}>{% if last_message %}{% if last_message.sender == request.user %}Vous : {% endif %}{{ last_message.content|truncatechars:70 }}{% else %}Aucun message.{% endif %}</small>{% endwith %}</span>
             <span class="text-end">{% if conversation.unread_count > 0 %}<span class="pill pill-info">{{ conversation.unread_count }} non lu{{ conversation.unread_count|pluralize }}</span>{% endif %}
                 {% if conversation.last_message_timestamp %}<small>il y a {{ conversation.last_message_timestamp|timesince }}</small>{% endif %}</span>
         </a></li>

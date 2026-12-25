@@ -9,7 +9,7 @@
     <section class="panel"><table class="table">
         <thead><tr><th>Laboratoire</th><th>Nom et code</th><th>Analyse du catalogue</th><th></th></tr></thead>
         <tbody>{% for item in page_obj %}
-        <tr><td>{{ item.laboratory|default:"-" }}</td><td>{{ item.label }}<small class="d-block text-muted">{{ item.code }}</small></td><td>{{ item.medical_test.name_fr }}</td>
+        <tr><td>{{ item.laboratory|default:"-" }}</td><td>{{ item.label }}<small class="block text-muted">{{ item.code }}</small></td><td>{{ item.medical_test.name_fr }}</td>
             <td class="text-end"><form method="post" action="{% url 'lab_import:code_delete' item.pk %}" data-confirm="Supprimer cette association ?" data-confirm-text="Le prochain compte rendu avec ce code demandera de choisir l'analyse.">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Supprimer</button></form></td></tr>
         {% empty %}<tr><td colspan="4" class="text-muted">Aucune association.</td></tr>{% endfor %}</tbody>
     </table></section>

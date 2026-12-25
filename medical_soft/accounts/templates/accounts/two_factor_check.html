@@ -6,9 +6,9 @@
 <form method="post">{% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">
     <input name="code" class="form-control code-field" autocapitalize="characters" autocomplete="one-time-code" required autofocus maxlength="20" aria-label="Code">
-    <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="remember" id="remember"><label class="form-check-label" for="remember">Poste du cabinet : ne plus demander pendant 30 jours</label></div>
+    <div class="form-check mb-4"><input class="form-check-input" type="checkbox" name="remember" id="remember"><label class="form-check-label" for="remember">Poste du cabinet : ne plus demander pendant 30 jours</label></div>
     <button class="btn btn-primary btn-large">Continuer</button>
 </form>
-<p class="small text-muted mt-3 mb-2">Téléphone perdu : tapez un de vos codes de secours, ou demandez à l'administrateur.</p>
+<p class="text-sm text-muted mt-4 mb-2">Téléphone perdu : tapez un de vos codes de secours, ou demandez à l'administrateur.</p>
 <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-link p-0">Se connecter avec un autre compte</button></form>
 {% endblock %}

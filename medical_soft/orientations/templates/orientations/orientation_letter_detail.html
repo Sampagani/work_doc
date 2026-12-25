@@ -10,7 +10,7 @@
             <a href="{% url 'documents:patient_documents' letter.patient_id %}?kind=letter" class="btn btn-outline-secondary">Toutes les lettres</a>
             <a href="{% url 'orientations:orientation_letter_delete' pk=letter.pk %}" class="btn btn-outline-danger" data-confirm="Supprimer la lettre du {{ letter.referral_date|date:'d/m/Y' }} ?" data-confirm-text="Cette action est définitive.">Supprimer</a>
             <a href="{% url 'orientations:orientation_letter_update' pk=letter.pk %}" class="btn btn-outline-primary">Modifier</a>
-            <a href="{% url 'orientations:orientation_letter_print' pk=letter.pk %}" class="btn btn-primary"><i class="fas fa-print me-2"></i>Imprimer</a>
+            <a href="{% url 'orientations:orientation_letter_print' pk=letter.pk %}" class="btn btn-primary"><i class="fas fa-print"></i>Imprimer</a>
         </div></header>
     <section class="panel">
         <div class="panel-head"><h2>Contenu</h2><span>Consultation du {{ letter.consultation.started_at|date:"d/m/Y" }}</span></div>
@@ -23,14 +23,14 @@
         </div>
     </section>
     <section class="panel" id="reply">
-        <div class="panel-head"><h2>Réponse du confrère</h2><div class="row-actions align-items-center">
+        <div class="panel-head"><h2>Réponse du confrère</h2><div class="row-actions items-center">
             {% if letter.replied_on %}<span class="pill pill-success">Reçue le {{ letter.replied_on|date:"d/m/Y" }}</span>
             {% else %}<span class="pill {% if letter.reply_expected %}pill-warning{% else %}pill-muted{% endif %}">{% if letter.reply_expected %}Attendue depuis {{ letter.days_waiting }} jour{{ letter.days_waiting|pluralize }}{% else %}Non attendue{% endif %}</span>
             <form method="post" action="{% url 'orientations:letter_toggle_reply' letter.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">{% if letter.reply_expected %}Ne plus attendre{% else %}Attendre une réponse{% endif %}</button></form>{% endif %}
         </div></div>
         <div class="panel-body">
             {% if letter.replied_on %}<p>{{ letter.reply_text|default:"Aucun résumé."|linebreaksbr }}</p>
-            {% if letter.reply_file %}<a class="btn btn-outline-primary mb-2" href="{{ letter.reply_file.url }}" target="_blank"><i class="fas fa-paperclip me-1"></i>Courrier reçu</a>{% endif %}
+            {% if letter.reply_file %}<a class="btn btn-outline-primary mb-2" href="{{ letter.reply_file.url }}" target="_blank"><i class="fas fa-paperclip"></i>Courrier reçu</a>{% endif %}
             {% if letter.reply_by %}<p class="text-muted">Noté par {{ letter.reply_by.display_name }}.</p>{% endif %}{% endif %}
             <details class="add-form"{% if letter.reply_expected and not letter.replied_on %} open{% endif %}><summary>{% if letter.replied_on %}Corriger la réponse{% else %}Noter la réponse{% endif %}</summary>
                 <form method="post" action="{% url 'orientations:letter_reply' letter.pk %}" enctype="multipart/form-data" class="mt-2">{% csrf_token %}{% bootstrap_form reply_form %}<button class="btn btn-outline-primary">Enregistrer la réponse</button></form>

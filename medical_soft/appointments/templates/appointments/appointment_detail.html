@@ -25,7 +25,7 @@
                     <dt>Notes</dt><dd>{{ appointment.notes|default:"-"|linebreaksbr }}</dd>
                     {% if appointment.rescheduled_from %}<dt>Remplace</dt><dd><a href="{% url 'appointments:appointment_detail' appointment.rescheduled_from_id %}">rendez-vous du {{ appointment.rescheduled_from.date|date:"d/m/Y" }}</a></dd>{% endif %}
                 </dl>
-                <p class="text-muted small mt-3 mb-0">Créé le {{ appointment.created_at|date:"d/m/Y à H:i" }}, modifié le {{ appointment.updated_at|date:"d/m/Y à H:i" }}.</p>
+                <p class="text-muted text-sm mt-4 mb-0">Créé le {{ appointment.created_at|date:"d/m/Y à H:i" }}, modifié le {{ appointment.updated_at|date:"d/m/Y à H:i" }}.</p>
             </div>
         </section>
         <section class="panel">

@@ -18,7 +18,7 @@
             <thead><tr><th>Médicament</th><th>Posologie</th><th>Durée</th><th>Instructions</th><th></th></tr></thead>
             <tbody>
             {% for item in prescription_items %}
-                <tr id="item-row-{{ item.id }}"><td class="fw-bold">{{ item.medicine.Nom }}</td><td data-label="Posologie">{{ item.posology }}</td><td data-label="Durée">{{ item.duration|default:"-" }}</td><td data-label="Instructions">{{ item.instructions|default:"-" }}</td>
+                <tr id="item-row-{{ item.id }}"><td class="font-bold">{{ item.medicine.Nom }}</td><td data-label="Posologie">{{ item.posology }}</td><td data-label="Durée">{{ item.duration|default:"-" }}</td><td data-label="Instructions">{{ item.instructions|default:"-" }}</td>
                     <td><div class="row-actions"><form method="post" action="{% url 'prescriptions:delete_prescription_item' item.pk %}" data-confirm="Retirer « {{ item.medicine.Nom }} » de cette ordonnance ?" data-confirm-text="Le retrait est immédiat.">{% csrf_token %}<button class="btn btn-outline-danger btn-sm">Retirer</button></form></div></td></tr>
             {% endfor %}
             </tbody>

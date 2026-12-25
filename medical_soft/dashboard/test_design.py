@@ -36,12 +36,13 @@ class StyleOrganisationTests(SimpleTestCase):
 
     def test_colors_are_only_in_tokens(self):
         for name in ('layout', 'components', 'pages'):
-            text = (settings.BASE_DIR / 'static' / 'css' / f'{name}.css').read_text(encoding='utf-8')
+            text = (settings.BASE_DIR / 'tailwind' / f'{name}.css').read_text(encoding='utf-8')
             self.assertEqual(set(re.findall(r'#[0-9a-fA-F]{3,8}\b(?=[^{}]*;)', text)) - {'#000'}, set(), name)
 
     def test_tokens_used_exist(self):
-        folder = settings.BASE_DIR / 'static' / 'css'
-        known = set(re.findall(r'(--[\w-]+):', (folder / 'tokens.css').read_text(encoding='utf-8')))
+        folder = settings.BASE_DIR / 'tailwind'
+        tokens = settings.BASE_DIR / 'static' / 'css' / 'tokens.css'
+        known = set(re.findall(r'(--[\w-]+):', tokens.read_text(encoding='utf-8')))
         known |= {'--columns', '--body'}  # donnés par la page de l'agenda
         for name in ('layout', 'components', 'pages'):
             used = set(re.findall(r'var\((--[\w-]+)', (folder / f'{name}.css').read_text(encoding='utf-8')))
@@ -65,24 +66,30 @@ class StyleOrganisationTests(SimpleTestCase):
 
 
 class TailwindTests(SimpleTestCase):
-    """Essai Tailwind : app.css est fabriqué, il ne doit pas être en retard sur les pages."""
+    """app.css est fabriqué à partir du dossier tailwind : il ne doit pas être en retard sur les pages."""
+
+    # Noms sans style : icônes, repères des scripts, et morceaux de noms (« pill-{% if … %} »).
+    PLAIN = re.compile(
+        r'fas|far|fa|r|s|fa-.*|.*-|danger|warning|agenda-column|amount|medicine-(name|display)|panel-button|phrases-button|'
+        r'picked-code|remove-item|select-user-from-list|test-(choice|group)|change-badge|tab-pane|form-check-label|confirmed-(safety|allergy)|with-header')
 
     def test_built_file_has_every_class(self):
-        # Un échec ici : relancer la commande de tailwind/LISEZMOI.md.
-        source = (settings.BASE_DIR / 'tailwind' / 'app.css').read_text(encoding='utf-8')
-        built = (settings.BASE_DIR / 'static' / 'css' / 'app.css').read_text(encoding='utf-8').replace('\\', '')
-        # Noms sans style : icônes, repères des scripts, fin de « pill-{% if … %} ».
-        plain = re.compile(r'fas|fa-.*|agenda-column|dropdown-menu-end|danger|warning')
-        for name in re.findall(r'@source "\.\./([^"]+)"', source):
-            text = (settings.BASE_DIR / name).read_text(encoding='utf-8')
+        # Un échec ici : relancer la commande de tailwind/LISEZMOI.md, ou corriger un nom mal écrit.
+        folder = settings.BASE_DIR / 'static' / 'css'
+        built = ''.join((folder / name).read_text(encoding='utf-8') for name in ('app.css', 'document.css', 'invoice.css'))
+        known = set(re.findall(r'\.((?:\\.|[\w-])+)', built))
+        known = {name.replace('\\', '') for name in known}
+        missing = set()
+        for path, text in templates():
             for value in re.findall(r'class="((?:[^"{]|\{\{.*?\}\}|\{%.*?%\})*)"', text):
                 for word in re.sub(r'\{\{.*?\}\}|\{%.*?%\}', ' ', value).split():
-                    if not plain.fullmatch(word) and not word.endswith('-'):
-                        self.assertTrue(f'.{word}' in built, f'{name} : {word}')
+                    if word not in known and not self.PLAIN.fullmatch(word):
+                        missing.add((path.name, word))
+        self.assertEqual(sorted(missing), [], "Classes sans style")
 
-    def test_converted_pages_do_not_load_bootstrap(self):
-        for name in ('templates/home.html', 'appointments/templates/appointments/appointment_list.html'):
-            self.assertIn('includes/tailwind_styles.html', (settings.BASE_DIR / name).read_text(encoding='utf-8'))
+    def test_bootstrap_is_gone(self):
+        for path, text in templates():
+            self.assertNotRegex(text, r"static 'bootstrap|data-bs-", path)
 
 
 class SameBehaviourTests(SimpleTestCase):

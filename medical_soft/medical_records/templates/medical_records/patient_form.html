@@ -7,29 +7,27 @@
     <header class="view-head"><div><h1>{% if form_type == 'Add' %}Nouveau patient{% else %}Modifier le patient{% endif %}</h1></div></header>
     {% if form_type == 'Edit' %}{% allergy_editor patient %}{% endif %}
     {% if form_type == 'Edit' %}
-    <ul class="nav choices" id="pills-tab" role="tablist">
-        <li class="nav-item" role="presentation">
-            <button class="nav-link active" id="pills-profile-tab" data-bs-toggle="pill"
-                    data-bs-target="#pills-profile" type="button" role="tab" aria-controls="pills-profile"
+    <ul class="choices" id="pills-tab" role="tablist">
+        <li role="presentation">
+            <button id="pills-profile-tab" data-tab type="button" role="tab" aria-controls="pills-profile"
                     aria-selected="true">Profil
             </button>
         </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link" id="pills-medical-history-tab" data-bs-toggle="pill"
-                    data-bs-target="#pills-medical-history" type="button" role="tab"
+        <li role="presentation">
+            <button id="pills-medical-history-tab" data-tab type="button" role="tab"
                     aria-controls="pills-medical-history" aria-selected="false">Antécédents
             </button>
         </li>
     </ul>
     {% endif %}
-    <div class="tab-content" id="pills-tabContent">
-        <div class="tab-pane fade show active" id="pills-profile" role="tabpanel"
+    <div id="pills-tabContent">
+        <div class="tab-pane" id="pills-profile" role="tabpanel"
              aria-labelledby="pills-profile-tab">
             <form method="post" enctype="multipart/form-data">
                 {% csrf_token %}
                 {% if duplicates %}
                 <div class="alert alert-warning" id="duplicate-alert" role="alert">
-                    <h2 class="fs-5 fw-bold"><i class="fas fa-triangle-exclamation me-1"></i>Ce patient existe peut-être déjà</h2>
+                    <h2 class="text-xl font-bold"><i class="fas fa-triangle-exclamation me-1"></i>Ce patient existe peut-être déjà</h2>
                     <p class="mb-1">Même nom et même date de naissance :</p>
                     <ul>
                         {% for other in duplicates %}
@@ -39,7 +37,7 @@
                     </ul>
                     <div class="form-check">
                         <input type="checkbox" class="form-check-input" name="confirm_duplicate" value="1" id="confirm-duplicate">
-                        <label class="form-check-label fw-bold" for="confirm-duplicate">C'est une autre personne : créer quand même un nouveau dossier.</label>
+                        <label class="form-check-label font-bold" for="confirm-duplicate">C'est une autre personne : créer quand même un nouveau dossier.</label>
                     </div>
                     {% if form.files.profile_image %}<p class="mb-0 mt-2">Choisissez de nouveau la photo avant d'enregistrer.</p>{% endif %}
                 </div>
@@ -47,48 +45,48 @@
 
                 <section class="panel panel-form">
                     <h2>Identité</h2>
-                    <div class="row">
-                        <div class="col-md-6">{% bootstrap_field form.last_name %}</div>
-                        <div class="col-md-6">{% bootstrap_field form.first_name %}</div>
-                        <div class="col-md-4">{% bootstrap_field form.date_of_birth %}</div>
-                        <div class="col-md-4">{% bootstrap_field form.gender %}</div>
-                        <div class="col-md-4">{% bootstrap_field form.phone_number %}</div>
-                        <div class="col-md-8">{% bootstrap_field form.address %}</div>
-                        <div class="col-md-4">{% bootstrap_field form.height %}</div>
+                    <div class="grid grid-cols-12 gap-x-6">
+                        <div class="col-span-12 md:col-span-6">{% bootstrap_field form.last_name %}</div>
+                        <div class="col-span-12 md:col-span-6">{% bootstrap_field form.first_name %}</div>
+                        <div class="col-span-12 md:col-span-4">{% bootstrap_field form.date_of_birth %}</div>
+                        <div class="col-span-12 md:col-span-4">{% bootstrap_field form.gender %}</div>
+                        <div class="col-span-12 md:col-span-4">{% bootstrap_field form.phone_number %}</div>
+                        <div class="col-span-12 md:col-span-8">{% bootstrap_field form.address %}</div>
+                        <div class="col-span-12 md:col-span-4">{% bootstrap_field form.height %}</div>
                     </div>
                     {% if allergy_formset %}
                     <fieldset>
-                        <legend class="fs-5 fw-bold">Allergies</legend>
+                        <legend class="text-xl font-bold">Allergies</legend>
                         {{ allergy_formset.management_form }}
                         {% for allergy_form in allergy_formset %}
-                        <div class="row g-2 mb-2">
+                        <div class="grid grid-cols-12 gap-2 mb-2">
                             {{ allergy_form.id }}
-                            <div class="col-md-5"><label class="form-label" for="{{ allergy_form.substance.id_for_label }}">Substance</label>{{ allergy_form.substance }}{% if allergy_form.substance.errors %}<div class="text-danger">Indiquez la substance.</div>{% endif %}</div>
-                            <div class="col-md-4"><label class="form-label" for="{{ allergy_form.reaction.id_for_label }}">Réaction</label>{{ allergy_form.reaction }}</div>
-                            <div class="col-md-3"><label class="form-label" for="{{ allergy_form.severity.id_for_label }}">Gravité</label>{{ allergy_form.severity }}</div>
+                            <div class="col-span-12 md:col-span-5"><label class="form-label" for="{{ allergy_form.substance.id_for_label }}">Substance</label>{{ allergy_form.substance }}{% if allergy_form.substance.errors %}<div class="text-danger">Indiquez la substance.</div>{% endif %}</div>
+                            <div class="col-span-12 md:col-span-4"><label class="form-label" for="{{ allergy_form.reaction.id_for_label }}">Réaction</label>{{ allergy_form.reaction }}</div>
+                            <div class="col-span-12 md:col-span-3"><label class="form-label" for="{{ allergy_form.severity.id_for_label }}">Gravité</label>{{ allergy_form.severity }}</div>
                         </div>
                         {% endfor %}
                     </fieldset>
                     {% endif %}
                     <h2 class="form-section">Informations utiles</h2>
-                    <div class="row">
-                        <div class="col-md-4">{% bootstrap_field form.blood_group %}</div>
-                        <div class="col-md-4">{% bootstrap_field form.smoking %}</div>
-                        <div class="col-md-4">{% bootstrap_field form.pack_years %}</div>
-                        <div class="col-md-6">{% bootstrap_field form.occupation %}</div>
-                        <div class="col-md-6">{% bootstrap_field form.treating_doctor %}</div>
-                        <div class="col-md-6">{% bootstrap_field form.emergency_contact_name %}</div>
-                        <div class="col-md-6">{% bootstrap_field form.emergency_contact_phone %}</div>
+                    <div class="grid grid-cols-12 gap-x-6">
+                        <div class="col-span-12 md:col-span-4">{% bootstrap_field form.blood_group %}</div>
+                        <div class="col-span-12 md:col-span-4">{% bootstrap_field form.smoking %}</div>
+                        <div class="col-span-12 md:col-span-4">{% bootstrap_field form.pack_years %}</div>
+                        <div class="col-span-12 md:col-span-6">{% bootstrap_field form.occupation %}</div>
+                        <div class="col-span-12 md:col-span-6">{% bootstrap_field form.treating_doctor %}</div>
+                        <div class="col-span-12 md:col-span-6">{% bootstrap_field form.emergency_contact_name %}</div>
+                        <div class="col-span-12 md:col-span-6">{% bootstrap_field form.emergency_contact_phone %}</div>
                     </div>
                     <h2 class="form-section">Assurance</h2>
-                    <div class="row">
-                        <div class="col-md-4">{% bootstrap_field form.insurer %}</div>
-                        <div class="col-md-4">{% bootstrap_field form.insurance_number %}</div>
-                        <div class="col-md-4">{% bootstrap_field form.coverage_rate %}</div>
+                    <div class="grid grid-cols-12 gap-x-6">
+                        <div class="col-span-12 md:col-span-4">{% bootstrap_field form.insurer %}</div>
+                        <div class="col-span-12 md:col-span-4">{% bootstrap_field form.insurance_number %}</div>
+                        <div class="col-span-12 md:col-span-4">{% bootstrap_field form.coverage_rate %}</div>
                     </div>
                     <h2 class="form-section">Photo</h2>
                     {% bootstrap_field form.profile_image %}
-                    <button type="button" class="btn btn-outline-secondary" id="webcam_capture"><i class="fas fa-camera me-2"></i>Prendre une photo avec la webcam</button>
+                    <button type="button" class="btn btn-outline-secondary" id="webcam_capture"><i class="fas fa-camera"></i>Prendre une photo avec la webcam</button>
                     <input type="hidden" id="captured_image_data" name="captured_image_data" value="{{ form.captured_image_data.value|default_if_none:'' }}">
                     <div class="mt-2" id="image_preview"></div>
                     <div class="form-actions">
@@ -103,8 +101,8 @@
             </form>
         </div>
         {% if form_type == 'Edit' %}
-        <div class="tab-pane fade" id="pills-medical-history" role="tabpanel"
-             aria-labelledby="pills-medical-history-tab">
+        <div class="tab-pane" id="pills-medical-history" role="tabpanel"
+             aria-labelledby="pills-medical-history-tab" hidden>
             <form method="post" class="panel panel-form">
                 {% csrf_token %}
                 <input type="hidden" name="medical_history_form_submitted" value="1">

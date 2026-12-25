@@ -10,7 +10,7 @@
 
     {% if outcome %}
     <div class="panel" id="risk-result"><div class="panel-body">
-        <p class="fs-3 mb-1"><strong>{{ outcome.result }}{{ calculator.suffix }}</strong> <span class="pill pill-{{ outcome.color }} align-middle">{{ outcome.level }}</span></p>
+        <p class="text-3xl mb-1"><strong>{{ outcome.result }}{{ calculator.suffix }}</strong> <span class="pill pill-{{ outcome.color }} align-middle">{{ outcome.level }}</span></p>
         {% for line in outcome.considerations %}<p class="mb-1">{{ line }}</p>{% endfor %}
         {% if outcome.simulations %}
         <h2 class="form-section">Simulation</h2>
@@ -30,7 +30,7 @@
 
     {% if age is None or not out_of_range %}
     <div class="panel"><div class="panel-body">
-        {% if notes %}<p class="mb-3" id="prefill-notes"><strong>Repris du dossier, à vérifier :</strong> {{ notes|join:" ; " }}.</p>{% endif %}
+        {% if notes %}<p class="mb-4" id="prefill-notes"><strong>Repris du dossier, à vérifier :</strong> {{ notes|join:" ; " }}.</p>{% endif %}
         <form method="post" novalidate>
             {% csrf_token %}
             {% bootstrap_form form %}
@@ -41,7 +41,7 @@
 
     {% if history %}
     <div class="panel" id="risk-history"><div class="panel-head"><h2>Calculs enregistrés</h2></div>
-        {% if chart %}<div class="panel-body"><div class="row g-3" data-charts="risk-chart"></div></div>{% endif %}
+        {% if chart %}<div class="panel-body"><div class="grid grid-cols-12 gap-4" data-charts="risk-chart"></div></div>{% endif %}
         <ul class="lines">
             {% for item in history %}
             <li><span>{{ item.created_at|date:"d/m/Y H:i" }} : <strong>{{ item.display }}</strong>{% if item.level %}, {{ item.level }}{% endif %} <small class="text-muted">{{ item.author.get_full_name|default:item.author.username }}</small></span>

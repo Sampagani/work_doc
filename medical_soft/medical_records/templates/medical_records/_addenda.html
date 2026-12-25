@@ -1,4 +1,4 @@
 {% for addendum in entries %}
-<div class="border-start border-3 border-warning ps-3 mb-2"><div class="preserve-lines">{{ addendum.text }}</div>
+<div class="border-l-[3px] border-warning-line ps-4 mb-2"><div class="preserve-lines">{{ addendum.text }}</div>
     <small class="text-muted">Correction signée par {{ addendum.author.get_full_name|default:addendum.author.username }} le {{ addendum.created_at|date:"d/m/Y à H:i" }}</small></div>
 {% endfor %}

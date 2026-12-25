@@ -9,8 +9,8 @@
         <div class="record-main">
             <ul class="panel lines">
             {% for task in page_obj %}
-                <li><span><strong>{{ task.title }}</strong>{% if task.patient %}, <a href="{% if is_care_staff or is_clinic_admin %}{% url 'medical_records:patient_detail' task.patient.pk %}{% else %}{% url 'billing:patient_invoice_list' task.patient.pk %}{% endif %}">{{ task.patient.last_name|upper }} {{ task.patient.first_name }}</a>{% if task.patient.phone_number %} <a href="tel:{{ task.patient.phone_number }}" class="text-nowrap">{{ task.patient.phone_number }}</a>{% endif %}{% endif %}
-                        <small{% if task.is_late %} class="text-danger fw-bold"{% endif %}>Pour le {{ task.due_on|date:"d/m/Y" }}{% if task.is_late %} (en retard){% endif %}, {{ task.assigned_to.display_name }}{% if task.created_by_id != task.assigned_to_id and task.created_by %}, donnée par {{ task.created_by.display_name }}{% endif %}{% if task.done_at %}. Faite le {{ task.done_at|date:"d/m/Y H:i" }}{% if task.done_by %} par {{ task.done_by.display_name }}{% endif %}{% endif %}</small></span>
+                <li><span><strong>{{ task.title }}</strong>{% if task.patient %}, <a href="{% if is_care_staff or is_clinic_admin %}{% url 'medical_records:patient_detail' task.patient.pk %}{% else %}{% url 'billing:patient_invoice_list' task.patient.pk %}{% endif %}">{{ task.patient.last_name|upper }} {{ task.patient.first_name }}</a>{% if task.patient.phone_number %} <a href="tel:{{ task.patient.phone_number }}" class="whitespace-nowrap">{{ task.patient.phone_number }}</a>{% endif %}{% endif %}
+                        <small{% if task.is_late %} class="text-danger font-bold"{% endif %}>Pour le {{ task.due_on|date:"d/m/Y" }}{% if task.is_late %} (en retard){% endif %}, {{ task.assigned_to.display_name }}{% if task.created_by_id != task.assigned_to_id and task.created_by %}, donnée par {{ task.created_by.display_name }}{% endif %}{% if task.done_at %}. Faite le {{ task.done_at|date:"d/m/Y H:i" }}{% if task.done_by %} par {{ task.done_by.display_name }}{% endif %}{% endif %}</small></span>
                     <span class="row-actions"><form method="post" action="{% url 'messaging:task_toggle' task.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn {% if task.done_at %}btn-outline-secondary{% else %}btn-outline-primary{% endif %}">{% if task.done_at %}À refaire{% else %}Fait{% endif %}</button></form>
                     {% if task.created_by_id == request.user.pk or is_clinic_admin %}<form method="post" action="{% url 'messaging:task_delete' task.pk %}" data-confirm="Supprimer la tâche « {{ task.title }} » ?" data-confirm-text="Cette action est définitive.">{% csrf_token %}<button class="btn btn-outline-danger" aria-label="Supprimer la tâche">Supprimer</button></form>{% endif %}</span></li>
             {% empty %}<li class="text-muted">Aucune tâche.</li>{% endfor %}
@@ -20,7 +20,7 @@
         <aside class="record-side"><section class="panel"><div class="panel-head"><h2>Nouvelle tâche</h2></div>
             <form method="post" class="panel-body">{% csrf_token %}
                 {% bootstrap_form_errors form type='non_fields' %}
-                {% bootstrap_field form.title %}{{ form.patient }}<div class="mb-3">{% include 'messaging/_patient_picker.html' %}</div>
+                {% bootstrap_field form.title %}{{ form.patient }}<div class="mb-4">{% include 'messaging/_patient_picker.html' %}</div>
                 {% bootstrap_field form.due_on %}{% bootstrap_field form.assigned_to %}
                 <button class="btn btn-primary">Enregistrer</button></form></section></aside>
     </div>

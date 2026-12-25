@@ -19,13 +19,13 @@
             <tbody>
                 {% for medicine in medicines %}
                 <tr>
-                    <td><span><strong>{{ medicine.Nom }}</strong>{% if medicine.withdrawn_at %} <span class="pill pill-alert">Retiré du marché</span>{% endif %}<small class="text-muted d-block">{{ medicine.Dci|default:"" }}</small></span></td>
+                    <td><span><strong>{{ medicine.Nom }}</strong>{% if medicine.withdrawn_at %} <span class="pill pill-alert">Retiré du marché</span>{% endif %}<small class="text-muted block">{{ medicine.Dci|default:"" }}</small></span></td>
                     <td data-label="Dosage">{{ medicine.Dosage|default:"-" }}</td>
                     <td data-label="Conditionnement">{{ medicine.Conditionnement|default:"-" }}</td>
                     <td data-label="Prix (DA)" class="text-end">{{ medicine.Prix|default:"-" }}</td>
                     <td><div class="row-actions">
                         <a href="{% url 'dashboard:medicine_update' pk=medicine.pk %}" class="btn btn-sm btn-outline-secondary">Modifier</a>
-                        <form method="post" action="{% url 'dashboard:medicine_withdraw' pk=medicine.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary text-nowrap">{% if medicine.withdrawn_at %}Remettre{% else %}Retirer{% endif %}</button></form>
+                        <form method="post" action="{% url 'dashboard:medicine_withdraw' pk=medicine.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary whitespace-nowrap">{% if medicine.withdrawn_at %}Remettre{% else %}Retirer{% endif %}</button></form>
                     </div></td>
                 </tr>
                 {% empty %}<tr><td colspan="5" class="text-muted">Aucun médicament.</td></tr>{% endfor %}

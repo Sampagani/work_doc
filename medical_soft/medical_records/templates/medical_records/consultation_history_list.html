@@ -37,7 +37,7 @@
             <div>
                 <h3>Analyses et résultats</h3>
                 {% for batch in visit.analyses_tests.all %}
-                <ul class="plain">{% for result in batch.test_results.all %}<li>{% if result.medical_test %}{{ result.medical_test.name_fr|default:result.medical_test.name_en }}{% else %}Analyse sans nom{% endif %} : {% if result.test_result is not None and result.test_result != "" %}<strong>{{ result.display }}</strong> {% include 'analyses/_flag.html' %}{% else %}<span class="text-muted">en attente</span>{% endif %}{% if result.normal_text %}<small class="text-muted d-block">Normales : {{ result.normal_text }}</small>{% endif %}</li>{% empty %}<li class="text-muted">Aucun résultat pour cette demande (n° {{ batch.id }}).</li>{% endfor %}</ul>
+                <ul class="plain">{% for result in batch.test_results.all %}<li>{% if result.medical_test %}{{ result.medical_test.name_fr|default:result.medical_test.name_en }}{% else %}Analyse sans nom{% endif %} : {% if result.test_result is not None and result.test_result != "" %}<strong>{{ result.display }}</strong> {% include 'analyses/_flag.html' %}{% else %}<span class="text-muted">en attente</span>{% endif %}{% if result.normal_text %}<small class="text-muted block">Normales : {{ result.normal_text }}</small>{% endif %}</li>{% empty %}<li class="text-muted">Aucun résultat pour cette demande (n° {{ batch.id }}).</li>{% endfor %}</ul>
                 {% empty %}<p class="text-muted">Aucune analyse demandée.</p>{% endfor %}
                 <h3 class="form-section">Ordonnances</h3>
                 {% for prescription in visit.prescriptions.all %}

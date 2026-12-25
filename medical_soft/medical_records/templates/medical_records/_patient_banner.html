@@ -2,10 +2,10 @@
 {% if head %}{% include 'medical_records/_record_head.html' %}{% endif %}
 <div class="patient-banner" id="patient-banner">
     {% if patient.archived_at %}
-    <div class="alert alert-secondary d-flex flex-wrap align-items-center gap-2 py-2 mb-2">
+    <div class="alert alert-secondary flex flex-wrap items-center gap-2 py-2 mb-2">
         <span><i class="fas fa-box-archive me-1"></i><strong>Dossier archivé</strong> le {{ patient.archived_at|date:"d/m/Y" }}{% if patient.archived_by %} par {{ patient.archived_by }}{% endif %}.</span>
         {% if can_restore %}
-        <form method="post" action="{% url 'medical_records:patient_restore' pk=patient.pk %}" class="d-inline">
+        <form method="post" action="{% url 'medical_records:patient_restore' pk=patient.pk %}" class="inline">
             {% csrf_token %}
             <button type="submit" class="btn btn-sm btn-outline-secondary">Restaurer</button>
         </form>

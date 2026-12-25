@@ -9,10 +9,10 @@
         {% csrf_token %}
         <div class="panel"><div class="panel-body">
             {% for row in rows %}
-            <div class="row align-items-center mb-3">
-                <div class="col-lg-5"><label for="id_test_result_{{ row.result.pk }}" class="form-label fw-bold mb-0">{{ row.result.medical_test.name_fr }}</label>
-                    {% if row.normal %}<small class="text-muted d-block">Valeurs normales : {{ row.normal }}</small>{% endif %}</div>
-                <div class="col-lg-7">
+            <div class="grid grid-cols-12 gap-x-6 items-center mb-4">
+                <div class="col-span-12 lg:col-span-5"><label for="id_test_result_{{ row.result.pk }}" class="form-label font-bold mb-0">{{ row.result.medical_test.name_fr }}</label>
+                    {% if row.normal %}<small class="text-muted block">Valeurs normales : {{ row.normal }}</small>{% endif %}</div>
+                <div class="col-span-12 lg:col-span-7">
                     {% if row.result.medical_test.is_imaging %}
                     <textarea class="form-control" rows="4" name="test_result_{{ row.result.pk }}" id="id_test_result_{{ row.result.pk }}">{{ row.result.test_result|default_if_none:"" }}</textarea>
                     {% else %}
@@ -22,7 +22,7 @@
             </div>
             {% empty %}<p class="text-muted">Aucune analyse dans cette demande.</p>{% endfor %}
             <p class="text-muted">Vérifiez que l'unité affichée est bien celle du laboratoire. Un nombre est comparé aux valeurs normales ; un texte (« négatif ») est gardé tel quel.</p>
-            <label class="form-label fw-bold" for="documents">Compte rendu du laboratoire</label>
+            <label class="form-label font-bold" for="documents">Compte rendu du laboratoire</label>
             <input type="file" class="form-control" id="documents" name="documents" accept=".pdf,.jpg,.jpeg,.png" multiple>
             <small class="text-muted">PDF, JPEG ou PNG.{% for document in analyses_test.documents.all %} Déjà joint : {{ document.name }}.{% endfor %}</small>
             <div class="form-actions">

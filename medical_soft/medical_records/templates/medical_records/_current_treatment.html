@@ -2,11 +2,11 @@
     <div class="panel-head"><h2>Traitement en cours</h2></div>
     <div class="panel-body">
         {% if alert %}
-        <div class="alert {% if ended %}alert-danger{% else %}alert-warning{% endif %} d-flex flex-wrap align-items-center gap-2 py-2">
+        <div class="alert {% if ended %}alert-danger{% else %}alert-warning{% endif %} flex flex-wrap items-center gap-2 py-2">
             <span><i class="fas fa-clock me-1"></i>Traitement au long cours {% if ended %}terminé{% else %}à renouveler avant{% endif %} le {{ alert.treatment_until|date:"d/m/Y" }}.</span>
             {% if can_edit and open_consultation and open_consultation.pk != alert.consultation_id %}
             <form method="post" action="{% url 'prescriptions:prescription_renew' pk=alert.pk %}" onsubmit="this.querySelector('button').disabled = true">{% csrf_token %}
-                <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-rotate me-1"></i>Renouveler</button></form>
+                <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-rotate"></i>Renouveler</button></form>
             {% endif %}
         </div>
         {% endif %}

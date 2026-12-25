@@ -12,7 +12,7 @@
             <tbody>
                 {% for analyses_test in analyses_tests %}
                 <tr>
-                    <td class="text-nowrap"><span><a href="{% url 'analyses:analyses_test_detail' pk=analyses_test.pk %}" class="row-name">{{ analyses_test.created_at|date:"d/m/Y" }}</a><small class="text-muted d-block">{{ analyses_test.get_kind_display }}{% if analyses_test.documents.all %}, {{ analyses_test.documents.all|length }} document{{ analyses_test.documents.all|length|pluralize }}{% endif %}</small></span></td>
+                    <td class="whitespace-nowrap"><span><a href="{% url 'analyses:analyses_test_detail' pk=analyses_test.pk %}" class="row-name">{{ analyses_test.created_at|date:"d/m/Y" }}</a><small class="text-muted block">{{ analyses_test.get_kind_display }}{% if analyses_test.documents.all %}, {{ analyses_test.documents.all|length }} document{{ analyses_test.documents.all|length|pluralize }}{% endif %}</small></span></td>
                     <td data-label="État"><span>{% include 'analyses/_status.html' with order=analyses_test %}</span></td>
                     <td><ul class="plain">{% for result in analyses_test.test_results.all %}<li><strong>{{ result.medical_test.name_fr }} :</strong> <span{% if not result.test_result %} class="text-muted"{% endif %}>{{ result.display|default:"En attente" }}</span> {% include 'analyses/_flag.html' %}</li>{% empty %}<li class="text-muted">Aucune analyse dans cette demande.</li>{% endfor %}</ul></td>
                     <td><div class="row-actions">

@@ -1,6 +1,6 @@
 {% if allergy_alert %}
 <div class="alert alert-danger" id="allergy-alert" role="alert">
-    <h2 class="fs-5 fw-bold"><i class="fas fa-triangle-exclamation me-1"></i>Allergie : ordonnance bloquée</h2>
+    <h2 class="text-xl font-bold"><i class="fas fa-triangle-exclamation me-1"></i>Allergie : ordonnance bloquée</h2>
     <ul>
         {% for medicine, allergy in allergy_alert.conflicts %}
         <li><strong>{{ medicine.Nom }}</strong> ({{ medicine.Dci|default:"DCI non renseignée" }}) correspond à l'allergie « <strong>{{ allergy }}</strong> ».</li>
@@ -10,7 +10,7 @@
     <div class="form-check">
         <input type="checkbox" class="form-check-input" id="confirm-allergy"
                onchange="document.querySelectorAll('.confirmed-allergy').forEach(i => i.disabled = !this.checked)">
-        <label class="form-check-label fw-bold" for="confirm-allergy">J'ai vu cette alerte et je prescris quand même.</label>
+        <label class="form-check-label font-bold" for="confirm-allergy">J'ai vu cette alerte et je prescris quand même.</label>
     </div>
     {% for pair in allergy_alert.pairs %}<input type="hidden" name="confirmed_allergy" value="{{ pair }}" class="confirmed-allergy" disabled>{% endfor %}
 </div>

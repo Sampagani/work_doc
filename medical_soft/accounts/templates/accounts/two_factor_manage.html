@@ -9,5 +9,5 @@
     <button class="btn btn-primary">Créer de nouveaux codes de secours</button>
     {% if not required %}<button class="btn btn-outline-danger" formaction="{% url 'accounts:two_factor_disable' %}">Désactiver</button>{% endif %}
 </form>
-<a class="d-block mt-3" href="{% url 'home' %}">Retour à l'accueil</a>
+<a class="block mt-4" href="{% url 'home' %}">Retour à l'accueil</a>
 {% endblock %}

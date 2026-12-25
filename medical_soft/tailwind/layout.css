@@ -161,8 +161,8 @@ body { background: var(--color-page); color: var(--color-text); font-family: var
 }
 @media (max-width: 575.98px) {
     .main-page-content-wrapper h2 { font-size: 1.4rem; }
-    .main-page-content-wrapper .nav.choices { flex-wrap: nowrap; overflow-x: auto; }
-    .main-page-content-wrapper .nav.choices .nav-link { white-space: nowrap; }
+    .main-page-content-wrapper .choices[role=tablist] { flex-wrap: nowrap; overflow-x: auto; }
+    .main-page-content-wrapper .choices[role=tablist] button { white-space: nowrap; }
     .main-page-content-wrapper .btn:not(.btn-sm) { margin-bottom: .35rem; }
     .main-page-content-wrapper :is(.input-group, .filters, .form-actions) .btn { margin-bottom: 0; }
     .main-page-content-wrapper input, .main-page-content-wrapper select, .main-page-content-wrapper textarea { font-size: 16px; } /* iPhone : évite le zoom automatique */

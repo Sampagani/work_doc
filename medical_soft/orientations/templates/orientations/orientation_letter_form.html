@@ -9,12 +9,12 @@
             {% csrf_token %}
             {% bootstrap_form_errors form type='non_fields' %}
             {% bootstrap_field form.colleague %}
-            <button type="button" class="btn btn-sm btn-outline-secondary mb-3" data-open="colleague-window">Ajouter un confrère au carnet</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary mb-4" data-open="colleague-window">Ajouter un confrère au carnet</button>
             {% bootstrap_field form.patient_age %}
-            {% bootstrap_field form.object_of_orientation %}<button type="button" class="btn btn-outline-secondary mb-3 record-button" data-target="{{ form.object_of_orientation.id_for_label }}" title="Dicter"><i class="fas fa-microphone me-2"></i>Dicter</button>
-            {% bootstrap_field form.motif %}<button type="button" class="btn btn-outline-secondary mb-3 record-button" data-target="{{ form.motif.id_for_label }}" title="Dicter"><i class="fas fa-microphone me-2"></i>Dicter</button>
-            {% bootstrap_field form.atcds %}<button type="button" class="btn btn-outline-secondary mb-3 record-button" data-target="{{ form.atcds.id_for_label }}" title="Dicter"><i class="fas fa-microphone me-2"></i>Dicter</button>
-            <fieldset class="mb-3"><legend class="fs-6 fw-bold">Joindre à la lettre</legend>
+            {% bootstrap_field form.object_of_orientation %}<button type="button" class="btn btn-outline-secondary mb-4 record-button" data-target="{{ form.object_of_orientation.id_for_label }}" title="Dicter"><i class="fas fa-microphone"></i>Dicter</button>
+            {% bootstrap_field form.motif %}<button type="button" class="btn btn-outline-secondary mb-4 record-button" data-target="{{ form.motif.id_for_label }}" title="Dicter"><i class="fas fa-microphone"></i>Dicter</button>
+            {% bootstrap_field form.atcds %}<button type="button" class="btn btn-outline-secondary mb-4 record-button" data-target="{{ form.atcds.id_for_label }}" title="Dicter"><i class="fas fa-microphone"></i>Dicter</button>
+            <fieldset class="mb-4"><legend class="text-base font-bold">Joindre à la lettre</legend>
                 {% bootstrap_field form.with_treatment %}
                 {% bootstrap_field form.with_analyses %}
                 {% if has_ecg %}{% bootstrap_field form.with_ecg %}{% else %}<p class="text-muted">Aucun ECG dans le dossier.</p>{% endif %}

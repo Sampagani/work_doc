@@ -9,8 +9,8 @@
     <td data-label="Statut"><span class="pill {{ appointment.color }}">{{ appointment.get_status_display }}</span></td>
     <td><div class="flex flex-wrap justify-end gap-1.5 max-md:pt-2">
         <div class="relative">
-            <button class="btn btn-sm btn-outline-primary" type="button" id="status-{{ appointment.pk }}" data-bs-toggle="dropdown" aria-expanded="false">Statut <i class="fas fa-caret-down" aria-hidden="true"></i></button>
-            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="status-{{ appointment.pk }}">
+            <button class="btn btn-sm btn-outline-primary" type="button" id="status-{{ appointment.pk }}" data-menu aria-expanded="false">Statut <i class="fas fa-caret-down" aria-hidden="true"></i></button>
+            <ul class="dropdown-menu" aria-labelledby="status-{{ appointment.pk }}">
                 {% for value, label in appointment.STATUS_CHOICES %}{% if value != appointment.status %}<li><form method="post" action="{% url 'appointments:appointment_status_update' pk=appointment.pk status=value %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" class="dropdown-item">{{ label }}</button></form></li>{% endif %}{% endfor %}
             </ul>
         </div>

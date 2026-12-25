@@ -4,9 +4,9 @@
 
 {% block content %}
 <div class="view">
-    <ul class="nav choices">
-        <li class="nav-item"><a class="nav-link {% if not active_type %}active{% endif %}" href="?">Tout</a></li>
-        {% for name, label, icon in event_types %}<li class="nav-item"><a class="nav-link {% if active_type == name %}active{% endif %}" href="?type={{ name }}"><i class="fas {{ icon }} me-1"></i>{{ label }}</a></li>{% endfor %}
+    <ul class="choices">
+        <li><a{% if not active_type %} aria-current="page"{% endif %} href="?">Tout</a></li>
+        {% for name, label, icon in event_types %}<li><a{% if active_type == name %} aria-current="page"{% endif %} href="?type={{ name }}"><i class="fas {{ icon }} me-1"></i>{{ label }}</a></li>{% endfor %}
     </ul>
     <div class="timeline-list">
         {% for event in page_obj %}
@@ -14,7 +14,7 @@
             <span class="timeline-icon"><i class="fas {{ event.icon }}"></i></span>
             <small class="text-muted">{{ event.at|date:"d/m/Y" }}{% if event.kind != 'vaccine' %} {{ event.at|date:"H:i" }}{% endif %}</small>
             <div><strong>{% if event.url_name %}<a href="{% url event.url_name event.pk %}">{{ event.title }}</a>{% elif event.url %}<a href="{{ event.url }}" target="_blank" rel="noopener">{{ event.title }}</a>{% else %}{{ event.title }}{% endif %}</strong></div>
-            {% if event.detail %}<div class="small">{{ event.detail|truncatechars:300 }}</div>{% endif %}
+            {% if event.detail %}<div class="text-sm">{{ event.detail|truncatechars:300 }}</div>{% endif %}
         </div>
         {% empty %}<p class="text-muted">Rien à afficher.</p>{% endfor %}
     </div>

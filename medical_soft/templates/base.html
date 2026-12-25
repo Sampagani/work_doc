@@ -8,8 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>{% block title %}Medical Soft{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'fontawesome/css/all.min.css' %}">
-    {% block page_styles %}{% include 'includes/head_styles.html' %}
-    <link rel="stylesheet" href="{% static 'css/pages.css' %}">{% endblock %}
+    {% include 'includes/head_styles.html' %}
     <script src="{% static 'js/jquery-3.6.0.min.js' %}"></script>
     <script src="{% static 'chartjs/chart.min.js' %}"></script>
 
@@ -27,9 +26,9 @@
     <div class="messages-container">
         {% if messages %}
             {% for message in messages %}
-            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            <div class="alert alert-{{ message.tags }} alert-dismissible" role="alert">
                     {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+                <button type="button" class="btn-close" data-dismiss aria-label="Fermer"></button>
             </div>
             {% endfor %}
         {% endif %}
@@ -42,7 +41,7 @@
         {% endblock %}
     </div>
 
-    <script src="{% static 'bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+    <script src="{% static 'js/ui.js' %}"></script>
 
     {% if user.is_authenticated %}{% include 'includes/windows.html' %}<script src="{% static 'js/windows.js' %}"></script>{% include 'includes/session_timeout.html' %}<script src="{% static 'js/sidebar.js' %}"></script><script src="{% static 'js/unread.js' %}" data-url="{% url 'messaging:unread_count' %}"></script>{% endif %}
     {% block scripts %}{% endblock %}

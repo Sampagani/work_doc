@@ -1,19 +1,19 @@
-<div class="item-form border rounded p-3 mb-2">
+<div class="item-form border border-border rounded-md p-4 mb-2">
     {{ form.id }}{{ form.medicine }}{{ form.medicine_search }}
-    <div class="d-flex align-items-center gap-2 mb-2">
+    <div class="flex items-center gap-2 mb-2">
         <strong class="medicine-name"></strong><span class="change-badge pill"></span>
         <button type="button" class="btn btn-outline-danger btn-sm ms-auto remove-item">Retirer</button>
     </div>
-    <div class="row g-2">
-        <div class="col-3 col-lg-1"><label class="small" for="{{ form.morning.id_for_label }}">Matin</label>{{ form.morning }}</div>
-        <div class="col-3 col-lg-1"><label class="small" for="{{ form.noon.id_for_label }}">Midi</label>{{ form.noon }}</div>
-        <div class="col-3 col-lg-1"><label class="small" for="{{ form.evening.id_for_label }}">Soir</label>{{ form.evening }}</div>
-        <div class="col-3 col-lg-1"><label class="small" for="{{ form.bedtime.id_for_label }}">Coucher</label>{{ form.bedtime }}</div>
-        <div class="col-6 col-lg-1"><label class="small" for="{{ form.dosage.id_for_label }}">Total</label>{{ form.dosage }}</div>
-        <div class="col-6 col-lg-2"><label class="small" for="{{ form.form.id_for_label }}">Forme</label>{{ form.form }}</div>
-        <div class="col-6 col-lg-1"><label class="small" for="{{ form.frequency.id_for_label }}">Par</label>{{ form.frequency }}</div>
-        <div class="col-6 col-lg-2"><label class="small" for="{{ form.quantity.id_for_label }}">Durée</label>{{ form.quantity }}</div>
-        <div class="col-12 col-lg-2"><label class="small" for="{{ form.instructions.id_for_label }}">Instructions</label>{{ form.instructions }}</div>
+    <div class="grid grid-cols-12 gap-2">
+        <div class="col-span-3 lg:col-span-1"><label class="text-sm" for="{{ form.morning.id_for_label }}">Matin</label>{{ form.morning }}</div>
+        <div class="col-span-3 lg:col-span-1"><label class="text-sm" for="{{ form.noon.id_for_label }}">Midi</label>{{ form.noon }}</div>
+        <div class="col-span-3 lg:col-span-1"><label class="text-sm" for="{{ form.evening.id_for_label }}">Soir</label>{{ form.evening }}</div>
+        <div class="col-span-3 lg:col-span-1"><label class="text-sm" for="{{ form.bedtime.id_for_label }}">Coucher</label>{{ form.bedtime }}</div>
+        <div class="col-span-6 lg:col-span-1"><label class="text-sm" for="{{ form.dosage.id_for_label }}">Total</label>{{ form.dosage }}</div>
+        <div class="col-span-6 lg:col-span-2"><label class="text-sm" for="{{ form.form.id_for_label }}">Forme</label>{{ form.form }}</div>
+        <div class="col-span-6 lg:col-span-1"><label class="text-sm" for="{{ form.frequency.id_for_label }}">Par</label>{{ form.frequency }}</div>
+        <div class="col-span-6 lg:col-span-2"><label class="text-sm" for="{{ form.quantity.id_for_label }}">Durée</label>{{ form.quantity }}</div>
+        <div class="col-span-12 lg:col-span-2"><label class="text-sm" for="{{ form.instructions.id_for_label }}">Instructions</label>{{ form.instructions }}</div>
     </div>
-    {% if form.errors %}<div class="text-danger small mt-1">{% for errors in form.errors.values %}{{ errors|join:" " }} {% endfor %}</div>{% endif %}
+    {% if form.errors %}<div class="text-danger text-sm mt-1">{% for errors in form.errors.values %}{{ errors|join:" " }} {% endfor %}</div>{% endif %}
 </div>

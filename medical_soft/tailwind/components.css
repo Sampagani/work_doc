@@ -1,33 +1,68 @@
 /* 3. Éléments réutilisés sur plusieurs pages. */
 
-/* Bootstrap aux couleurs du cabinet */
-a { color: var(--color-action); }
-a:hover { color: var(--color-action-strong); }
-.text-muted { color: var(--color-text-muted) !important; }
-.btn { border-radius: var(--radius); }
-.btn-primary, .btn-outline-primary:hover, .btn-outline-primary.active, .btn-check:checked + .btn-outline-primary { border-color: var(--color-action); background: var(--color-action); color: var(--color-on-dark); }
-.btn-primary:hover, .btn-primary:focus, .btn-primary:active, .btn-primary:disabled { border-color: var(--color-action-strong); background: var(--color-action-strong); color: var(--color-on-dark); }
-.btn-outline-primary { border-color: var(--color-action); color: var(--color-action); }
-.btn-outline-secondary { border-color: var(--color-field); background: var(--color-surface); color: var(--color-text); }
-.btn-outline-secondary:hover, .btn-outline-secondary:focus { border-color: var(--color-field); background: var(--color-surface-strong); color: var(--color-text); }
-.btn-danger { border-color: var(--color-danger); background: var(--color-danger); }
-.btn-outline-danger { border-color: var(--color-danger); color: var(--color-danger); }
-.btn-outline-danger:hover { background: var(--color-danger); }
-.btn-link { color: var(--color-action); }
-.text-success { color: var(--color-success-text) !important; }
-.text-danger { color: var(--color-danger) !important; }
-.alert { border-radius: var(--radius); }
-.alert-info { border-color: var(--color-selected-line); background: var(--color-selected); color: var(--color-text); }
+/* Boutons */
+.btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-transparent px-3 py-1.5 text-center font-semibold no-underline; }
+.btn:disabled, .btn.disabled { @apply pointer-events-none opacity-65; }
+.btn-sm { @apply min-h-8 gap-1.5 px-2 py-1 text-sm font-normal; }
+.btn.text-start { @apply justify-start; }
+.btn-primary { @apply border-action bg-action text-on-dark hover:border-menu hover:bg-menu hover:text-on-dark; }
+.btn-outline-primary { @apply border-action bg-surface text-action hover:bg-action hover:text-on-dark; }
+.btn-outline-secondary { @apply border-field bg-surface text-text hover:bg-strong hover:text-text; }
+.btn-outline-danger { @apply border-danger bg-surface text-danger hover:bg-danger hover:text-on-dark; }
+.btn-danger { @apply border-danger bg-danger text-on-dark hover:text-on-dark hover:brightness-90; }
+.btn-link { @apply min-h-0 font-normal text-action underline; }
+.btn-group { @apply inline-flex; }
+.btn-group > .btn { @apply rounded-none not-first:-ml-px first:rounded-l-md last:rounded-r-md; }
+.btn-close { @apply inline-flex size-8 flex-none items-center justify-center rounded-md; }
+.btn-close::before { content: '\00d7'; font-size: 1.5rem; line-height: 1; }
+
+/* Champs. Les noms (form-control, is-invalid…) sont ceux que Django écrit dans les formulaires. */
+.form-label { @apply mb-2 font-semibold; }
+.form-control, .form-select { @apply block w-full rounded-md border border-field bg-surface px-3 py-1.5 text-text; }
+.form-control:focus, .form-select:focus { @apply border-action outline-none; box-shadow: 0 0 0 .2rem var(--color-border); }
+.form-control:disabled, .form-select:disabled, .form-control[readonly] { @apply bg-strong opacity-100; }
+.form-control::placeholder { @apply text-muted; }
+.form-select:not([multiple], [size]) { @apply appearance-none pr-9; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2310233f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 5 6 6 6-6'/%3E%3C/svg%3E"); background-position: right .75rem center; background-repeat: no-repeat; background-size: 16px 12px; }
+.form-control-sm, .form-select-sm { @apply px-2 py-1 text-sm; }
+.form-control[type=file] { @apply p-1.5; }
+.form-control::file-selector-button { @apply mr-3 rounded-md bg-strong px-3 py-1 text-text; }
+.form-control[type=color] { @apply w-12 p-1.5; }
+.form-text { @apply mt-1 text-sm text-muted; }
+.form-control.is-invalid, .form-select.is-invalid, .form-check-input.is-invalid { @apply border-danger; }
+.invalid-feedback { @apply mt-1 text-sm text-danger; }
+.form-check { @apply mb-0.5 min-h-6 pl-6; }
+.form-check-inline { @apply mr-4 inline-block; }
+.form-check-input { @apply float-left mt-1 -ml-6 size-4; accent-color: var(--color-action); }
+.input-group { @apply relative flex w-full flex-wrap items-stretch; }
+.input-group > .form-control, .input-group > .form-select { @apply w-[1%] min-w-0 flex-auto; }
+.input-group > :not(:first-child) { @apply -ml-px rounded-l-none; }
+.input-group > :not(:last-child) { @apply rounded-r-none; }
+.input-group-text { @apply flex items-center rounded-md border border-field bg-strong px-3 whitespace-nowrap; }
+
+/* Messages dans la page */
+.alert { @apply relative mb-2 rounded-md border border-border bg-surface p-4; }
+.alert-dismissible { @apply pr-12; }
+.alert .btn-close { @apply absolute top-2 right-2 size-11; }
+.alert-info { border-color: var(--color-selected-line); background: var(--color-selected); }
+.alert-secondary { @apply bg-strong; }
 .alert-success { border-color: var(--color-success-soft); background: var(--color-success-soft); color: var(--color-success-text); }
 .alert-warning { border-color: var(--color-warning-line); background: var(--color-warning-soft); color: var(--color-warning-text); }
-.alert-danger { border-color: var(--color-danger); background: var(--color-danger-soft); color: var(--color-danger-text); }
-.alert-info a { color: var(--color-action-strong); }
-.form-control, .form-select { border-radius: var(--radius); }
-.form-control, .form-select, .form-check-input { border-color: var(--color-field); color: var(--color-text); }
-.form-control:focus, .form-select:focus, .form-check-input:focus { border-color: var(--color-action); box-shadow: 0 0 0 .2rem var(--color-border); }
-.form-check-input:checked { border-color: var(--color-action); background-color: var(--color-action); }
-.page-item.active .page-link, .dropdown-item.active, .dropdown-item:active, .list-group-item.active { border-color: var(--color-action); background-color: var(--color-action); color: var(--color-on-dark); }
-.page-link { color: var(--color-action); }
+.alert-danger, .alert-error { border-color: var(--color-danger); background: var(--color-danger-soft); color: var(--color-danger-text); }
+.alert a:not(.btn) { @apply font-semibold text-inherit; }
+
+/* Menu d'un bouton (data-menu, static/js/ui.js), liste de choix, numéros de page */
+.dropdown-menu { @apply absolute top-full right-0 z-[1000] mt-0.5 mb-0 hidden min-w-44 list-none rounded-md border border-border bg-surface px-0 py-1.5; box-shadow: var(--shadow-raised); }
+.dropdown-menu.show { @apply block; }
+.dropdown-item { @apply block w-full px-4 py-2 text-left whitespace-nowrap text-text no-underline hover:bg-selected; }
+.list-group { @apply mb-0 flex list-none flex-col rounded-md p-0; }
+.list-group-item { @apply block w-full border border-border bg-surface px-4 py-2 text-left text-text no-underline not-first:border-t-0 first:rounded-t-[inherit] last:rounded-b-[inherit]; }
+.list-group-item:is(a, button, label):hover { @apply bg-selected; }
+.list-group-item.active { @apply bg-action text-on-dark; }
+.list-group-item small { @apply block text-muted; }
+.pagination { @apply mb-0 flex list-none p-0; }
+.page-link { @apply -ml-px block border border-border bg-surface px-3 py-2 no-underline hover:bg-strong; }
+.page-item.active .page-link { @apply border-action bg-action text-on-dark; }
+.page-item.disabled .page-link { @apply text-muted; }
 
 /* Bandeau de sécurité du patient : reste visible pendant le défilement, en haut de l'écran. */
 .patient-banner { position: sticky; top: 0; z-index: 1010; margin: 0 var(--page-gap) 1rem; }
@@ -43,7 +78,6 @@ a:hover { color: var(--color-action-strong); }
 .avatar-xl { width: 80px; height: 80px; font-size: 1.7rem; }
 
 /* Messages de l'application, en bas : ils ne cachent jamais le bandeau des allergies. */
-.alert { margin-bottom: .5rem; }
 .messages-container { position: fixed; right: 15px; bottom: 15px; z-index: 1050; max-width: 400px; }
 @media (max-width: 991.98px) { .messages-container { bottom: calc(var(--phone-menu-height) + env(safe-area-inset-bottom) + .5rem); left: 15px; max-width: none; } }
 .session-warning { position: fixed; top: 1rem; left: 50%; z-index: 2000; max-width: 24rem; transform: translateX(-50%); }
@@ -51,7 +85,6 @@ a:hover { color: var(--color-action-strong); }
 /* Page : « view » autour, « panel » pour chaque partie. */
 .view { display: flex; flex-direction: column; gap: 1.35rem; padding: 1rem var(--page-gap) 1.5rem; }
 .view > .alert { margin: 0; }
-.view .btn:not(.btn-sm):not(.btn-link) { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; font-weight: 600; }
 .view-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; }
 .view-head h1 { margin: 0; font-size: 2.1rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; }
 .view-head p { margin: .25rem 0 0; color: var(--color-text-muted); font-size: 1.1rem; }
@@ -87,7 +120,7 @@ a:hover { color: var(--color-action-strong); }
 .lines { margin: 0; padding: 0; list-style: none; }
 .lines li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem 1.25rem; border-top: 1px solid var(--color-surface-strong); }
 .lines li > * { min-width: 0; }
-.lines li > :last-child:not(:first-child):not(.flex-grow-1), .lines li > form { flex: none; }
+.lines li > :last-child:not(:first-child):not(.grow), .lines li > form { flex: none; }
 .lines time { margin-right: .5rem; font-weight: 700; }
 .lines small { display: block; color: var(--color-text-muted); font-size: .92rem; }
 .panel.lines { overflow: hidden; }
@@ -108,7 +141,7 @@ a:hover { color: var(--color-action-strong); }
 .record-button.recording { border-color: var(--color-now); background: var(--color-now); color: var(--color-menu); }
 
 /* Fenêtre : la même pour confirmer, demander un motif ou choisir dans une liste (static/js/windows.js). */
-.window { width: min(32rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); padding: 0; overflow: hidden; border: 0; border-radius: var(--radius-large); background: var(--color-surface); box-shadow: var(--shadow-raised); color: var(--color-text); }
+.window { margin: auto; width: min(32rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); padding: 0; overflow: hidden; border: 0; border-radius: var(--radius-large); background: var(--color-surface); box-shadow: var(--shadow-raised); color: var(--color-text); }
 .window[open] { display: flex; flex-direction: column; }
 .window-wide { width: min(50rem, calc(100vw - 2rem)); }
 .window::backdrop { background: rgba(0, 0, 0, .5); }
@@ -117,7 +150,6 @@ a:hover { color: var(--color-action-strong); }
 .window-body { padding: .5rem 1.25rem 1rem; overflow-y: auto; }
 .window-body > :last-child { margin-bottom: 0; }
 .window-foot { padding: 0 1.25rem 1.25rem; }
-.window .btn:not(.btn-sm) { min-height: 2.75rem; font-weight: 600; }
 .window video { width: 100%; height: auto; background: var(--color-surface-strong); }
 
 /* Boutons d'un formulaire, en bas à gauche : enregistrer, annuler. Supprimer se met à l'opposé (ms-auto). */
@@ -143,16 +175,15 @@ a:hover { color: var(--color-action-strong); }
 .break-long-words { overflow-wrap: anywhere; }
 
 /* Étiquettes d'un formulaire et recherche au-dessus d'une liste */
-.form-label { font-weight: 600; }
-.view .form-control:not(.form-control-sm):not(textarea), .view .form-select:not(.form-select-sm) { min-height: 2.75rem; }
+.form-control:not(.form-control-sm, textarea), .form-select:not(.form-select-sm) { min-height: 2.75rem; }
 .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; }
 .filters .form-label { margin-bottom: .25rem; }
 .filters > div { min-width: 0; }
 .filters .grow { flex: 1 1 12rem; }
-.choices { display: inline-flex; flex-wrap: wrap; align-self: flex-start; gap: 2px; max-width: 100%; padding: 3px; border: 1px solid var(--color-border); border-radius: var(--radius-large); background: var(--color-surface); }
-.choices a, .choices .nav-link { display: flex; border: 0; background: none; align-items: center; min-height: 2.5rem; padding: 0 .9rem; border-radius: var(--radius); color: var(--color-text); font-weight: 600; text-decoration: none; }
-.choices a:hover, .choices .nav-link:hover { background: var(--color-surface-strong); }
-.choices a[aria-current], .choices .nav-link.active { background: var(--color-action); color: var(--color-on-dark); }
+.choices { list-style: none; margin: 0; display: inline-flex; flex-wrap: wrap; align-self: flex-start; gap: 2px; max-width: 100%; padding: 3px; border: 1px solid var(--color-border); border-radius: var(--radius-large); background: var(--color-surface); }
+.choices :is(a, button) { display: flex; border: 0; background: none; align-items: center; min-height: 2.5rem; padding: 0 .9rem; border-radius: var(--radius); color: var(--color-text); font-weight: 600; text-decoration: none; }
+.choices :is(a, button):hover { background: var(--color-surface-strong); }
+.choices a[aria-current], .choices button[aria-selected=true] { background: var(--color-action); color: var(--color-on-dark); }
 
 /* Quelques chiffres côte à côte */
 .figures { display: flex; flex-wrap: wrap; gap: 1px; overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-large); background: var(--color-border); }
@@ -162,20 +193,19 @@ a:hover { color: var(--color-action-strong); }
 .figures small { display: block; }
 
 /* Tableaux */
-.table { margin: 0; color: var(--color-text); }
-.table > :not(:last-child) > :last-child > * { border-bottom-color: var(--color-border); }
-.table > :not(caption) > * > * { padding: .75rem; border-color: var(--color-surface-strong); vertical-align: middle; }
-.table > * > tr > :first-child { padding-left: 1.25rem; }
-.table > * > tr > :last-child { padding-right: 1.25rem; }
-.table > tbody > tr:last-child > * { border-bottom: 0; }
-.table > thead > tr > * { color: var(--color-text-muted); font-size: .95rem; font-weight: 600; white-space: nowrap; }
-.table > tfoot > tr > * { border-top: 1px solid var(--color-border); border-bottom: 0; font-weight: 700; }
+.table { @apply w-full border-collapse; }
+.table > * > tr > * { @apply border-b border-strong p-3 text-left align-middle; }
+.table > tbody > tr:last-child > * { @apply border-b-0; }
+.table > thead > tr > * { @apply border-border text-[.95rem] font-semibold whitespace-nowrap text-muted; }
+.table > tfoot > tr > * { @apply border-t border-b-0 border-border font-bold; }
+.table > * > tr > :first-child { @apply pl-5; }
+.table > * > tr > :last-child { @apply pr-5; }
 .table td.text-end { font-variant-numeric: tabular-nums; }
 .table > tbody > tr.row-off > * { color: var(--color-text-muted); }
 .table > tbody > tr.row-cancelled > td:not(:last-child) { color: var(--color-text-muted); text-decoration: line-through; }
-.table-warning, .table-warning > * { --bs-table-bg: var(--color-warning-soft); color: var(--color-text); }
-.table-danger, .table-danger > * { --bs-table-bg: var(--color-danger-soft); color: var(--color-text); }
-.table-success, .table-success > * { --bs-table-bg: var(--color-success-soft); color: var(--color-text); }
+.table-warning > * { background: var(--color-warning-soft); }
+.table-danger > * { background: var(--color-danger-soft); }
+.table-success > * { background: var(--color-success-soft); }
 .panel-body .table > * > tr > :first-child { padding-left: 0; }
 .panel-body .table > * > tr > :last-child { padding-right: 0; }
 .panel-table { overflow-x: auto; }

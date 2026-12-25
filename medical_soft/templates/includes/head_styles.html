@@ -1,5 +1,3 @@
-{# Fichiers de style communs à toutes les pages de l'application. #}
-{% load static %}<link rel="stylesheet" href="{% static 'bootstrap/css/bootstrap.min.css' %}">
-    <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
-    <link rel="stylesheet" href="{% static 'css/layout.css' %}">
-    <link rel="stylesheet" href="{% static 'css/components.css' %}">
+{# Le style de toutes les pages. Les couleurs : tokens.css. Le reste est fabriqué à partir du dossier « tailwind » (voir LISEZMOI.md). #}
+{% load static %}<link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">

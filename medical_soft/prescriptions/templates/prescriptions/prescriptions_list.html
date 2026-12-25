@@ -23,10 +23,10 @@
             <tbody>
                 {% for prescription in prescriptions %}
                 <tr{% if prescription.cancelled_at %} class="row-off"{% endif %}>
-                    <td class="text-nowrap"><span><a href="{% url 'prescriptions:prescription_detail' pk=prescription.pk %}" class="row-name">{{ prescription.created_at|date:"d/m/Y" }}</a><small class="d-block text-muted">Dr. {{ prescription.doctor.last_name|default:prescription.doctor.username }}</small></span></td>
+                    <td class="whitespace-nowrap"><span><a href="{% url 'prescriptions:prescription_detail' pk=prescription.pk %}" class="row-name">{{ prescription.created_at|date:"d/m/Y" }}</a><small class="block text-muted">Dr. {{ prescription.doctor.last_name|default:prescription.doctor.username }}</small></span></td>
                     <td data-label="Type"><span>{% if prescription.type %}<span class="pill pill-info">Spéciale</span>{% else %}<span class="pill pill-muted">Normale</span>{% endif %}
-                        {% if prescription.cancelled_at %}<span class="pill pill-muted">Annulée</span><small class="d-block">{{ prescription.cancelled_at|date:"d/m/Y" }} : {{ prescription.cancel_reason }}</small>
-                        {% elif prescription.treatment_until %}<small class="d-block">jusqu'au {{ prescription.treatment_until|date:"d/m/Y" }}</small>{% endif %}</span></td>
+                        {% if prescription.cancelled_at %}<span class="pill pill-muted">Annulée</span><small class="block">{{ prescription.cancelled_at|date:"d/m/Y" }} : {{ prescription.cancel_reason }}</small>
+                        {% elif prescription.treatment_until %}<small class="block">jusqu'au {{ prescription.treatment_until|date:"d/m/Y" }}</small>{% endif %}</span></td>
                     <td data-label="Médicaments"><ul class="plain">{% for item in prescription.items.all %}<li><strong>{{ item.medicine.Nom }}</strong> {{ item.posology }}{% if item.duration %}, {{ item.duration }}{% endif %}</li>{% empty %}<li class="text-muted">Aucun médicament</li>{% endfor %}</ul></td>
                     <td><div class="row-actions">
                         <a href="{% url 'prescriptions:prescription_detail' pk=prescription.pk %}" class="btn btn-outline-secondary btn-sm">Ouvrir</a>

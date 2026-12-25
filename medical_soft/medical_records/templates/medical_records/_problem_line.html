@@ -1,8 +1,8 @@
-<div class="d-flex flex-wrap align-items-center gap-2 border-bottom py-2">
+<div class="flex flex-wrap items-center gap-2 border-b border-border py-2">
     <strong>{{ problem.label }}</strong>
     {% if problem.code %}<span class="pill pill-muted">{{ problem.code }}</span>{% endif %}
     <span class="pill {% if problem.status == 'active' %}pill-warning{% elif problem.status == 'controlled' %}pill-info{% else %}pill-muted{% endif %}">{{ problem.get_status_display }}</span>
-    {% if problem.started_on %}<span class="text-muted small">depuis {{ problem.started_display }}</span>{% endif %}
-    {% if problem.notes %}<span class="small">{{ problem.notes }}</span>{% endif %}
+    {% if problem.started_on %}<span class="text-muted text-sm">depuis {{ problem.started_display }}</span>{% endif %}
+    {% if problem.notes %}<span class="text-sm">{{ problem.notes }}</span>{% endif %}
     {% if can_edit %}<a href="{% url 'medical_records:problem_edit' pk=problem.pk %}?next={{ next|urlencode:'' }}" class="btn btn-sm btn-outline-secondary ms-auto">Modifier</a>{% endif %}
 </div>

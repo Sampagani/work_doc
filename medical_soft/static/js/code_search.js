@@ -18,7 +18,7 @@ document.querySelectorAll('[data-code-search]').forEach(box => {
         clearTimeout(timer);
         const query = input.value.trim();
         const asked = ++latest;
-        results.classList.add('d-none');
+        results.classList.add('hidden');
         if (query.length < 2) return;
         timer = setTimeout(async () => {
             let codes = null;
@@ -33,10 +33,10 @@ document.querySelectorAll('[data-code-search]').forEach(box => {
                 results.replaceChildren(...codes.map(item => {
                     const button = document.createElement('button');
                     button.type = 'button';
-                    button.className = 'list-group-item list-group-item-action';
+                    button.className = 'list-group-item';
                     button.textContent = `${item.code} ${item.label}`;
                     button.addEventListener('click', () => {
-                        results.classList.add('d-none');
+                        results.classList.add('hidden');
                         input.value = hidden ? item.label : '';
                         setCode(item.code);
                         box.dispatchEvent(new CustomEvent('code-picked', {detail: item}));
@@ -44,13 +44,13 @@ document.querySelectorAll('[data-code-search]').forEach(box => {
                     return button;
                 }));
             }
-            results.classList.remove('d-none');
+            results.classList.remove('hidden');
         }, 200);
     });
     input.addEventListener('keydown', event => {
-        if (event.key !== 'Enter' || results.classList.contains('d-none')) return;
+        if (event.key !== 'Enter' || results.classList.contains('hidden')) return;
         event.preventDefault();
         results.querySelector('button')?.click();
     });
-    document.addEventListener('click', event => { if (!box.contains(event.target)) results.classList.add('d-none'); });
+    document.addEventListener('click', event => { if (!box.contains(event.target)) results.classList.add('hidden'); });
 });

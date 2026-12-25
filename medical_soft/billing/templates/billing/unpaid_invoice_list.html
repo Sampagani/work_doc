@@ -12,12 +12,12 @@
     {% for patient in page_obj %}
     <section class="panel">
         <div class="panel-head">
-            <div><a href="{% url 'billing:patient_invoice_list' patient.pk %}" class="row-name fs-5">{{ patient.last_name|upper }} {{ patient.first_name }}</a>
-                {% if patient.phone_number %}<a href="tel:{{ patient.phone_number }}" class="ms-2 text-nowrap">{{ patient.phone_number }}</a>{% endif %}</div>
-            <div><span class="pill {% if patient.debt_days >= 90 %}pill-alert{% elif patient.debt_days >= 30 %}pill-warning{% else %}pill-muted{% endif %}">depuis {{ patient.debt_days }} jour{{ patient.debt_days|pluralize }}</span> <strong class="ms-2 fs-5">{{ patient.total_unpaid|floatformat:2 }} DA</strong></div>
+            <div><a href="{% url 'billing:patient_invoice_list' patient.pk %}" class="row-name text-xl">{{ patient.last_name|upper }} {{ patient.first_name }}</a>
+                {% if patient.phone_number %}<a href="tel:{{ patient.phone_number }}" class="ms-2 whitespace-nowrap">{{ patient.phone_number }}</a>{% endif %}</div>
+            <div><span class="pill {% if patient.debt_days >= 90 %}pill-alert{% elif patient.debt_days >= 30 %}pill-warning{% else %}pill-muted{% endif %}">depuis {{ patient.debt_days }} jour{{ patient.debt_days|pluralize }}</span> <strong class="ms-2 text-xl">{{ patient.total_unpaid|floatformat:2 }} DA</strong></div>
         </div>
         <div class="panel-body contact-card">
-            <ul class="lines">{% for invoice in patient.unpaid_invoices %}<li><span>Facture n° {{ invoice.number }}<small>{{ invoice.invoice_date|date:"d/m/Y" }} ({{ invoice.age_days }} j)</small></span><span class="text-nowrap"><strong class="me-2">{{ invoice.unpaid_amount|floatformat:2 }} DA</strong><a href="{% url 'billing:invoice_detail' pk=invoice.pk %}" class="btn btn-sm btn-outline-primary">Encaisser</a></span></li>{% endfor %}</ul>
+            <ul class="lines">{% for invoice in patient.unpaid_invoices %}<li><span>Facture n° {{ invoice.number }}<small>{{ invoice.invoice_date|date:"d/m/Y" }} ({{ invoice.age_days }} j)</small></span><span class="whitespace-nowrap"><strong class="me-2">{{ invoice.unpaid_amount|floatformat:2 }} DA</strong><a href="{% url 'billing:invoice_detail' pk=invoice.pk %}" class="btn btn-sm btn-outline-primary">Encaisser</a></span></li>{% endfor %}</ul>
             <div class="pt-2">{% include 'billing/_reminders.html' with reminders=patient.debt_reminders.all back='unpaid' %}</div>
         </div>
     </section>

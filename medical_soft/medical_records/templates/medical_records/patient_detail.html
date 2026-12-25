@@ -17,7 +17,7 @@
                             <div class="input-group"><input type="text" class="form-control" id="test_result_{{ result.pk }}" name="test_result_{{ result.pk }}" autocomplete="off">{% if result.medical_test.unit %}<span class="input-group-text">{{ result.medical_test.unit }}</span>{% endif %}</div></div>
                         {% endfor %}
                     </div>
-                    <button type="submit" class="btn btn-primary mt-3">Enregistrer les résultats</button>
+                    <button type="submit" class="btn btn-primary mt-4">Enregistrer les résultats</button>
                 </form>
             </section>
             {% endif %}
@@ -63,7 +63,7 @@
             <section class="panel" id="patient-account">
                 <div class="panel-head"><h2>Compte et suivi</h2></div>
                 <div class="panel-body">
-                    <a href="{% url 'billing:patient_invoice_list' patient.pk %}" class="fw-bold {% if balance %}text-danger{% endif %}">{% if balance %}Reste à payer : {{ balance|floatformat:2 }} DA{% else %}Compte à jour{% endif %}</a>
+                    <a href="{% url 'billing:patient_invoice_list' patient.pk %}" class="font-bold {% if balance %}text-danger{% endif %}">{% if balance %}Reste à payer : {{ balance|floatformat:2 }} DA{% else %}Compte à jour{% endif %}</a>
                     <p class="text-muted mb-0">{% if patient.insurer %}{{ patient.insurer }}{% if patient.insurance_number %}, n° {{ patient.insurance_number }}{% endif %}{% if patient.coverage_rate is not None %}, {{ patient.coverage_rate }} %{% endif %}{% else %}Aucune assurance enregistrée{% endif %}</p>
                 </div>
                 {% if tasks %}<ul class="lines">{% for task in tasks %}<li><span>{{ task.title }}<small>{{ task.assigned_to.display_name }}, pour le {{ task.due_on|date:"d/m/Y" }}</small></span>{% if task.is_late %}<span class="pill pill-warning">En retard</span>{% endif %}</li>{% endfor %}</ul>{% endif %}

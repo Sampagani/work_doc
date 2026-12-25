@@ -26,7 +26,7 @@ document.querySelectorAll('[data-patient-picker]').forEach(box => {
                     results.replaceChildren(...patients.slice(0, 8).map(patient => {
                         const button = document.createElement('button');
                         button.type = 'button';
-                        button.className = 'list-group-item list-group-item-action py-2';
+                        button.className = 'list-group-item py-2';
                         button.textContent = `${patient.name}, ${patient.detail}`;
                         button.addEventListener('click', () => choose(patient));
                         return button;

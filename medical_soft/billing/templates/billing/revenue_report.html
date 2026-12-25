@@ -25,27 +25,27 @@
     <section class="panel">
         <div class="panel-head"><h2>Évolution</h2></div>
         <div class="panel-body">
-        <ul class="nav choices mb-3" id="revenueTab" role="tablist">
-            <li class="nav-item" role="presentation"><button class="nav-link active" id="daily-tab" data-bs-toggle="tab" data-bs-target="#daily" type="button" role="tab" aria-controls="daily" aria-selected="true">Par jour (mois en cours)</button></li>
-            <li class="nav-item" role="presentation"><button class="nav-link" id="weekly-tab" data-bs-toggle="tab" data-bs-target="#weekly" type="button" role="tab" aria-controls="weekly" aria-selected="false">Par semaine (mois en cours)</button></li>
-            <li class="nav-item" role="presentation"><button class="nav-link" id="monthly-tab" data-bs-toggle="tab" data-bs-target="#monthly" type="button" role="tab" aria-controls="monthly" aria-selected="false">Par mois (année en cours)</button></li>
+        <ul class="choices mb-4" id="revenueTab" role="tablist">
+            <li role="presentation"><button id="daily-tab" data-tab type="button" role="tab" aria-controls="daily" aria-selected="true">Par jour (mois en cours)</button></li>
+            <li role="presentation"><button id="weekly-tab" data-tab type="button" role="tab" aria-controls="weekly" aria-selected="false">Par semaine (mois en cours)</button></li>
+            <li role="presentation"><button id="monthly-tab" data-tab type="button" role="tab" aria-controls="monthly" aria-selected="false">Par mois (année en cours)</button></li>
         </ul>
-        <div class="tab-content" id="revenueTabContent">
-        <div class="tab-pane fade show active" id="daily" role="tabpanel" aria-labelledby="daily-tab">
+        <div id="revenueTabContent">
+        <div class="tab-pane" id="daily" role="tabpanel" aria-labelledby="daily-tab">
             <div class="contact-card">
                 <div class="chart-box"><canvas id="dailyRevenueChart" role="img" aria-label="Revenus par jour"></canvas></div>
                 <table class="table"><thead><tr><th>Date</th><th class="text-end">Revenus</th></tr></thead>
                     <tbody>{% for item in daily_revenue_list %}<tr><td>{{ item.date|date:"d/m/Y" }}</td><td class="text-end">{{ item.total_revenue|floatformat:2 }} DA</td></tr>{% empty %}<tr><td colspan="2" class="text-muted">Aucun revenu ce mois-ci.</td></tr>{% endfor %}</tbody></table>
             </div>
         </div>
-        <div class="tab-pane fade" id="weekly" role="tabpanel" aria-labelledby="weekly-tab">
+        <div class="tab-pane" id="weekly" role="tabpanel" aria-labelledby="weekly-tab" hidden>
             <div class="contact-card">
                 <div class="chart-box"><canvas id="weeklyRevenueChart" role="img" aria-label="Revenus par semaine"></canvas></div>
                 <table class="table"><thead><tr><th>Semaine du</th><th class="text-end">Revenus</th></tr></thead>
                     <tbody>{% for item in weekly_revenue_list %}<tr><td>{{ item.week|date:"d/m/Y" }}</td><td class="text-end">{{ item.total_revenue|floatformat:2 }} DA</td></tr>{% empty %}<tr><td colspan="2" class="text-muted">Aucun revenu ce mois-ci.</td></tr>{% endfor %}</tbody></table>
             </div>
         </div>
-        <div class="tab-pane fade" id="monthly" role="tabpanel" aria-labelledby="monthly-tab">
+        <div class="tab-pane" id="monthly" role="tabpanel" aria-labelledby="monthly-tab" hidden>
             <div class="contact-card">
                 <div class="chart-box"><canvas id="monthlyRevenueChart" role="img" aria-label="Revenus par mois"></canvas></div>
                 <table class="table"><thead><tr><th>Mois</th><th class="text-end">Revenus</th></tr></thead>
@@ -124,11 +124,11 @@
                             }
                         });
                     } else {
-                        ctx.parentElement.innerHTML = `<p class="text-center text-muted p-3">${emptyMsg}</p>`;
+                        ctx.parentElement.innerHTML = `<p class="text-center text-muted p-4">${emptyMsg}</p>`;
                     }
                 } else {
                     console.warn(`Could not find elements for chart: ${canvasId}`);
-                    if(ctx) ctx.parentElement.innerHTML = '<p class="text-center text-muted p-3">Graphique indisponible.</p>';
+                    if(ctx) ctx.parentElement.innerHTML = '<p class="text-center text-muted p-4">Graphique indisponible.</p>';
                 }
             }
 

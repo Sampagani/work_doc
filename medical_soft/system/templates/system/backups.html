@@ -7,7 +7,7 @@
 <div class="view width-form">
     <header class="view-head"><div><h1>Sauvegardes</h1></div></header>
 
-    <div class="alert {% if state.level == 'ok' %}alert-success{% elif state.level == 'warning' %}alert-warning{% else %}alert-danger{% endif %} d-flex flex-wrap justify-content-between align-items-center gap-2" id="backup-state">
+    <div class="alert {% if state.level == 'ok' %}alert-success{% elif state.level == 'warning' %}alert-warning{% else %}alert-danger{% endif %} flex flex-wrap justify-between items-center gap-2" id="backup-state">
         <span><strong>{{ state.text }}</strong>{% if state.last %}<br>Dernière réussie : {{ state.last.started_at|date:"l j F Y à H:i" }}, {{ state.last.patients }} patient{{ state.last.patients|pluralize }}, {{ state.last.files }} fichier{{ state.last.files|pluralize }}, {{ state.last.size|filesizeformat }}.{% endif %}</span>
         {% if config.key %}<form method="post" action="{% url 'system:backup_now' %}" onsubmit="const b=this.querySelector('button');b.disabled=true;b.textContent='Sauvegarde en cours…'">{% csrf_token %}<button class="btn btn-primary">Sauvegarder maintenant</button></form>{% endif %}
     </div>
@@ -18,23 +18,23 @@
         <div class="panel-body">
             {% if shown_key %}
             <p class="mb-1">Recopiez ou imprimez cette clé, puis rangez le papier <strong>hors du cabinet</strong> :</p>
-            <p class="fs-5 font-monospace fw-bold border rounded p-2 text-break" id="shown-key">{{ shown_key }}</p>
+            <p class="text-xl font-mono font-bold border border-border rounded-md p-2 wrap-anywhere" id="shown-key">{{ shown_key }}</p>
             <p>Si le poste est volé ou en panne, les sauvegardes sont illisibles sans elle. Personne ne peut la retrouver.</p>
             {% elif not config.key %}
             <p>Les sauvegardes sont chiffrées. Commencez par créer la clé qui permet de les relire.</p>
             <form method="post" action="{% url 'system:key_create' %}">{% csrf_token %}<button class="btn btn-primary">Créer la clé</button></form>
             {% endif %}
             {% if config.key and not config.key_confirmed %}
-            <form method="post" action="{% url 'system:key_confirm' %}" class="row g-2 mb-2 align-items-end">{% csrf_token %}
-                <div class="col-sm-8"><label class="form-label" for="key">Retapez la clé depuis votre papier</label><input name="key" id="key" class="form-control font-monospace" required autocomplete="off"></div>
-                <div class="col-sm-4"><button class="btn btn-primary">Je l'ai notée</button></div>
+            <form method="post" action="{% url 'system:key_confirm' %}" class="grid grid-cols-12 gap-2 mb-2 items-end">{% csrf_token %}
+                <div class="col-span-12 sm:col-span-8"><label class="form-label" for="key">Retapez la clé depuis votre papier</label><input name="key" id="key" class="form-control font-mono" required autocomplete="off"></div>
+                <div class="col-span-12 sm:col-span-4"><button class="btn btn-primary">Je l'ai notée</button></div>
             </form>
             {% endif %}
             {% if config.key and not shown_key %}
             {% if config.key_confirmed %}<p class="mb-2">La clé a été notée sur papier.</p>{% endif %}
-            <form method="post" action="{% url 'system:key_show' %}" class="row g-2 align-items-end">{% csrf_token %}
-                <div class="col-sm-8"><label class="form-label" for="password">Votre mot de passe</label><input type="password" name="password" id="password" class="form-control" required autocomplete="current-password"></div>
-                <div class="col-sm-4"><button class="btn btn-outline-primary">Afficher la clé</button></div>
+            <form method="post" action="{% url 'system:key_show' %}" class="grid grid-cols-12 gap-2 items-end">{% csrf_token %}
+                <div class="col-span-12 sm:col-span-8"><label class="form-label" for="password">Votre mot de passe</label><input type="password" name="password" id="password" class="form-control" required autocomplete="current-password"></div>
+                <div class="col-span-12 sm:col-span-4"><button class="btn btn-outline-primary">Afficher la clé</button></div>
             </form>
             {% endif %}
         </div>
@@ -56,13 +56,13 @@
         <tbody>
         {% for backup in page_obj %}
         <tr>
-            <td class="text-nowrap"><span>{{ backup.started_at|date:"d/m/Y H:i" }}<small class="d-block text-muted">{% if backup.automatic %}automatique{% else %}{{ backup.created_by.display_name|default:"commande" }}{% endif %}</small></span></td>
-            <td data-label="État"><span><span class="pill {% if backup.status == 'ok' %}pill-success{% elif backup.status == 'failed' %}pill-alert{% else %}pill-muted{% endif %}">{{ backup.get_status_display }}</span>{% if backup.message %}<small class="d-block text-danger">{{ backup.message }}</small>{% endif %}</span></td>
-            <td data-label="Contenu">{% if backup.status == 'ok' %}<span>{{ backup.patients }} patient{{ backup.patients|pluralize }}, {{ backup.files }} fichier{{ backup.files|pluralize }}<small class="d-block text-muted">{{ backup.size|filesizeformat }}</small></span>{% endif %}</td>
+            <td class="whitespace-nowrap"><span>{{ backup.started_at|date:"d/m/Y H:i" }}<small class="block text-muted">{% if backup.automatic %}automatique{% else %}{{ backup.created_by.display_name|default:"commande" }}{% endif %}</small></span></td>
+            <td data-label="État"><span><span class="pill {% if backup.status == 'ok' %}pill-success{% elif backup.status == 'failed' %}pill-alert{% else %}pill-muted{% endif %}">{{ backup.get_status_display }}</span>{% if backup.message %}<small class="block text-danger">{{ backup.message }}</small>{% endif %}</span></td>
+            <td data-label="Contenu">{% if backup.status == 'ok' %}<span>{{ backup.patients }} patient{{ backup.patients|pluralize }}, {{ backup.files }} fichier{{ backup.files|pluralize }}<small class="block text-muted">{{ backup.size|filesizeformat }}</small></span>{% endif %}</td>
             <td data-label="Copie">{% if backup.status == 'ok' %}{{ backup.get_copy_status_display }}{% endif %}</td>
-            <td data-label="Test">{% if backup.tested_at %}<span><span class="{% if backup.test_ok %}text-success{% else %}text-danger{% endif %}">{% if backup.test_ok %}Réussi{% else %}Échec{% endif %}</span>, {{ backup.tested_at|date:"d/m/Y H:i" }}<small class="d-block text-muted">{{ backup.test_message }}</small></span>{% endif %}</td>
+            <td data-label="Test">{% if backup.tested_at %}<span><span class="{% if backup.test_ok %}text-success{% else %}text-danger{% endif %}">{% if backup.test_ok %}Réussi{% else %}Échec{% endif %}</span>, {{ backup.tested_at|date:"d/m/Y H:i" }}<small class="block text-muted">{{ backup.test_message }}</small></span>{% endif %}</td>
             <td>{% if backup.status == 'ok' and backup.on_disk %}<div class="row-actions">
-                <form method="post" action="{% url 'system:backup_test' backup.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Tester</button></form>
+                <form method="post" action="{% url 'system:backup_test' backup.pk %}" class="inline">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Tester</button></form>
                 <a class="btn btn-sm btn-outline-secondary" href="{% url 'system:backup_download' backup.pk %}">Télécharger</a></div>{% elif backup.status == 'ok' %}<span class="text-danger">Fichier absent</span>{% endif %}</td>
         </tr>
         {% empty %}<tr><td colspan="6" class="text-muted">Aucune sauvegarde.</td></tr>{% endfor %}

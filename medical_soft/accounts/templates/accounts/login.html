@@ -14,7 +14,7 @@
         <input type="password" name="password" id="id_password" class="form-control{% if form.password.errors %} is-invalid{% endif %}" autocomplete="current-password" required{% if form.username.value %} autofocus{% endif %}>
         <button type="button" id="password-show" aria-controls="id_password" hidden>Afficher</button>
     </div>
-    {% for text in form.password.errors %}<div class="text-danger small">{{ text }}</div>{% endfor %}
+    {% for text in form.password.errors %}<div class="text-danger text-sm">{{ text }}</div>{% endfor %}
     <button type="submit" class="btn btn-primary btn-large">Se connecter</button>
 </form>
 <p class="text-muted">Mot de passe oublié ? L'administrateur du cabinet peut vous en donner un nouveau.</p>

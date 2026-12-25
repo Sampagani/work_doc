@@ -160,7 +160,7 @@ Les 7 bugs critiques et les 19 bugs importants trouvés à l'analyse sont trait�
 | Serveur | Django (projet généré avec la 5.0, testé avec la 5.1.15) | Votre version exacte est inconnue, faute de `requirements.txt` |
 | Base de données | SQLite, fichier `db.sqlite3`, ou PostgreSQL (lot 7) | SQLite convient à un petit cabinet sur un seul poste serveur |
 | Écrans | Templates Django rendus par le serveur | Pas de React ni de Vue |
-| Style | Bootstrap 5 (local) et CSS dans chaque page | |
+| Style | Tailwind 4.3.5, fabriqué d'avance dans `static/css/app.css` | Source : dossier `tailwind` |
 | Icônes | Font Awesome 6 | **Chargé depuis Internet** (cdnjs) |
 | Graphiques | Chart.js | Local dans `base.html`, chargé depuis Internet dans le rapport de revenus |
 | JavaScript | JavaScript simple et jQuery 3.6 (local) | |
@@ -1050,11 +1050,11 @@ Le menu principal est réduit à des icônes nommées, puis viennent le patient 
 
 ### 9.3 Organisation du style
 
-| Fichier de `static/css` | Contenu |
+| Fichier (`static/css` ou `tailwind`) | Contenu |
 |---|---|
 | `tokens.css` | Police, couleurs, tailles, arrondis, ombres. Une couleur se change ici |
 | `layout.css` | Page, menu de gauche, menu du téléphone, largeurs, connexion |
-| `components.css` | Couleurs de Bootstrap, bandeau des allergies, portraits, messages, cartes, tableaux |
+| `components.css` | Boutons, champs, bandeau des allergies, portraits, messages, cartes, tableaux |
 | `pages.css` | Ce qui ne sert qu'à une page (agenda, consultation, messagerie…) |
 | `document.css`, `invoice.css` | Documents et factures imprimés |
 
@@ -1108,7 +1108,7 @@ Classes communes à toutes les pages :
 | Mots | « Nouveau… » pour créer, « Ouvrir », « Chercher » (texte), « Afficher » (date), « Tout afficher » |
 | Rouge plein | Seulement dans la fenêtre qui pose la question |
 
-**Essai Tailwind** (branche `claude/tailwind-essai`) : l'accueil et l'agenda n'utilisent plus le style de Bootstrap mais `static/css/app.css`, fabriqué à partir de `tailwind/app.css`. Mode d'emploi : `medical_soft/tailwind/LISEZMOI.md`.
+**Tailwind.** Toutes les pages lisent `static/css/tokens.css` (couleurs) et `static/css/app.css`, fabriqué à partir de `medical_soft/tailwind` (`app.css`, `layout.css`, `components.css`, `pages.css`). Mode d'emploi : `medical_soft/tailwind/LISEZMOI.md`. Le style et les scripts de Bootstrap ont été retirés ; onglets, menus et croix des messages sont dans `static/js/ui.js`. Le paquet Python `django-bootstrap5` reste : il écrit seulement le HTML des champs.
 
 **En-tête du dossier.** Une page qui donne `record_tab` dans son contexte affiche le nom du patient, « Créer », le bouton principal, le bandeau des allergies et sept onglets : Résumé, Consultation, Dossier complet, Ordonnances, Analyses, Documents, Factures. La liste est dans `dashboard/navigation.py` (`RECORD_TABS`, `record_head`). Si une consultation est ouverte, le bouton propose de la reprendre et jamais d'en commencer une autre, car cela terminerait et facturerait la première.
 
