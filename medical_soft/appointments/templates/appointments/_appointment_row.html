@@ -1,15 +1,15 @@
 {# Un rendez-vous dans une liste. Attend appointment. #}
 <tr>
-    <td><div class="person">{% include 'includes/avatar.html' with person=appointment.patient %}
-        <span><a href="{% url 'appointments:appointment_detail' pk=appointment.pk %}" class="row-name">{{ appointment.patient.last_name|upper }} {{ appointment.patient.first_name }}</a>
-            <small>{% if appointment.patient.age is not None %}{{ appointment.patient.age }} ans{% endif %}</small></span></div></td>
-    <td data-label="Date" class="text-nowrap">{{ appointment.date|date:"D j M Y" }}</td>
-    <td data-label="Heure" class="text-nowrap">{{ appointment.start_time|time:"H:i" }} - {{ appointment.end_time|time:"H:i" }}</td>
-    <td data-label="Motif">{% if appointment.kind or appointment.doctor or appointment.room %}<span>{{ appointment.kind.name }}<small class="text-muted d-block">{% if appointment.doctor %}Dr. {{ appointment.doctor.last_name|default:appointment.doctor.username }}{% endif %}{% if appointment.room %}{% if appointment.doctor %}, {% endif %}{{ appointment.room.name }}{% endif %}</small></span>{% endif %}</td>
+    <td><div class="flex min-w-0 items-center gap-3.5 text-left">{% include 'includes/avatar.html' with person=appointment.patient %}
+        <span><a href="{% url 'appointments:appointment_detail' pk=appointment.pk %}" class="font-bold text-text no-underline hover:underline">{{ appointment.patient.last_name|upper }} {{ appointment.patient.first_name }}</a>
+            <small class="block text-muted">{% if appointment.patient.age is not None %}{{ appointment.patient.age }} ans{% endif %}</small></span></div></td>
+    <td data-label="Date" class="whitespace-nowrap">{{ appointment.date|date:"D j M Y" }}</td>
+    <td data-label="Heure" class="whitespace-nowrap">{{ appointment.start_time|time:"H:i" }} - {{ appointment.end_time|time:"H:i" }}</td>
+    <td data-label="Motif">{% if appointment.kind or appointment.doctor or appointment.room %}<span>{{ appointment.kind.name }}<small class="block text-muted">{% if appointment.doctor %}Dr. {{ appointment.doctor.last_name|default:appointment.doctor.username }}{% endif %}{% if appointment.room %}{% if appointment.doctor %}, {% endif %}{{ appointment.room.name }}{% endif %}</small></span>{% endif %}</td>
     <td data-label="Statut"><span class="pill {{ appointment.color }}">{{ appointment.get_status_display }}</span></td>
-    <td><div class="row-actions">
-        <div class="dropdown">
-            <button class="btn btn-sm btn-outline-primary dropdown-toggle" type="button" id="status-{{ appointment.pk }}" data-bs-toggle="dropdown" aria-expanded="false">Statut</button>
+    <td><div class="flex flex-wrap justify-end gap-1.5 max-md:pt-2">
+        <div class="relative">
+            <button class="btn btn-sm btn-outline-primary" type="button" id="status-{{ appointment.pk }}" data-bs-toggle="dropdown" aria-expanded="false">Statut <i class="fas fa-caret-down" aria-hidden="true"></i></button>
             <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="status-{{ appointment.pk }}">
                 {% for value, label in appointment.STATUS_CHOICES %}{% if value != appointment.status %}<li><form method="post" action="{% url 'appointments:appointment_status_update' pk=appointment.pk status=value %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" class="dropdown-item">{{ label }}</button></form></li>{% endif %}{% endfor %}
             </ul>

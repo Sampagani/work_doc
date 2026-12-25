@@ -1,0 +1,151 @@
+/* Essai Tailwind : accueil et agenda. Les autres pages gardent Bootstrap.
+   Ce fichier est la source. Le navigateur lit static/css/app.css, fabriqué par la commande du fichier LISEZMOI.md. */
+@layer theme, base, shell, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "../static/css/layout.css" layer(shell); /* menu, menu du téléphone : les mêmes que sur les autres pages */
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+
+/* Seuls les fichiers déjà passés à Tailwind sont lus. */
+@source "../templates/home.html";
+@source "../templates/includes/todo_line.html";
+@source "../appointments/templates/appointments/appointment_list.html";
+@source "../appointments/templates/appointments/_grid.html";
+@source "../appointments/templates/appointments/_month.html";
+@source "../appointments/templates/appointments/_appointment_row.html";
+
+/* Les couleurs restent dans static/css/tokens.css : en changer une ne demande pas de refabriquer app.css. */
+@theme inline reference {
+    --color-*: initial;
+    --color-page: var(--color-page);
+    --color-surface: var(--color-surface);
+    --color-soft: var(--color-surface-soft);
+    --color-strong: var(--color-surface-strong);
+    --color-text: var(--color-text);
+    --color-muted: var(--color-text-muted);
+    --color-border: var(--color-border);
+    --color-field: var(--color-field);
+    --color-menu: var(--color-menu);
+    --color-menu-line: var(--color-menu-line);
+    --color-menu-text: var(--color-menu-text);
+    --color-action: var(--color-action);
+    --color-selected: var(--color-selected);
+    --color-selected-line: var(--color-selected-line);
+    --color-on-dark: var(--color-on-dark);
+    --color-now: var(--color-now);
+    --color-danger: var(--color-danger);
+    --color-danger-soft: var(--color-danger-soft);
+    --radius-md: var(--radius);
+    --radius-lg: var(--radius-large);
+}
+@theme {
+    --breakpoint-*: initial;
+    --breakpoint-sm: 36rem;
+    --breakpoint-md: 48rem;
+    --breakpoint-lg: 62rem;
+    --breakpoint-xl: 80rem;
+}
+
+@layer base {
+    body { font-family: var(--font); line-height: 1.5; }
+    a { color: var(--color-action); text-decoration: underline; }
+    button, summary, [type=button], [type=submit] { cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--color-action); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+}
+
+/* Les éléments répétés gardent leur nom : une page passe à Tailwind sans changer tous ses boutons. */
+@layer components {
+    .btn { @apply mb-0 inline-flex items-center justify-center gap-2 min-h-11 px-3 rounded-md border border-transparent font-semibold no-underline; }
+    .btn-sm { @apply min-h-8 px-2 text-sm font-normal; }
+    .btn-primary { @apply border-action bg-action text-on-dark hover:border-menu hover:bg-menu; }
+    .btn-outline-primary { @apply border-action bg-surface text-action hover:bg-action hover:text-on-dark; }
+    .btn-outline-secondary { @apply border-field bg-surface text-text hover:bg-strong; }
+    .btn-outline-danger { @apply border-danger bg-surface text-danger hover:bg-danger hover:text-on-dark; }
+    .btn-danger { @apply border-danger bg-danger text-on-dark hover:brightness-90; }
+    .btn-group { @apply inline-flex; }
+    .btn-group > .btn { @apply rounded-none not-first:-ml-px first:rounded-l-md last:rounded-r-md; }
+    .btn-close { @apply absolute top-1 right-1 size-11 rounded-md; }
+    .btn-close::before { content: '\00d7'; font-size: 1.5rem; line-height: 1; }
+
+    .form-label { @apply mb-1 block font-semibold; }
+    .form-control, .form-select { @apply block w-full min-h-11 rounded-md border border-field bg-surface px-3 py-1.5 text-text; }
+    .form-control:focus, .form-select:focus { @apply border-action outline-none; box-shadow: 0 0 0 .2rem var(--color-border); }
+
+    .view { @apply flex flex-col gap-5 pt-4 pb-6; padding-inline: var(--page-gap); }
+    .view-head { @apply flex flex-wrap items-end justify-between gap-4; }
+    .view-head h1 { @apply text-[2.1rem] font-extrabold leading-tight tracking-tight; }
+    .view-head p { @apply mt-1 text-lg text-muted; }
+    .view-actions { @apply flex flex-wrap gap-2.5; }
+    .panel { @apply rounded-lg border border-border bg-surface; }
+    .panel-head { @apply flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 pt-4 pb-3; }
+    .panel-head h2 { @apply text-xl font-bold; }
+    .panel-foot { @apply border-t border-strong px-5 py-3.5; }
+    .lines li { @apply flex items-center justify-between gap-4 border-t border-strong px-5 py-2.5; }
+    .lines li > * { @apply min-w-0; }
+    .lines small { @apply block text-[.92rem] text-muted; }
+
+    .choices { @apply inline-flex max-w-full flex-wrap gap-0.5 rounded-lg border border-border bg-surface p-[3px]; }
+    .choices a { @apply flex min-h-10 items-center rounded-md px-3.5 font-semibold text-text no-underline hover:bg-strong; }
+    .choices a[aria-current] { @apply bg-action text-on-dark; }
+
+    .pill { @apply inline-flex items-center rounded-md px-2 py-px text-[.9rem] font-semibold whitespace-nowrap; }
+    .pill-danger { @apply bg-danger text-on-dark; }
+    .pill-warning { background: var(--color-warning-soft); color: var(--color-warning-text); }
+    .pill-info { @apply bg-selected text-action; }
+    .pill-success { background: var(--color-success-soft); color: var(--color-success-text); }
+    .pill-alert { background: var(--color-danger-soft); color: var(--color-danger-text); }
+    .pill-muted { @apply bg-strong text-text; }
+
+    .avatar { @apply inline-flex size-[45px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-menu-text font-semibold text-menu object-cover; }
+
+    /* Un tableau devient une suite de fiches sur téléphone : le nom, puis « titre : valeur ». */
+    .table { @apply w-full max-md:block; }
+    .table thead { @apply max-md:hidden; }
+    .table tbody { @apply max-md:block; }
+    .table tr { @apply border-t border-strong max-md:block max-md:px-5 max-md:py-3; }
+    .table th { @apply px-3 py-2.5 text-left font-semibold text-muted whitespace-nowrap; }
+    .table td { @apply px-3 py-3 max-md:flex max-md:justify-between max-md:gap-4 max-md:p-0 max-md:py-0.5 max-md:text-right max-md:empty:hidden; }
+    .table :is(th, td):first-child { @apply md:pl-5; }
+    .table :is(th, td):last-child { @apply md:pr-5; }
+    .table td[data-label]::before { @apply text-muted md:hidden; content: attr(data-label); }
+
+    /* Messages, fenêtre, recherche et pages : fabriqués aussi par les scripts communs. */
+    .alert { @apply relative mb-2 rounded-md border px-4 py-3; border-color: var(--color-selected-line); background: var(--color-selected); }
+    .alert a { @apply font-semibold text-inherit; }
+    .alert-dismissible { @apply pr-12; }
+    .alert-success { border-color: var(--color-success-soft); background: var(--color-success-soft); color: var(--color-success-text); }
+    .alert-warning { border-color: var(--color-warning-line); background: var(--color-warning-soft); color: var(--color-warning-text); }
+    .alert-danger, .alert-error { border-color: var(--color-danger); background: var(--color-danger-soft); color: var(--color-danger-text); }
+    .messages-container { @apply fixed right-4 bottom-4 z-[1050] max-w-[400px] max-lg:left-4 max-lg:max-w-none; }
+    @media (width < 62rem) { .messages-container { bottom: calc(var(--phone-menu-height) + env(safe-area-inset-bottom) + .5rem); } }
+    .session-warning { @apply fixed top-4 left-1/2 z-[2000] max-w-96 -translate-x-1/2; }
+    .window { @apply m-auto max-h-[calc(100vh-2rem)] w-[min(32rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg bg-surface text-text open:flex; box-shadow: var(--shadow-raised); }
+    .window::backdrop { background: rgba(0, 0, 0, .5); }
+    .window-head { @apply px-5 pt-5 pb-2; }
+    .window-head h2 { @apply text-[1.3rem] font-bold; }
+    .window-body { @apply overflow-y-auto px-5 pt-2 pb-4; }
+    .window-body p { @apply mb-4; }
+    .window-foot { @apply flex flex-wrap gap-2.5 px-5 pb-5; }
+    .list-group-item { @apply block border border-strong bg-surface px-4 py-2 no-underline hover:bg-selected; }
+    .list-group-item small { @apply block text-muted; }
+    .pagination { @apply flex justify-center; }
+    .page-link { @apply -ml-px block border border-border bg-surface px-3 py-2; }
+    .dropdown-menu { @apply z-[1000] hidden min-w-44 rounded-md border border-border bg-surface py-1.5; box-shadow: var(--shadow-raised); }
+    .dropdown-menu.show { @apply block; }
+    .dropdown-item { @apply block w-full px-4 py-2 text-left hover:bg-selected; }
+
+    /* Agenda : ces noms servent aussi à static/js/agenda.js et à l'état d'un rendez-vous. */
+    .agenda-now { @apply pointer-events-none absolute inset-x-0 z-[2] border-t-[3px] border-now; }
+    .agenda-now::before { @apply absolute -top-[.45rem] -left-[.35rem] size-[.7rem] rounded-full bg-now; content: ''; }
+    .agenda-drop { @apply outline-3 -outline-offset-3 outline-action; }
+    .agenda-moving { @apply opacity-50; }
+    .status-scheduled { border-color: var(--color-action); background: var(--color-selected); color: var(--color-action-strong); }
+    .status-confirmed { border-color: var(--color-action-strong); background: var(--color-action); color: var(--color-on-dark); }
+    .status-arrived { border-color: var(--color-warning-line); background: var(--color-warning-soft); color: var(--color-warning-text); }
+    .status-in_consultation { border-color: var(--color-menu); background: var(--color-now); color: var(--color-menu); }
+    .status-completed { border-color: var(--color-success-text); background: var(--color-success-soft); color: var(--color-success-text); }
+    .status-missed { border-color: var(--color-danger); background: var(--color-danger-soft); color: var(--color-danger-text); }
+    .status-cancelled { border-color: var(--color-field); background: var(--color-surface-strong); color: var(--color-text-muted); }
+    a.status-cancelled { @apply line-through; }
+}

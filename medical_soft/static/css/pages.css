@@ -9,32 +9,8 @@
 .person > span { min-width: 0; overflow-wrap: anywhere; }
 .person small { display: block; color: var(--color-text-muted); }
 
-/* Accueil */
-.now-panel { display: flex; flex-wrap: wrap; overflow: hidden; border: 2px solid var(--color-action); border-radius: .875rem; background: var(--color-surface); }
-.now-visit, .now-waiting { padding: 1.4rem 1.6rem; }
-.now-visit { display: flex; flex: 1 1 24rem; flex-direction: column; align-items: flex-start; gap: .85rem; }
-.now-visit p { margin: 0; color: var(--color-text-muted); font-weight: 600; }
-.now-visit h2 { margin: 0; font-size: 1.85rem; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
-.now-allergy { display: flex; align-items: center; gap: .5rem; padding: .4rem .75rem; border-radius: var(--radius); background: var(--color-danger); color: var(--color-on-dark); font-weight: 700; }
-.now-others { margin: 0; padding: .75rem 0 0; border-top: 1px solid var(--color-border); list-style: none; }
-.now-waiting { flex: 1 1 20rem; background: var(--color-selected); }
-.now-waiting h2 { margin: 0; font-size: 1.25rem; font-weight: 700; }
-.now-waiting p { margin: .75rem 0 0; }
-.waiting-line { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .85rem 0; }
-.waiting-line + .waiting-line { border-top: 1px solid var(--color-selected-line); }
-.waiting-line > span > a { display: block; color: var(--color-text); font-size: 1.05rem; font-weight: 700; }
-.todo, .visits { margin: 0; padding: 0; list-style: none; }
-.todo-line { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .85rem 1.25rem; border-top: 1px solid var(--color-surface-strong); }
-.todo-pill { flex: 0 0 7.5rem; }
-.todo-text { flex: 1 1 16rem; min-width: 0; color: var(--color-text-muted); overflow-wrap: anywhere; }
-.todo-text strong { display: block; color: var(--color-text); }
-.todo-line .btn { min-width: 10.5rem; }
+.visits { margin: 0; padding: 0; list-style: none; }
 .todo-more summary { padding: .85rem 1.25rem; border-top: 1px solid var(--color-surface-strong); color: var(--color-action); font-weight: 600; }
-@media (max-width: 575.98px) {
-    .now-visit, .now-waiting { flex-basis: 100%; padding: 1.1rem; }
-    .todo-pill { flex-basis: 100%; }
-    .todo-line form, .todo-line .btn { width: 100%; }
-}
 
 /* Dossier du patient : nom, bandeau des allergies et onglets forment un seul bloc. */
 .record-head { display: flex; flex-wrap: wrap; align-items: center; gap: .85rem 1.25rem; margin: 0 var(--page-gap); padding: 1.1rem 1.4rem; border: 1px solid var(--color-border); border-bottom: 0; border-radius: var(--radius-large) var(--radius-large) 0 0; background: var(--color-surface); }
@@ -137,48 +113,7 @@
 .invoice-due { padding: 1rem 1.25rem; border-radius: var(--radius-large) var(--radius-large) 0 0; background: var(--color-selected); }
 .invoice-due strong { display: block; font-size: 1.85rem; font-weight: 800; line-height: 1.2; }
 
-/* Agenda : jour, semaine, mois. */
-.agenda-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; }
-.agenda-bar h2 { flex: 1 1 14rem; margin: 0; font-size: 1.35rem; font-weight: 700; }
-.agenda-bar h2::first-letter { text-transform: uppercase; }
-.agenda-scroll { overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius-large); background: var(--color-surface); }
-.agenda { display: grid; grid-template-columns: 3.6rem repeat(var(--columns), minmax(8.5rem, 1fr)); }
-.agenda-title, .agenda-corner { border-bottom: 1px solid var(--color-border); background: var(--color-surface); }
-.agenda-title { padding: .6rem .3rem; border-left: 1px solid var(--color-border); font-weight: 700; text-align: center; }
-.agenda-title a { color: var(--color-text); text-decoration: none; }
-.agenda-title a:hover { text-decoration: underline; }
-.agenda-title small { color: var(--color-text-muted); font-weight: 400; }
-.agenda-title:first-child { border-left: 0; }
-.agenda-title::first-letter { text-transform: uppercase; }
-.agenda-today, .agenda-today a { color: var(--color-action); }
-.agenda-today { box-shadow: inset 0 -3px 0 var(--color-action); }
-.agenda-hours, .agenda .agenda-column { position: relative; height: var(--body); }
-.agenda-hours span { position: absolute; right: .5rem; color: var(--color-text-muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
-.agenda .agenda-column { border-left: 1px solid var(--color-border); background: var(--color-page); cursor: copy; }
-.agenda-open { position: absolute; right: 0; left: 0; background: var(--color-surface); }
-.agenda-line { position: absolute; right: 0; left: 0; border-top: 1px solid var(--color-surface-strong); pointer-events: none; }
-.agenda-now { position: absolute; right: 0; left: 0; z-index: 2; border-top: 3px solid var(--color-now); pointer-events: none; }
-.agenda-now::before { content: ''; position: absolute; top: -.45rem; left: -.35rem; width: .7rem; height: .7rem; border-radius: 50%; background: var(--color-now); }
-.agenda-item, .month-item { overflow: hidden; border-left: 4px solid; border-radius: .25rem; font-size: .875rem; line-height: 1.3; text-decoration: none; }
-.agenda-item { position: absolute; padding: 1px .4rem; white-space: nowrap; text-overflow: ellipsis; box-shadow: 0 0 0 1px var(--color-surface); }
-.agenda-item:hover, .month-item:hover { z-index: 3; text-decoration: underline; }
-.agenda-item[draggable="true"], .month-item[draggable="true"] { cursor: grab; }
-.agenda-drop { outline: 3px solid var(--color-action); outline-offset: -3px; }
-.agenda-moving { opacity: .5; }
-.month { display: grid; grid-template-columns: repeat(7, minmax(7rem, 1fr)); }
-.month-day { min-width: 0; min-height: 7rem; padding: .3rem; border: solid var(--color-surface-strong); border-width: 1px 0 0 1px; }
-.month-day:nth-child(7n + 1) { border-left: 0; }
-.month-other { background: var(--color-surface-soft); }
-.month-other .month-number { color: var(--color-text-muted); font-weight: 400; }
-.month-closed { background: var(--color-page); }
-.month-number { display: inline-block; min-width: 1.75rem; padding: 0 .3rem; border-radius: 1rem; color: var(--color-text); font-weight: 700; text-align: center; text-decoration: none; }
-.month-number[aria-current] { background: var(--color-action); color: var(--color-on-dark); }
-.month-item { display: block; margin-top: 3px; padding: 0 .3rem; text-overflow: ellipsis; white-space: nowrap; }
-.month-more { display: block; margin-top: 3px; font-size: .875rem; }
-.agenda-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 
-/* Le menu « Statut » sort du tableau : ce tableau ne défile pas. */
-@media (min-width: 768px) { #next-appointments { overflow: visible; } }
 
 /* État d'un rendez-vous : même couleur dans l'agenda, les listes et la fiche. L'ambre, c'est maintenant. */
 .status-scheduled { border-color: var(--color-action); background: var(--color-selected); color: var(--color-action-strong); }
@@ -188,9 +123,6 @@
 .status-completed { border-color: var(--color-success-text); background: var(--color-success-soft); color: var(--color-success-text); }
 .status-missed { border-color: var(--color-danger); background: var(--color-danger-soft); color: var(--color-danger-text); }
 .status-cancelled { border-color: var(--color-field); background: var(--color-surface-strong); color: var(--color-text-muted); }
-.agenda-item.status-cancelled, .month-item.status-cancelled { text-decoration: line-through; }
-.agenda-item:hover.status-confirmed, .month-item:hover.status-confirmed { color: var(--color-on-dark); }
-.agenda-item:hover:not(.status-confirmed), .month-item:hover:not(.status-confirmed) { color: var(--color-text); }
 .slots { margin: 0 0 1rem; padding: .85rem 1rem 1rem; border-radius: var(--radius); background: var(--color-surface-soft); }
 .slots legend { float: left; width: 100%; margin-bottom: .6rem; font-size: 1rem; font-weight: 700; }
 .slots #free-slots { clear: both; }

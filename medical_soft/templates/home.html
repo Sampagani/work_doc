@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 
 {% block title %}Accueil{% endblock %}
+{% block page_styles %}{% include 'includes/tailwind_styles.html' %}{% endblock %}
 
 {% block content %}
 <div class="view">
@@ -11,65 +12,66 @@
         </div>
         {% if is_care_staff %}
         <div class="view-actions">
-            <a href="{% url 'medical_records:patient_add' %}" class="btn btn-outline-primary"><i class="fas fa-plus me-2" aria-hidden="true"></i>Patient</a>
-            <a href="{% url 'appointments:appointment_add' %}" class="btn btn-primary"><i class="fas fa-plus me-2" aria-hidden="true"></i>Rendez-vous</a>
+            <a href="{% url 'medical_records:patient_add' %}" class="btn btn-outline-primary"><i class="fas fa-plus" aria-hidden="true"></i>Patient</a>
+            <a href="{% url 'appointments:appointment_add' %}" class="btn btn-primary"><i class="fas fa-plus" aria-hidden="true"></i>Rendez-vous</a>
         </div>
         {% endif %}
     </header>
 
-    {% if backup and backup.level != 'ok' %}<div class="alert {% if backup.level == 'danger' %}alert-danger{% else %}alert-warning{% endif %} mb-0" id="home-backup"><i class="fas fa-database me-2" aria-hidden="true"></i>{{ backup.text }} <a href="{% url 'system:backups' %}" class="alert-link">Ouvrir les sauvegardes</a></div>{% endif %}
+    {% if backup and backup.level != 'ok' %}<div class="alert {% if backup.level == 'danger' %}alert-danger{% else %}alert-warning{% endif %}" id="home-backup"><i class="fas fa-database mr-2" aria-hidden="true"></i>{{ backup.text }} <a href="{% url 'system:backups' %}">Ouvrir les sauvegardes</a></div>{% endif %}
 
     {% if is_care_staff %}
-    <section class="now-panel" aria-label="Maintenant">
-        <div class="now-visit" id="home-now">
+    <section class="grid overflow-hidden rounded-lg border border-border lg:grid-cols-[3fr_2fr]" aria-label="Maintenant">
+        {# Le bleu foncé du menu, une seule fois dans la page : ce qui se passe maintenant. #}
+        <div class="flex flex-col items-start justify-center gap-3.5 {% if main_visit %}border-l-[6px] border-now {% endif %}bg-menu p-5 text-on-dark sm:px-7 sm:py-6" id="home-now">
             {% if main_visit %}
-            <p>En consultation{% if not can_prescribe %} avec {{ main_visit.doctor.display_name }}{% endif %} depuis {{ main_visit.minutes }} min</p>
+            <p class="font-semibold text-menu-text">En consultation{% if not can_prescribe %} avec {{ main_visit.doctor.display_name }}{% endif %} depuis {{ main_visit.minutes }} min</p>
             <div>
-                <h2>{{ main_visit.patient }}</h2>
-                <span>{{ main_visit.patient.get_gender_display }}{% if main_visit.patient.age is not None %}, {{ main_visit.patient.age }} ans{% endif %}.{% if main_visit.chief_complaint %} {{ main_visit.chief_complaint|truncatechars:120 }}{% endif %}</span>
+                <h2 class="text-3xl font-extrabold leading-tight wrap-anywhere">{{ main_visit.patient }}</h2>
+                <span class="text-menu-text">{{ main_visit.patient.get_gender_display }}{% if main_visit.patient.age is not None %}, {{ main_visit.patient.age }} ans{% endif %}.{% if main_visit.chief_complaint %} {{ main_visit.chief_complaint|truncatechars:120 }}{% endif %}</span>
             </div>
-            {% if main_visit.allergies %}<div class="now-allergy"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i><span>Allergie{{ main_visit.allergies|length|pluralize }} : {{ main_visit.allergies|join:", "|truncatechars:120 }}</span></div>{% endif %}
-            <a href="{% url 'medical_records:consultation_page' consultation_id=main_visit.pk %}" class="btn btn-primary">{% if can_prescribe %}Reprendre la consultation{% else %}Ouvrir la consultation{% endif %}</a>
+            {% if main_visit.allergies %}<div class="flex items-center gap-2 rounded-md bg-surface px-3 py-1.5 font-bold text-danger"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i><span>Allergie{{ main_visit.allergies|length|pluralize }} : {{ main_visit.allergies|join:", "|truncatechars:120 }}</span></div>{% endif %}
+            <a href="{% url 'medical_records:consultation_page' consultation_id=main_visit.pk %}" class="btn bg-surface text-menu hover:bg-selected">{% if can_prescribe %}Reprendre la consultation{% else %}Ouvrir la consultation{% endif %}</a>
             {% else %}
-            <h2>Aucune consultation en cours</h2>
-            {% if next_appointment %}<span>Prochain rendez-vous à {{ next_appointment.start_time|time:"H:i" }} : <a href="{% url 'medical_records:patient_detail' pk=next_appointment.patient_id %}">{{ next_appointment.patient }}</a></span>
-            {% else %}<span>Plus de rendez-vous prévu aujourd'hui.</span>{% endif %}
+            <h2 class="text-3xl font-extrabold leading-tight">Aucune consultation en cours</h2>
+            {% if next_appointment %}<span class="text-menu-text">Prochain rendez-vous à {{ next_appointment.start_time|time:"H:i" }} : <a href="{% url 'medical_records:patient_detail' pk=next_appointment.patient_id %}" class="font-semibold text-on-dark">{{ next_appointment.patient }}</a></span>
+            {% else %}<span class="text-menu-text">Plus de rendez-vous prévu aujourd'hui.</span>{% endif %}
             {% endif %}
-            {% if other_visits %}<ul class="now-others">{% for visit in other_visits %}<li><a href="{% url 'medical_records:consultation_page' consultation_id=visit.pk %}">{{ visit.patient }}</a>, avec {{ visit.doctor.display_name }} depuis {{ visit.started_at|date:"H:i" }}</li>{% endfor %}</ul>{% endif %}
+            {% if other_visits %}<ul class="w-full border-t border-menu-line pt-3 text-menu-text">{% for visit in other_visits %}<li><a href="{% url 'medical_records:consultation_page' consultation_id=visit.pk %}" class="font-semibold text-on-dark">{{ visit.patient }}</a>, avec {{ visit.doctor.display_name }} depuis {{ visit.started_at|date:"H:i" }}</li>{% endfor %}</ul>{% endif %}
         </div>
-        <div class="now-waiting" id="home-waiting">
-            <h2>Salle d'attente</h2>
+        <div class="bg-selected p-5 sm:px-7 sm:py-6" id="home-waiting">
+            <h2 class="text-xl font-bold">Salle d'attente</h2>
             {% for entry in waiting_entries %}
-            <div class="waiting-line">
-                <span><a href="{% url 'medical_records:patient_detail' pk=entry.patient_id %}">{{ entry.patient }}</a>
+            <div class="flex items-center justify-between gap-3 border-selected-line py-3.5 not-first-of-type:border-t">
+                <span><a href="{% url 'medical_records:patient_detail' pk=entry.patient_id %}" class="block text-lg font-bold text-text no-underline hover:underline">{{ entry.patient }}</a>
                     {{ entry.wait_label }} d'attente, {% if entry.booked_at %}rendez-vous à {{ entry.booked_at|time:"H:i" }}{% else %}sans rendez-vous{% endif %}
                     {% if entry.priority %}<span class="pill pill-{% if entry.priority == 2 %}danger{% else %}warning{% endif %}">{{ entry.get_priority_display }}</span>{% endif %}</span>
                 {% if can_prescribe %}<form method="post" action="{% url 'medical_records:start_consultation' pk=entry.patient_id %}">{% csrf_token %}<button type="submit" class="btn {% if forloop.first and not main_visit %}btn-primary{% else %}btn-outline-primary{% endif %}">Commencer</button></form>{% endif %}
             </div>
-            {% empty %}<p>Personne n'attend.</p>{% endfor %}
+            {% empty %}<p class="mt-3">Personne n'attend.</p>{% endfor %}
         </div>
     </section>
     {% endif %}
 
     {% if is_care_staff or todo %}
     <section class="panel" id="home-todo">
-        <div class="panel-head"><h2>À traiter</h2>{% if todo|length > 1 %}<span>Le plus grave en premier</span>{% endif %}</div>
+        <div class="panel-head"><h2>À traiter</h2>{% if todo|length > 1 %}<span class="text-muted">Le plus grave en premier</span>{% endif %}</div>
         {% if todo %}
-        <ul class="todo">{% for item in todo %}{% include 'includes/todo_line.html' %}{% endfor %}</ul>
-        {% if todo_more %}<details class="todo-more"><summary>Voir les {{ todo_more|length }} suivants</summary><ul class="todo">{% for item in todo_more %}{% include 'includes/todo_line.html' %}{% endfor %}</ul></details>{% endif %}
+        <ul>{% for item in todo %}{% include 'includes/todo_line.html' %}{% endfor %}</ul>
+        {% if todo_more %}<details><summary class="border-t border-strong px-5 py-3.5 font-semibold text-action">Voir les {{ todo_more|length }} suivants</summary><ul>{% for item in todo_more %}{% include 'includes/todo_line.html' %}{% endfor %}</ul></details>{% endif %}
         {% if results_count %}<div class="panel-foot"><a href="{% url 'analyses:unread_list' %}">Tous les résultats à lire ({{ results_count }})</a></div>{% endif %}
-        {% else %}<p class="panel-body">Rien ne vous attend.</p>{% endif %}
+        {% else %}<p class="px-5 pt-1 pb-5">Rien ne vous attend.</p>{% endif %}
     </section>
     {% endif %}
 
-    <div class="view-grid">
+    <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] items-start gap-5">
         {% if is_care_staff %}
         {# Sur ordinateur, un médecin a déjà « Ma journée » dans le menu. #}
-        <section class="panel{% if can_prescribe %} d-lg-none{% endif %}" id="home-appointments">
+        <section class="panel{% if can_prescribe %} lg:hidden{% endif %}" id="home-appointments">
             <div class="panel-head"><h2>Rendez-vous du jour</h2><a href="{% url 'appointments:appointment_list' %}">Ouvrir l'agenda</a></div>
             <ul class="lines">
                 {% for appointment in today_appointments %}
-                <li><a href="{% url 'appointments:appointment_detail' pk=appointment.pk %}"><time>{{ appointment.start_time|time:"H:i" }}</time> {{ appointment.patient }}</a><span class="text-muted">{{ appointment.get_status_display }}</span></li>
+                <li><a href="{% url 'appointments:appointment_detail' pk=appointment.pk %}"><time class="mr-2 font-bold">{{ appointment.start_time|time:"H:i" }}</time> {{ appointment.patient }}</a><span class="text-muted">{{ appointment.get_status_display }}</span></li>
                 {% empty %}<li class="text-muted">Aucun rendez-vous aujourd'hui.</li>{% endfor %}
             </ul>
         </section>
@@ -109,6 +111,6 @@
         {% endif %}
     </div>
 
-    {% if suggest_two_factor %}<p class="view-tip" id="home-two-factor"><i class="fas fa-mobile-screen me-2" aria-hidden="true"></i>Protégez votre compte avec votre téléphone, surtout si l'application s'ouvre hors du cabinet. <a href="{% url 'accounts:two_factor_setup' %}">Activer</a></p>{% endif %}
+    {% if suggest_two_factor %}<p class="text-muted" id="home-two-factor"><i class="fas fa-mobile-screen mr-2" aria-hidden="true"></i>Protégez votre compte avec votre téléphone, surtout si l'application s'ouvre hors du cabinet. <a href="{% url 'accounts:two_factor_setup' %}">Activer</a></p>{% endif %}
 </div>
 {% endblock %}

@@ -8,8 +8,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>{% block title %}Medical Soft{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'fontawesome/css/all.min.css' %}">
-    {% include 'includes/head_styles.html' %}
-    <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+    {% block page_styles %}{% include 'includes/head_styles.html' %}
+    <link rel="stylesheet" href="{% static 'css/pages.css' %}">{% endblock %}
     <script src="{% static 'js/jquery-3.6.0.min.js' %}"></script>
     <script src="{% static 'chartjs/chart.min.js' %}"></script>
 

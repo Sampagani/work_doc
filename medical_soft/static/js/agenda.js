@@ -47,8 +47,14 @@
             column.append(line);
         });
     }
+    // Sur ordinateur la grille défile seule : elle s'ouvre sur l'heure actuelle.
+    function openAtNow() {
+        const line = agenda.querySelector('.agenda-now');
+        if (line) agenda.parentElement.scrollTop = Math.max(0, line.offsetTop - 120);
+    }
     if (hasHours) {
         showNow();
+        openAtNow();
         setInterval(showNow, 60000);
     }
 

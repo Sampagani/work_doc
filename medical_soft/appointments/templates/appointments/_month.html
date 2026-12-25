@@ -1,11 +1,11 @@
 {# Mois : glisser un rendez-vous change son jour et garde son heure. #}
-<div class="agenda-scroll"><div class="month" id="agenda">
-    {% for cell in weeks.0 %}<div class="agenda-title">{{ cell.date|date:"l" }}</div>{% endfor %}
+<div class="overflow-auto border-t border-border" id="agenda-scroll"><div class="grid grid-cols-[repeat(7,minmax(7rem,1fr))]" id="agenda">
+    {% for cell in weeks.0 %}<div class="px-1 py-2.5 text-center font-bold first-letter:uppercase">{{ cell.date|date:"l" }}</div>{% endfor %}
     {% for week in weeks %}{% for cell in week %}
-    <div class="month-day agenda-column{% if cell.other_month %} month-other{% endif %}{% if cell.closed %} month-closed{% endif %}" data-date="{{ cell.date|date:'Y-m-d' }}">
-        <a href="{% querystring view='day' date=cell.date|date:'Y-m-d' week=None page=None %}" class="month-number"{% if cell.date == today %} aria-current="date"{% endif %}>{{ cell.date.day }}</a>
-        {% for a in cell.items|slice:":6" %}<a href="{% url 'appointments:appointment_detail' pk=a.pk %}" class="month-item {{ a.color }}" title="{{ a.start_time|time:'H:i' }} {{ a.patient }}, {{ a.get_status_display }}" {% if a.can_move %}draggable="true" data-move="{% url 'appointments:appointment_move' pk=a.pk %}"{% else %}draggable="false"{% endif %}>{{ a.start_time|time:"H:i" }} {{ a.patient.last_name|upper }}</a>{% endfor %}
-        {% if cell.items|length > 6 %}<a href="{% querystring view='day' date=cell.date|date:'Y-m-d' week=None page=None %}" class="month-more">{{ cell.items|length }} rendez-vous</a>{% endif %}
+    <div class="agenda-column min-h-28 min-w-0 border-t border-strong p-1.5 not-[:nth-child(7n+1)]:border-l{% if cell.closed %} bg-page{% elif cell.other_month %} bg-soft{% endif %}" data-date="{{ cell.date|date:'Y-m-d' }}">
+        <a href="{% querystring view='day' date=cell.date|date:'Y-m-d' week=None page=None %}" class="inline-block min-w-7 rounded-full px-1 text-center no-underline hover:underline {% if cell.date == today %}bg-action font-bold text-on-dark{% elif cell.other_month %}text-muted{% else %}font-bold text-text{% endif %}"{% if cell.date == today %} aria-current="date"{% endif %}>{{ cell.date.day }}</a>
+        {% for a in cell.items|slice:":6" %}<a href="{% url 'appointments:appointment_detail' pk=a.pk %}" class="mt-1 block truncate rounded-sm border-l-4 px-1.5 text-sm leading-snug no-underline hover:underline {% if a.can_move %}cursor-grab {% endif %}{{ a.color }}" title="{{ a.start_time|time:'H:i' }} {{ a.patient }}, {{ a.get_status_display }}" {% if a.can_move %}draggable="true" data-move="{% url 'appointments:appointment_move' pk=a.pk %}"{% else %}draggable="false"{% endif %}>{{ a.start_time|time:"H:i" }} {{ a.patient.last_name|upper }}</a>{% endfor %}
+        {% if cell.items|length > 6 %}<a href="{% querystring view='day' date=cell.date|date:'Y-m-d' week=None page=None %}" class="mt-1 block text-sm">{{ cell.items|length }} rendez-vous</a>{% endif %}
     </div>
     {% endfor %}{% endfor %}
 </div></div>

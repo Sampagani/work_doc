@@ -64,6 +64,27 @@ class StyleOrganisationTests(SimpleTestCase):
             self.assertEqual(classes & old, set(), path)
 
 
+class TailwindTests(SimpleTestCase):
+    """Essai Tailwind : app.css est fabriqué, il ne doit pas être en retard sur les pages."""
+
+    def test_built_file_has_every_class(self):
+        # Un échec ici : relancer la commande de tailwind/LISEZMOI.md.
+        source = (settings.BASE_DIR / 'tailwind' / 'app.css').read_text(encoding='utf-8')
+        built = (settings.BASE_DIR / 'static' / 'css' / 'app.css').read_text(encoding='utf-8').replace('\\', '')
+        # Noms sans style : icônes, repères des scripts, fin de « pill-{% if … %} ».
+        plain = re.compile(r'fas|fa-.*|agenda-column|dropdown-menu-end|danger|warning')
+        for name in re.findall(r'@source "\.\./([^"]+)"', source):
+            text = (settings.BASE_DIR / name).read_text(encoding='utf-8')
+            for value in re.findall(r'class="((?:[^"{]|\{\{.*?\}\}|\{%.*?%\})*)"', text):
+                for word in re.sub(r'\{\{.*?\}\}|\{%.*?%\}', ' ', value).split():
+                    if not plain.fullmatch(word) and not word.endswith('-'):
+                        self.assertTrue(f'.{word}' in built, f'{name} : {word}')
+
+    def test_converted_pages_do_not_load_bootstrap(self):
+        for name in ('templates/home.html', 'appointments/templates/appointments/appointment_list.html'):
+            self.assertIn('includes/tailwind_styles.html', (settings.BASE_DIR / name).read_text(encoding='utf-8'))
+
+
 class SameBehaviourTests(SimpleTestCase):
     """Une même action se présente de la même façon partout."""
 

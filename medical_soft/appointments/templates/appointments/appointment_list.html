@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 {% block title %}Agenda{% endblock %}
+{% block page_styles %}{% include 'includes/tailwind_styles.html' %}{% endblock %}
 
 {% block content %}
 <div class="view">
@@ -12,40 +13,41 @@
         </div>
     </header>
 
-    <form method="get" class="filters" id="agenda-filters">
-        <input type="hidden" name="view" value="{{ view }}">
-        <div><label class="form-label" for="agenda-day">Jour</label><input type="date" name="date" id="agenda-day" value="{{ day|date:'Y-m-d' }}" class="form-control" onchange="this.form.submit()"></div>
-        <div><label class="form-label" for="agenda-doctor">Médecin</label><select name="doctor" id="agenda-doctor" class="form-select" onchange="this.form.submit()"><option value="">Tous les médecins</option>{% for item in doctors %}<option value="{{ item.pk }}"{% if item == chosen_doctor %} selected{% endif %}>Dr. {{ item.last_name|default:item.username }}</option>{% endfor %}</select></div>
-        {% if rooms %}<div><label class="form-label" for="agenda-room">Salle</label><select name="room" id="agenda-room" class="form-select" onchange="this.form.submit()"><option value="">Toutes les salles</option>{% for item in rooms %}<option value="{{ item.pk }}"{% if item == chosen_room %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></div>
-        {% if view == 'day' %}<div><label class="form-label" for="agenda-by">Colonnes</label><select name="by" id="agenda-by" class="form-select" onchange="this.form.submit()"><option value="doctor">Par médecin</option><option value="room"{% if by == 'room' %} selected{% endif %}>Par salle</option></select></div>{% endif %}{% endif %}
-        <div class="grow"><label class="form-label" for="agenda-q">Patient</label><input type="search" name="q" id="agenda-q" class="form-control" value="{{ query }}"></div>
-        <button class="btn btn-outline-primary">Chercher</button>{% if query %}<a href="{% querystring q=None page=None %}" class="btn btn-outline-secondary">Tout afficher</a>{% endif %}
-    </form>
-
-    <div class="agenda-bar">
+    <section class="panel overflow-hidden" aria-labelledby="agenda-period">
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3">
         <div class="btn-group">
             <a href="{% querystring date=previous|date:'Y-m-d' week=None page=None %}" class="btn btn-outline-secondary" title="Précédent" aria-label="Précédent"><i class="fas fa-chevron-left"></i></a>
             <a href="{% querystring date=today|date:'Y-m-d' week=None page=None %}" class="btn btn-outline-secondary">Aujourd'hui</a>
             <a href="{% querystring date=following|date:'Y-m-d' week=None page=None %}" class="btn btn-outline-secondary" title="Suivant" aria-label="Suivant"><i class="fas fa-chevron-right"></i></a>
         </div>
-        <h2 id="agenda-period">{% if view == 'day' %}{{ day|date:"l j F Y" }}{% elif view == 'week' %}{{ first|date:"j F" }} - {{ last|date:"j F Y" }}{% else %}{{ day|date:"F Y" }}{% endif %}</h2>
+        <h2 class="min-w-0 flex-[1_1_14rem] text-xl font-bold first-letter:uppercase" id="agenda-period">{% if view == 'day' %}{{ day|date:"l j F Y" }}{% elif view == 'week' %}{{ first|date:"j F" }} - {{ last|date:"j F Y" }}{% else %}{{ day|date:"F Y" }}{% endif %}</h2>
         <nav class="choices" aria-label="Affichage">{% for name, label in views %}<a href="{% querystring view=name date=day|date:'Y-m-d' week=None page=None %}"{% if name == view %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
     </div>
-    <div class="alert alert-danger" id="agenda-error" role="alert" hidden></div>
+    <form method="get" class="flex flex-wrap items-end gap-3 border-t border-strong px-4 py-3" id="agenda-filters">
+        <input type="hidden" name="view" value="{{ view }}">
+        <div class="max-sm:flex-[1_1_40%]"><label class="form-label" for="agenda-day">Jour</label><input type="date" name="date" id="agenda-day" value="{{ day|date:'Y-m-d' }}" class="form-control" onchange="this.form.submit()"></div>
+        <div class="max-sm:flex-[1_1_40%]"><label class="form-label" for="agenda-doctor">Médecin</label><select name="doctor" id="agenda-doctor" class="form-select" onchange="this.form.submit()"><option value="">Tous les médecins</option>{% for item in doctors %}<option value="{{ item.pk }}"{% if item == chosen_doctor %} selected{% endif %}>Dr. {{ item.last_name|default:item.username }}</option>{% endfor %}</select></div>
+        {% if rooms %}<div class="max-sm:flex-[1_1_40%]"><label class="form-label" for="agenda-room">Salle</label><select name="room" id="agenda-room" class="form-select" onchange="this.form.submit()"><option value="">Toutes les salles</option>{% for item in rooms %}<option value="{{ item.pk }}"{% if item == chosen_room %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></div>
+        {% if view == 'day' %}<div class="max-sm:flex-[1_1_40%]"><label class="form-label" for="agenda-by">Colonnes</label><select name="by" id="agenda-by" class="form-select" onchange="this.form.submit()"><option value="doctor">Par médecin</option><option value="room"{% if by == 'room' %} selected{% endif %}>Par salle</option></select></div>{% endif %}{% endif %}
+        <div class="min-w-0 flex-[1_1_12rem]"><label class="form-label" for="agenda-q">Patient</label><input type="search" name="q" id="agenda-q" class="form-control" value="{{ query }}"></div>
+        <button class="btn btn-outline-primary">Chercher</button>{% if query %}<a href="{% querystring q=None page=None %}" class="btn btn-outline-secondary">Tout afficher</a>{% endif %}
+    </form>
+    <div class="alert alert-danger mx-4" id="agenda-error" role="alert" hidden></div>
     {% if view == 'month' %}{% include 'appointments/_month.html' %}{% else %}{% include 'appointments/_grid.html' %}{% endif %}
-    <div class="agenda-legend">
+    <div class="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
         <span class="pill status-scheduled">Prévu</span><span class="pill status-confirmed">Confirmé</span><span class="pill status-arrived">Arrivé</span><span class="pill status-in_consultation">En consultation</span><span class="pill status-completed">Terminé</span><span class="pill status-missed">Manqué</span>
         <span class="text-muted">Glissez un rendez-vous pour le déplacer. Sur un téléphone, ouvrez-le puis « Modifier ».</span>
     </div>
+    </section>
 
     <section class="panel" id="next-appointments">
         <div class="panel-head"><h2>{% if query %}Résultats pour « {{ query }} »{% else %}Prochains rendez-vous{% endif %}</h2></div>
         {% if page_obj.object_list %}
-        <table class="table responsive-table">
+        <table class="table">
             <thead><tr><th>Patient</th><th>Date</th><th>Heure</th><th>Motif</th><th>Statut</th><th></th></tr></thead>
             <tbody>{% for appointment in page_obj %}{% include 'appointments/_appointment_row.html' %}{% endfor %}</tbody>
         </table>
-        {% else %}<p class="panel-body text-muted">Aucun rendez-vous trouvé.</p>{% endif %}
+        {% else %}<p class="px-5 pb-5 text-muted">Aucun rendez-vous trouvé.</p>{% endif %}
     </section>
     {% include 'includes/pages.html' %}
 </div>

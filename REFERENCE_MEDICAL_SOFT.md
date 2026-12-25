@@ -1108,6 +1108,8 @@ Classes communes à toutes les pages :
 | Mots | « Nouveau… » pour créer, « Ouvrir », « Chercher » (texte), « Afficher » (date), « Tout afficher » |
 | Rouge plein | Seulement dans la fenêtre qui pose la question |
 
+**Essai Tailwind** (branche `claude/tailwind-essai`) : l'accueil et l'agenda n'utilisent plus le style de Bootstrap mais `static/css/app.css`, fabriqué à partir de `tailwind/app.css`. Mode d'emploi : `medical_soft/tailwind/LISEZMOI.md`.
+
 **En-tête du dossier.** Une page qui donne `record_tab` dans son contexte affiche le nom du patient, « Créer », le bouton principal, le bandeau des allergies et sept onglets : Résumé, Consultation, Dossier complet, Ordonnances, Analyses, Documents, Factures. La liste est dans `dashboard/navigation.py` (`RECORD_TABS`, `record_head`). Si une consultation est ouverte, le bouton propose de la reprendre et jamais d'en commencer une autre, car cela terminerait et facturerait la première.
 
 ### 9.5 Adaptation au téléphone
