@@ -41,8 +41,8 @@
                 <a href="{% url 'accounts:password_change' %}" class="btn btn-outline-primary">Changer mon mot de passe</a>
                 <a href="{% url 'accounts:two_factor_setup' %}" class="btn btn-outline-primary">Double authentification</a>
                 {% else %}
-                {% if has_two_factor %}<form method="post" action="{% url 'accounts:two_factor_reset' profile.pk %}" onsubmit="return confirm('Retirer le téléphone associé à ce compte ?')">{% csrf_token %}<button class="btn btn-outline-danger">Téléphone perdu</button></form>{% endif %}
-                {% if request.user.is_staff or request.user.is_superuser %}<a href="{% url 'accounts:profile_delete' pk=profile.pk %}" class="btn btn-outline-danger">Supprimer le compte</a>{% endif %}
+                {% if has_two_factor %}<form method="post" action="{% url 'accounts:two_factor_reset' profile.pk %}" data-confirm="Retirer le téléphone associé à ce compte ?" data-confirm-text="La personne devra en associer un autre pour garder la double authentification." data-confirm-button="Retirer le téléphone">{% csrf_token %}<button class="btn btn-outline-danger">Téléphone perdu</button></form>{% endif %}
+                {% if request.user.is_staff or request.user.is_superuser %}<a href="{% url 'accounts:profile_delete' pk=profile.pk %}" class="btn btn-outline-danger" data-confirm="Supprimer le compte de {{ profile.get_full_name|default:profile.username }} ?" data-confirm-text="Cette action est définitive.">Supprimer le compte</a>{% endif %}
                 {% endif %}
             </div>
         </section>

@@ -5,10 +5,13 @@
     <header class="view-head">
         <div><h1>Caisse du {{ day|date:"d/m/Y" }}</h1>{% if closing %}<p><span class="pill pill-success">Clôturée</span></p>{% endif %}</div>
         <div class="view-actions">
-            <form method="get" class="input-group w-auto"><input type="date" name="date" value="{{ day|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" class="form-control" aria-label="Jour"><button class="btn btn-outline-primary">Voir</button></form>
-            {% if can_add_expense %}<a href="{% url 'billing:expense_add' %}" class="btn btn-outline-secondary">Ajouter une dépense</a>{% endif %}
+            {% if can_add_expense %}<a href="{% url 'billing:expense_add' %}" class="btn btn-outline-secondary">Nouvelle dépense</a>{% endif %}
         </div>
     </header>
+    <form method="get" class="filters">
+        <div><label class="form-label" for="cash-date">Jour</label><input type="date" name="date" id="cash-date" value="{{ day|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" class="form-control"></div>
+        <button class="btn btn-outline-primary">Afficher</button>
+    </form>
     <div class="figures">
         <div>Encaissé<strong id="cash-received">{{ total_received|floatformat:2 }} DA</strong>{% for label, amount in by_method %}<small>{{ label }} : {{ amount|floatformat:2 }} DA</small>{% endfor %}</div>
         <div>Dépensé<strong>{{ total_spent|floatformat:2 }} DA</strong></div>
@@ -16,7 +19,7 @@
     </div>
     {% if closing %}
     <div class="alert alert-success">Clôturée par {{ closing.closed_by.display_name }} le {{ closing.closed_at|date:"d/m/Y à H:i" }}. Compté : {{ closing.counted_cash|floatformat:2 }} DA, attendu : {{ closing.expected_cash|floatformat:2 }} DA, écart : <strong>{{ closing.difference|floatformat:2 }} DA</strong>.{% if closing.note %} {{ closing.note }}{% endif %}
-        {% if can_reopen %}<form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="reopen"><div class="input-group width-xs"><input name="reason" class="form-control" placeholder="Motif de la réouverture" maxlength="255" required aria-label="Motif"><button class="btn btn-outline-danger">Rouvrir</button></div></form>{% endif %}
+        {% if can_reopen %}<form method="post" class="mt-2" data-confirm="Rouvrir la caisse du {{ day|date:'d/m/Y' }} ?" data-confirm-text="La clôture reste notée dans l'historique." data-confirm-button="Rouvrir la caisse" data-confirm-reason="Motif de la réouverture">{% csrf_token %}<input type="hidden" name="action" value="reopen"><button class="btn btn-outline-danger">Rouvrir la caisse</button></form>{% endif %}
     </div>
     {% elif day <= today %}
     <section class="panel"><div class="panel-head"><h2>Clôturer la caisse</h2></div>

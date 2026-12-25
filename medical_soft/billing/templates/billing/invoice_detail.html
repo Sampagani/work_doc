@@ -7,7 +7,8 @@
             <p>{{ invoice.patient.last_name|upper }} {{ invoice.patient.first_name }}, {{ invoice.invoice_date|date:"j F Y" }} <span class="pill {% include 'billing/_status_color.html' %}">{{ invoice.get_status_display }}</span></p></div>
         <div class="view-actions">
             <a href="{% url 'billing:patient_invoice_list' invoice.patient.pk %}" class="btn btn-outline-secondary">Toutes ses factures</a>
-            <a href="{% url 'billing:invoice_print' invoice.pk %}" class="btn btn-outline-primary" target="_blank"><i class="fas fa-print me-2"></i>Imprimer la facture</a>
+            {% if invoice.status != 'cancelled' and not invoice.amount_paid %}<form method="post" data-confirm="Annuler cette facture ?" data-confirm-text="Elle garde son numéro et son contenu, et n'est plus due." data-confirm-button="Annuler la facture" data-confirm-reason="Motif de l'annulation">{% csrf_token %}<input type="hidden" name="action" value="cancel"><button class="btn btn-outline-danger">Annuler la facture</button></form>{% endif %}
+            <a href="{% url 'billing:invoice_print' invoice.pk %}" class="btn btn-outline-primary"><i class="fas fa-print me-2"></i>Imprimer</a>
         </div>
     </header>
     <div class="record-columns">
@@ -38,19 +39,15 @@
                         <small>Annulé le {{ payment.cancelled_at|date:"d/m/Y H:i" }}{% if payment.cancelled_by %} par {{ payment.cancelled_by.display_name }}{% endif %} : {{ payment.cancel_reason }}</small>
                         {% else %}
                         <span class="row-actions">
-                            <a href="{% url 'billing:receipt_print' payment.pk %}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="fas fa-print me-1"></i>Reçu</a>
-                            {% if not payment.refund_of_id and not payment.refund %}<button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="collapse" data-bs-target="#cancel-{{ payment.pk }}">Annuler</button>{% endif %}
+                            <a href="{% url 'billing:receipt_print' payment.pk %}" class="btn btn-sm btn-outline-primary"><i class="fas fa-print me-1"></i>Reçu</a>
+                            {% if not payment.refund_of_id and not payment.refund %}<form method="post" action="{% url 'billing:payment_cancel' payment.pk %}" data-confirm="Annuler le paiement de {{ payment.amount|floatformat:2 }} DA ?" data-confirm-text="Le reçu n° {{ payment.number }} restera visible, marqué « annulé ». Si la caisse de ce jour est clôturée, un remboursement est enregistré." data-confirm-button="Annuler le paiement" data-confirm-reason="Motif de l'annulation ou du remboursement">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Annuler</button></form>{% endif %}
                         </span>
-                        {% endif %}
-                        {% if not payment.cancelled_at and not payment.refund_of_id and not payment.refund %}
-                        <form method="post" action="{% url 'billing:payment_cancel' payment.pk %}" class="collapse w-100" id="cancel-{{ payment.pk }}">{% csrf_token %}
-                            <div class="input-group"><input name="reason" class="form-control" placeholder="Motif de l'annulation ou du remboursement" maxlength="255" required aria-label="Motif"><button class="btn btn-danger">Annuler ce paiement</button></div>
-                        </form>
                         {% endif %}
                     </li>
                 {% empty %}<li class="text-muted">Aucun paiement.</li>
                 {% endfor %}
                 </ul>
+                {% if invoice.amount_paid %}<p class="panel-foot mb-0 text-muted">Pour annuler la facture, annulez d'abord ses paiements.</p>{% endif %}
             </section>
             <section class="panel" id="events">
                 <div class="panel-head"><h2>Remises, annulations et ajouts</h2></div>
@@ -66,8 +63,7 @@
         <aside class="record-side">
             {% if invoice.status == 'cancelled' %}
             <section class="panel"><div class="panel-head"><h2>Facture annulée</h2></div>
-                <form method="post" class="panel-body">{% csrf_token %}<input type="hidden" name="action" value="restore">
-                    <label class="form-label" for="restore-reason">Motif pour la rétablir</label><input id="restore-reason" name="reason" class="form-control mb-3" maxlength="255" required><button class="btn btn-outline-primary">Rétablir la facture</button></form>
+                <form method="post" class="panel-body" data-confirm="Rétablir cette facture ?" data-confirm-text="Elle redevient due, avec les mêmes actes." data-confirm-button="Rétablir la facture" data-confirm-reason="Motif">{% csrf_token %}<input type="hidden" name="action" value="restore"><button class="btn btn-outline-primary">Rétablir la facture</button></form>
             </section>
             {% else %}
             {% if invoice.unpaid_amount %}
@@ -79,28 +75,24 @@
                         <div class="col-6"><label class="form-label" for="paid_on">Date</label><input type="date" name="paid_on" id="paid_on" class="form-control" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" required></div>
                         <div class="col-6"><label class="form-label" for="note">Remarque</label><input name="note" id="note" class="form-control" maxlength="255" placeholder="N° de chèque…"></div>
                     </div>
-                    <button class="btn btn-primary w-100 mt-3">Enregistrer le paiement</button></form>
+                    <button class="btn btn-primary mt-3">Enregistrer le paiement</button></form>
             </section>
             {% endif %}
             {% if acts %}
             <details class="panel fold"><summary>Ajouter un acte oublié</summary>
                 <form method="post" class="panel-body">{% csrf_token %}<input type="hidden" name="action" value="add_act">
-                    <select name="medical_act" class="form-select mb-2" required aria-label="Acte"><option value="">Choisir un acte</option>{% for act in acts %}<option value="{{ act.pk }}">{{ act.name }}</option>{% endfor %}</select>
-                    <input name="reason" class="form-control mb-3" placeholder="Motif" maxlength="150" required aria-label="Motif"><button class="btn btn-outline-primary">Ajouter</button></form>
+                    <label class="form-label" for="medical_act">Acte</label><select name="medical_act" id="medical_act" class="form-select mb-2" required><option value="">Choisir un acte</option>{% for act in acts %}<option value="{{ act.pk }}">{{ act.name }}</option>{% endfor %}</select>
+                    <label class="form-label" for="act-reason">Motif</label><input name="reason" id="act-reason" class="form-control mb-3" maxlength="150" required><button class="btn btn-outline-primary">Ajouter</button></form>
             </details>
             {% endif %}
             <details class="panel fold"><summary>Remise{% if invoice.discount_amount %} <span>{{ invoice.discount_amount|floatformat:2 }} DA</span>{% endif %}</summary>
                 <form method="post" class="panel-body">{% csrf_token %}<input type="hidden" name="action" value="discount">
                     <label class="form-label" for="discount_amount">Montant total de la remise (DA)</label><input type="number" min="0" step="0.01" name="discount_amount" id="discount_amount" class="form-control mb-2" value="{{ invoice.discount_amount|stringformat:'.2f' }}" required>
-                    <input name="reason" class="form-control mb-3" placeholder="Motif de la remise" maxlength="255" required aria-label="Motif"><button class="btn btn-outline-primary">Enregistrer la remise</button></form>
-            </details>
-            <details class="panel fold"><summary>Annuler la facture</summary>
-                <form method="post" class="panel-body" onsubmit="return confirm('Annuler cette facture ? Elle garde son numéro et son contenu.');">{% csrf_token %}<input type="hidden" name="action" value="cancel">
-                    <input name="reason" class="form-control mb-3" placeholder="Motif de l'annulation" maxlength="255" required aria-label="Motif"><button class="btn btn-outline-danger">Annuler la facture</button></form>
+                    <label class="form-label" for="discount-reason">Motif</label><input name="reason" id="discount-reason" class="form-control mb-3" maxlength="255" required><button class="btn btn-outline-primary">Enregistrer la remise</button></form>
             </details>
             {% endif %}
             <section class="panel"><div class="panel-head"><h2>Notes</h2></div>
-                <form method="post" class="panel-body">{% csrf_token %}<input type="hidden" name="action" value="notes"><textarea name="notes" class="form-control mb-3" rows="2" aria-label="Notes">{{ invoice.notes|default:"" }}</textarea><button class="btn btn-outline-secondary">Enregistrer les notes</button></form>
+                <form method="post" class="panel-body">{% csrf_token %}<input type="hidden" name="action" value="notes"><textarea name="notes" class="form-control mb-3" rows="2" aria-label="Notes">{{ invoice.notes|default:"" }}</textarea><button class="btn btn-outline-primary">Enregistrer les notes</button></form>
             </section>
         </aside>
     </div>

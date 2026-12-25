@@ -17,7 +17,8 @@
             {% elif can_prescribe %}
             <div class="alert alert-info">Les bilans groupés ne sont pas encore installés : <a href="{% url 'dashboard:medicaltest_list' %}">ouvrir le catalogue des analyses</a>.</div>
             {% endif %}
-            <input type="search" id="test-search" class="form-control mb-3" placeholder="Chercher une analyse ou un examen…" autocomplete="off" aria-label="Chercher une analyse ou un examen">
+            <label class="form-label" for="test-search">Chercher une analyse ou un examen</label>
+            <input type="search" id="test-search" class="form-control mb-3" autocomplete="off">
             <div id="test-groups" class="border rounded p-3 mb-3">
                 {% for label, tests in groups %}
                 <fieldset class="test-group mb-3"><legend class="fs-6 fw-bold">{{ label }}</legend>
@@ -43,7 +44,7 @@
             <p class="text-muted">Repris de la consultation et imprimés pour le laboratoire : effacez ce qui ne doit pas sortir du cabinet.</p>
             <label class="form-label fw-bold" for="notes">Précisions</label>
             <textarea class="form-control mb-3" id="notes" name="notes" rows="2" maxlength="1000" placeholder="Côté, région, question posée… Imprimé sur la demande.">{{ form.notes.value|default_if_none:"" }}</textarea>
-            <div class="view-actions"><button type="submit" class="btn btn-primary">Enregistrer la demande</button>
+            <div class="form-actions"><button type="submit" class="btn btn-primary">Enregistrer</button>
             <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-outline-secondary">Annuler</a></div>
         </div>
     </form>

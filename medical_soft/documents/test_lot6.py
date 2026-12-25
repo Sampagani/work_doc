@@ -185,6 +185,16 @@ class LetterTests(Base):
     def url(self, name, pk):
         return reverse(f'orientations:{name}', args=[pk])
 
+    def test_colleague_added_from_the_letter(self):
+        # La fenêtre de la lettre reçoit le confrère, ou l'erreur, sans changer de page.
+        def add(name):
+            return self.client.post(reverse('orientations:colleague_add'), {'name': name, 'active': 'on'},
+                                    headers={'X-Requested-With': 'XMLHttpRequest'}).json()
+        self.assertIn('errors', add(''))
+        answer = add('Dr Exemple')
+        self.assertEqual(Colleague.objects.get(pk=answer['id']).name, 'Dr Exemple')
+        self.assertContains(self.client.get(self.url('orientation_letter_create', self.visit.pk)), 'id="colleague-window"')
+
     def send(self, **data):
         self.client.post(self.url('orientation_letter_create', self.visit.pk), {
             'patient_age': 56, 'motif': 'Souffle', 'object_of_orientation': 'Avis', 'atcds': '', **data})

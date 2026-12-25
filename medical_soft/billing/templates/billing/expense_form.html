@@ -2,9 +2,9 @@
 {% load django_bootstrap5 %}
 {% block title %}Nouvelle dépense{% endblock %}
 {% block content %}
-<div class="view width-lg">
+<div class="view width-form">
     <header class="view-head"><div><h1>Nouvelle dépense</h1></div></header>
-    <form method="post" class="panel panel-form">{% csrf_token %}{% bootstrap_form form %}<div class="view-actions"><button class="btn btn-primary">Enregistrer</button>
-        <a href="{% if can_see_revenue %}{% url 'billing:expense_list' %}{% else %}{% url 'billing:cash_day' %}{% endif %}" class="btn btn-outline-secondary">Retour</a></div></form>
+    <form method="post" class="panel panel-form">{% csrf_token %}{% bootstrap_form form %}<div class="form-actions"><button class="btn btn-primary">Enregistrer</button>
+        <a href="{% if can_see_revenue %}{% url 'billing:expense_list' %}{% else %}{% url 'billing:cash_day' %}{% endif %}" class="btn btn-outline-secondary">Annuler</a></div></form>
 </div>
 {% endblock %}

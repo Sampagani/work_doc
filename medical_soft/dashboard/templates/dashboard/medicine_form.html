@@ -2,13 +2,13 @@
 {% load django_bootstrap5 %}
 {% block title %}Médicament{% endblock %}
 {% block content %}
-<div class="view width-xxl">
-    <header class="view-head"><div><h1>{% if form.instance.pk %}Modifier un médicament{% else %}Ajouter un médicament{% endif %}</h1></div></header>
+<div class="view width-form">
+    <header class="view-head"><div><h1>{% if form.instance.pk %}Modifier un médicament{% else %}Nouveau médicament{% endif %}</h1></div></header>
     <form method="post" class="panel panel-form">
         {% csrf_token %}
         {% bootstrap_form form %}
-        <div class="view-actions"><button type="submit" class="btn btn-primary">Enregistrer</button><a href="{% url 'dashboard:medicine_list' %}" class="btn btn-outline-secondary">Annuler</a>
-        {% if form.instance.pk %}<a href="{% url 'dashboard:medicine_delete' pk=form.instance.pk %}" class="btn btn-link text-danger">Supprimer (erreur de saisie)</a>{% endif %}</div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Enregistrer</button><a href="{% url 'dashboard:medicine_list' %}" class="btn btn-outline-secondary">Annuler</a>
+        {% if form.instance.pk %}<a href="{% url 'dashboard:medicine_delete' pk=form.instance.pk %}" class="btn btn-outline-danger ms-auto" data-confirm="Supprimer « {{ form.instance.Nom }} » ?" data-confirm-text="À faire seulement après une erreur de saisie. Cette action est définitive.">Supprimer</a>{% endif %}</div>
     </form>
 </div>
 {% endblock %}

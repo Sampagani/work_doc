@@ -11,7 +11,7 @@
         {% for template in templates %}
         <li><strong>{{ template.name }}</strong><span class="row-actions">
             <a href="{% url 'medical_records:consultation_template_edit' template_id=template.pk %}" class="btn btn-sm btn-outline-secondary">Modifier</a>
-            <form method="post" action="{% url 'medical_records:consultation_template_delete' template_id=template.pk %}" onsubmit="return confirm('Supprimer ce modèle ?');">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button></form></span></li>
+            <form method="post" action="{% url 'medical_records:consultation_template_delete' template_id=template.pk %}" data-confirm="Supprimer le modèle « {{ template.name }} » ?" data-confirm-text="Cette action est définitive.">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button></form></span></li>
         {% empty %}<li class="text-muted">Aucun modèle.</li>{% endfor %}
     </ul>
 </div>

@@ -9,7 +9,7 @@
         {% if draft %}
         <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2" id="draft-alert">
             <span>Brouillon du {{ draft.updated_at|date:"d/m/Y à H:i" }}, <strong>pas encore enregistré</strong>.</span>
-            <form method="post" action="{% url 'medical_records:consultation_draft' consultation_id=consultation.pk %}" onsubmit="return confirm('Effacer le brouillon et revenir à l\'examen enregistré ?');">
+            <form method="post" action="{% url 'medical_records:consultation_draft' consultation_id=consultation.pk %}" data-confirm="Effacer le brouillon ?" data-confirm-text="L'examen revient à ce qui est enregistré.">
                 {% csrf_token %}<input type="hidden" name="discard" value="1"><button type="submit" class="btn btn-sm btn-outline-danger">Effacer le brouillon</button></form>
         </div>
         {% endif %}
@@ -22,7 +22,7 @@ Examen : {{ other.data.physical_examination|default:"-" }}
 Notes : {{ other.data.clinical_notes|default:"-" }}
 Diagnostic : {{ other.data.diagnosis|default:"-" }} {{ other.data.codes|join:", " }}</div></details>
             {% if can_prescribe %}
-            <form method="post" action="{% url 'medical_records:consultation_draft' consultation_id=consultation.pk %}" onsubmit="return confirm('Effacer définitivement ce brouillon ?');">
+            <form method="post" action="{% url 'medical_records:consultation_draft' consultation_id=consultation.pk %}" data-confirm="Effacer le brouillon de {{ other.author.get_full_name|default:other.author.username }} ?" data-confirm-text="Cette action est définitive.">
                 {% csrf_token %}<input type="hidden" name="discard" value="1"><input type="hidden" name="author" value="{{ other.author_id }}"><button type="submit" class="btn btn-sm btn-outline-danger">Effacer ce brouillon</button></form>
             {% endif %}
         </div>
@@ -75,12 +75,10 @@ Diagnostic : {{ other.data.diagnosis|default:"-" }} {{ other.data.codes|join:", 
             </div>
             <button type="submit" class="btn btn-primary">Enregistrer l'examen</button>
         </form>
-        <div class="modal fade" id="phrases-modal" tabindex="-1" aria-labelledby="phrases-title" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-scrollable modal-lg"><div class="modal-content">
-                <div class="modal-header"><h5 class="modal-title" id="phrases-title">Phrases toutes faites</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
-                <div class="modal-body"><input type="search" id="phrases-search" class="form-control mb-3" placeholder="Chercher une phrase" aria-label="Chercher une phrase"><div id="phrases-list"></div></div>
-            </div></div>
-        </div>
+        <dialog class="window window-wide" id="phrases-window" aria-labelledby="phrases-title">
+            <div class="window-head"><h2 id="phrases-title">Phrases toutes faites</h2><button type="button" class="btn btn-outline-secondary" data-close>Fermer</button></div>
+            <div class="window-body"><label class="form-label" for="phrases-search">Chercher une phrase</label><input type="search" id="phrases-search" class="form-control mb-3"><div id="phrases-list"></div></div>
+        </dialog>
         {% else %}
         <p class="mb-1"><strong>Motif de consultation :</strong></p><p class="preserve-lines">{{ consultation.chief_complaint|default:"-" }}</p>
         <p class="mb-1"><strong>Examen physique :</strong></p><p class="preserve-lines">{{ consultation.physical_examination|default:"-" }}</p>

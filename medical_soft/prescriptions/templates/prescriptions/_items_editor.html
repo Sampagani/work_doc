@@ -1,8 +1,8 @@
 {# Lignes d'une ordonnance : recherche, modèles, prises et surlignage des changements. #}
 <div class="row g-3 mb-3">
     <div class="col-lg-7 position-relative">
-        <label class="form-label fw-bold" for="medicine-search-input">Ajouter un médicament</label>
-        <input type="text" id="medicine-search-input" class="form-control" placeholder="Nom ou DCI du médicament…" autocomplete="off"
+        <label class="form-label fw-bold" for="medicine-search-input">Ajouter un médicament (nom ou DCI)</label>
+        <input type="text" id="medicine-search-input" class="form-control" autocomplete="off"
                data-url="{% url 'prescriptions:search_medicines' %}">
         <div class="list-group picker-results shadow d-none" id="medicine-results"></div>
     </div>
@@ -15,7 +15,6 @@
             </select>
             <button type="button" id="add-template" class="btn btn-outline-primary" {% if not templates %}disabled{% endif %}>Ajouter</button>
         </div>
-        <small><a href="{% url 'prescriptions:template_list' %}" target="_blank">Gérer les modèles</a></small>
     </div>
 </div>
 <div id="form-message" class="alert alert-warning d-none" role="alert"></div>

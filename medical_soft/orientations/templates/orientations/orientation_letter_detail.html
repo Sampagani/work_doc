@@ -8,9 +8,9 @@
     <header class="view-head"><div><h1>Lettre d'orientation</h1><p>{{ letter.patient.last_name|upper }} {{ letter.patient.first_name }}{% if letter.patient_age %}, {{ letter.patient_age }} ans{% endif %}, le {{ letter.referral_date|date:"d/m/Y" }}, Dr {{ letter.doctor.display_name }}</p></div>
         <div class="view-actions">
             <a href="{% url 'documents:patient_documents' letter.patient_id %}?kind=letter" class="btn btn-outline-secondary">Toutes les lettres</a>
-            <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteConfirmModal{{ letter.pk }}">Supprimer</button>
+            <a href="{% url 'orientations:orientation_letter_delete' pk=letter.pk %}" class="btn btn-outline-danger" data-confirm="Supprimer la lettre du {{ letter.referral_date|date:'d/m/Y' }} ?" data-confirm-text="Cette action est définitive.">Supprimer</a>
             <a href="{% url 'orientations:orientation_letter_update' pk=letter.pk %}" class="btn btn-outline-primary">Modifier</a>
-            <a href="{% url 'orientations:orientation_letter_print' pk=letter.pk %}" class="btn btn-primary"><i class="fas fa-print me-2"></i>Aperçu et impression</a>
+            <a href="{% url 'orientations:orientation_letter_print' pk=letter.pk %}" class="btn btn-primary"><i class="fas fa-print me-2"></i>Imprimer</a>
         </div></header>
     <section class="panel">
         <div class="panel-head"><h2>Contenu</h2><span>Consultation du {{ letter.consultation.started_at|date:"d/m/Y" }}</span></div>
@@ -32,31 +32,11 @@
             {% if letter.replied_on %}<p>{{ letter.reply_text|default:"Aucun résumé."|linebreaksbr }}</p>
             {% if letter.reply_file %}<a class="btn btn-outline-primary mb-2" href="{{ letter.reply_file.url }}" target="_blank"><i class="fas fa-paperclip me-1"></i>Courrier reçu</a>{% endif %}
             {% if letter.reply_by %}<p class="text-muted">Noté par {{ letter.reply_by.display_name }}.</p>{% endif %}{% endif %}
-            <details{% if letter.reply_expected and not letter.replied_on %} open{% endif %}><summary>{% if letter.replied_on %}Corriger la réponse{% else %}Noter la réponse{% endif %}</summary>
+            <details class="add-form"{% if letter.reply_expected and not letter.replied_on %} open{% endif %}><summary>{% if letter.replied_on %}Corriger la réponse{% else %}Noter la réponse{% endif %}</summary>
                 <form method="post" action="{% url 'orientations:letter_reply' letter.pk %}" enctype="multipart/form-data" class="mt-2">{% csrf_token %}{% bootstrap_form reply_form %}<button class="btn btn-outline-primary">Enregistrer la réponse</button></form>
             </details>
         </div>
     </section>
 </div>
 
-<div class="modal fade" id="deleteConfirmModal{{ letter.pk }}" tabindex="-1" aria-labelledby="deleteConfirmModalLabel{{ letter.pk }}" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h2 class="modal-title fs-5" id="deleteConfirmModalLabel{{ letter.pk }}">Confirmer la suppression</h2>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-      </div>
-      <div class="modal-body">
-        Voulez-vous vraiment supprimer la lettre du <strong>{{ letter.referral_date|date:"d/m/Y" }}</strong> ? Cette action est définitive.
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
-        <form class="d-inline" method="post" action="{% url 'orientations:orientation_letter_delete' pk=letter.pk %}">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-danger">Supprimer</button>
-        </form>
-      </div>
-    </div>
-  </div>
-</div>
 {% endblock %}

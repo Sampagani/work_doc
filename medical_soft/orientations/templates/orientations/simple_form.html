@@ -2,7 +2,7 @@
 {% load django_bootstrap5 %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
-<div class="view width-lg">
+<div class="view width-form">
     <header class="view-head"><div><h1>{{ title }}</h1></div></header>
     <form method="post" class="panel panel-form">{% csrf_token %}
         {% bootstrap_form form %}
@@ -19,8 +19,8 @@
             }));
         </script>
         {% endif %}
-        <button class="btn btn-primary">Enregistrer</button>
-        <a class="btn btn-outline-secondary" href="{{ back }}">Annuler</a>
+        <div class="form-actions"><button class="btn btn-primary">Enregistrer</button>
+        <a class="btn btn-outline-secondary" href="{{ back }}">Annuler</a></div>
     </form>
 </div>
 {% endblock %}

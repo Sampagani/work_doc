@@ -27,8 +27,8 @@
             .then(answer => {
                 if (answer.ok) return location.reload();
                 if (answer.confirm) {
-                    if (confirm(`${answer.confirm}\nDéplacer quand même ?`)) return send(url, { ...data, force: '1' });
-                    return;
+                    return app.ask({ title: 'Déplacer quand même ?', text: answer.confirm, button: 'Déplacer' })
+                        .then(yes => yes === null ? undefined : send(url, { ...data, force: '1' }));
                 }
                 fail(answer.error || "Le rendez-vous n'a pas été déplacé.");
             })

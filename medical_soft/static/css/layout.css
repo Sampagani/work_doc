@@ -12,12 +12,9 @@ body { background: var(--color-page); color: var(--color-text); font-family: var
 .public-bar a { color: var(--color-on-dark); white-space: nowrap; }
 
 /* Largeur maximale d'un formulaire ou d'une page courte */
+/* Une liste prend toute la place, un formulaire a toujours la même largeur. */
+.width-form { max-width: 900px; }
 .width-xs { max-width: 460px; }
-.width-sm { max-width: 560px; }
-.width-md { max-width: 640px; }
-.width-lg { max-width: 760px; }
-.width-xl { max-width: 860px; }
-.width-xxl { max-width: 1000px; }
 
 /* Menu de gauche : fixe sur ordinateur, il glisse par-dessus la page sur téléphone. */
 .sidebar { position: fixed; top: 0; bottom: 0; left: 0; z-index: 1020; display: flex; flex-direction: column; width: var(--sidebar-width); background: var(--color-menu); color: var(--color-on-dark); }
@@ -164,9 +161,9 @@ body { background: var(--color-page); color: var(--color-text); font-family: var
 }
 @media (max-width: 575.98px) {
     .main-page-content-wrapper h2 { font-size: 1.4rem; }
-    .main-page-content-wrapper .nav-pills { flex-wrap: nowrap; overflow-x: auto; }
-    .main-page-content-wrapper .nav-pills .nav-link { white-space: nowrap; }
+    .main-page-content-wrapper .nav.choices { flex-wrap: nowrap; overflow-x: auto; }
+    .main-page-content-wrapper .nav.choices .nav-link { white-space: nowrap; }
     .main-page-content-wrapper .btn:not(.btn-sm) { margin-bottom: .35rem; }
-    .main-page-content-wrapper .input-group .btn { margin-bottom: 0; }
+    .main-page-content-wrapper :is(.input-group, .filters, .form-actions) .btn { margin-bottom: 0; }
     .main-page-content-wrapper input, .main-page-content-wrapper select, .main-page-content-wrapper textarea { font-size: 16px; } /* iPhone : évite le zoom automatique */
 }

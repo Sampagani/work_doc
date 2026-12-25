@@ -1,5 +1,6 @@
 {# Champ de recherche relié au champ caché id_patient. Le comptable ne cherche pas dans les dossiers. #}
 {% if is_care_staff %}<div class="position-relative" data-patient-picker="{% url 'appointments:search_patients' %}" data-target="id_patient">
-    <input type="search" class="form-control" placeholder="Patient concerné (facultatif)" aria-label="Patient concerné" autocomplete="off" value="{% if chosen_patient %}{{ chosen_patient.first_name }} {{ chosen_patient.last_name }}{% endif %}">
+    <label class="form-label" for="patient-picker">Patient concerné (facultatif)</label>
+    <input type="search" id="patient-picker" class="form-control" autocomplete="off" value="{% if chosen_patient %}{{ chosen_patient.first_name }} {{ chosen_patient.last_name }}{% endif %}">
     <div class="picker-results list-group p-0"></div>
 </div>{% elif chosen_patient %}<small>Patient : {{ chosen_patient }}</small>{% endif %}

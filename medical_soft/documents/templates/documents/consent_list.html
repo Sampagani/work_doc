@@ -4,7 +4,7 @@
 {% block content %}
 <div class="view">
     <header class="view-head"><div><h1>Consentements</h1><p>{{ patient }}. Imprimez le texte, faites-le signer, puis notez la décision. Une décision n'est jamais effacée : elle peut seulement être retirée.</p></div>
-        <div class="view-actions"><a href="{% url 'medical_records:patient_detail' patient.pk %}" class="btn btn-outline-secondary">Fiche patient</a></div></header>
+        <div class="view-actions"><a href="{% url 'medical_records:patient_detail' patient.pk %}" class="btn btn-outline-secondary">Retour au patient</a></div></header>
     {% for consent in consents %}
     <section class="panel">
         <div class="panel-head"><h2>{{ consent.get_subject_display }}</h2>
@@ -16,7 +16,7 @@
             <a class="btn btn-outline-primary" href="{% url 'documents:consent_print' consent.pk %}"><i class="fas fa-print me-1"></i>Imprimer</a>
             {% if consent.signed_file %}<a class="btn btn-outline-primary" href="{{ consent.signed_file.url }}" target="_blank"><i class="fas fa-paperclip me-1"></i>Document signé</a>{% endif %}
             {% if not consent.withdrawn_on and consent.decision != 'refused' %}
-            <form method="post" action="{% url 'documents:consent_withdraw' consent.pk %}" onsubmit="return confirm('{% if consent.decision %}Le patient retire son accord ?{% else %}Supprimer ce texte sans réponse ?{% endif %}');">{% csrf_token %}
+            <form method="post" action="{% url 'documents:consent_withdraw' consent.pk %}" {% if consent.decision %}data-confirm="Noter que le patient retire son accord ?" data-confirm-text="La décision reste écrite dans le dossier, avec la date du retrait."{% else %}data-confirm="Supprimer ce texte sans réponse ?" data-confirm-text="Cette action est définitive."{% endif %}>{% csrf_token %}
                 <button class="btn btn-outline-danger">{% if consent.decision %}Retirer l'accord{% else %}Supprimer{% endif %}</button></form>{% endif %}</div>
         </div>
     </section>

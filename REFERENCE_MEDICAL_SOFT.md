@@ -1091,9 +1091,22 @@ Classes communes à toutes les pages :
 | `.fold` | Une partie repliée |
 | `.lines`, `.lines-links` | Une liste, une liste dont chaque ligne s'ouvre |
 | `.table .responsive-table` | Un tableau qui devient une suite de fiches sur téléphone (`data-label` donne le titre) |
+| `.window` | Une fenêtre |
 | `.filters`, `.choices` | Recherche et filtres, choix entre plusieurs vues |
 | `.figures` | Montants en tête de page |
 | `.pill` et `pill-info`, `-success`, `-warning`, `-alert`, `-danger`, `-muted` | Un état |
+
+**Règles communes** (vérifiées par `dashboard/test_design.py`) :
+
+| Sujet | Règle |
+|---|---|
+| Nouvel onglet | Seulement un fichier (PDF, photo) ou WhatsApp, toujours avec la petite icône. Une impression reste dans le même onglet, avec « Retour » |
+| Boutons de la page | En haut à droite : retour, autres, danger, action principale |
+| Boutons d'un formulaire | En bas à gauche (`.form-actions`) : « Enregistrer », puis « Annuler ». « Supprimer » à droite |
+| Champ | Son nom est toujours écrit au-dessus. Le texte gris à l'intérieur ne donne qu'un exemple |
+| Largeur | Une liste prend toute la place ; un formulaire fait 900 pixels (`.width-form`) |
+| Mots | « Nouveau… » pour créer, « Ouvrir », « Chercher » (texte), « Afficher » (date), « Tout afficher » |
+| Rouge plein | Seulement dans la fenêtre qui pose la question |
 
 **En-tête du dossier.** Une page qui donne `record_tab` dans son contexte affiche le nom du patient, « Créer », le bouton principal, le bandeau des allergies et sept onglets : Résumé, Consultation, Dossier complet, Ordonnances, Analyses, Documents, Factures. La liste est dans `dashboard/navigation.py` (`RECORD_TABS`, `record_head`). Si une consultation est ouverte, le bouton propose de la reprendre et jamais d'en commencer une autre, car cela terminerait et facturerait la première.
 
@@ -1184,19 +1197,25 @@ L'heure actuelle est une ligne ambre, et la grille s'ouvre à cette heure-là.
 | Facture | Deux formulaires séparés : statut, puis paiement et remise |
 | Impayés | Lien vers chaque facture |
 | Revenus | Trois onglets, tableau et graphique |
-| Analyses | Cases à cocher ; suppression avec fenêtre de confirmation |
+| Analyses | Cases à cocher ; suppression après confirmation |
 | Certificat | Le choix du type affiche ou masque les champs |
 | Nouveau message | Recherche dès 2 lettres, avec 0,3 s d'attente |
 | Conversation | Défile jusqu'au dernier message, zone de texte qui s'agrandit |
 
-### 10.8 Confirmations avant suppression
+### 10.8 Une seule fenêtre
 
-| Élément | Protection |
+Toutes les questions passent par la même fenêtre, dans la page (`templates/includes/windows.html`, `static/js/windows.js`). Il n'y a plus de boîte grise du navigateur ni de fenêtre de Bootstrap.
+
+| Cas | Ce qui s'ouvre |
 |---|---|
-| Patient, rendez-vous, médicament, compte | Page de confirmation |
-| Ordonnance, analyses, certificat | Fenêtre |
-| Consultation, lettre, acte, analyse du catalogue | Boîte du navigateur |
-| Retrait de la liste d'attente | **Aucune** |
+| Supprimer, retirer, archiver, terminer la consultation | La fenêtre pose la question. Le curseur est sur « Annuler » quand l'action est dangereuse |
+| Annuler une facture, un paiement, une dépense, une ordonnance, un certificat ; rouvrir la caisse | La même fenêtre demande aussi le motif, obligatoire |
+| Déplacer un rendez-vous sur un créneau gênant | La même fenêtre |
+| Phrases toutes faites, webcam, nouveau confrère dans une lettre | Une fenêtre du même dessin |
+| Supprimer un patient | Une page, car il faut taper son nom et voir ce qui sera effacé |
+| Retrait de la liste d'attente | Aucune question |
+
+Dans une page, il suffit d'écrire `data-confirm="La question ?"` sur le formulaire, le bouton ou le lien. Les pages de confirmation restent et servent si JavaScript ne marche pas.
 
 ---
 

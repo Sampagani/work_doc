@@ -14,11 +14,12 @@
 
     <form method="get" class="filters" id="agenda-filters">
         <input type="hidden" name="view" value="{{ view }}">
-        <div><input type="date" name="date" value="{{ day|date:'Y-m-d' }}" class="form-control" aria-label="Jour" onchange="this.form.submit()"></div>
-        <div><select name="doctor" class="form-select" aria-label="Médecin" onchange="this.form.submit()"><option value="">Tous les médecins</option>{% for item in doctors %}<option value="{{ item.pk }}"{% if item == chosen_doctor %} selected{% endif %}>Dr. {{ item.last_name|default:item.username }}</option>{% endfor %}</select></div>
-        {% if rooms %}<div><select name="room" class="form-select" aria-label="Salle" onchange="this.form.submit()"><option value="">Toutes les salles</option>{% for item in rooms %}<option value="{{ item.pk }}"{% if item == chosen_room %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></div>
-        {% if view == 'day' %}<div><select name="by" class="form-select" aria-label="Colonnes" onchange="this.form.submit()"><option value="doctor">Une colonne par médecin</option><option value="room"{% if by == 'room' %} selected{% endif %}>Une colonne par salle</option></select></div>{% endif %}{% endif %}
-        <div class="grow input-group"><input type="search" name="q" class="form-control" placeholder="Chercher un patient…" value="{{ query }}" aria-label="Chercher un patient"><button class="btn btn-outline-primary">Chercher</button>{% if query %}<a href="{% querystring q=None page=None %}" class="btn btn-outline-secondary">Effacer</a>{% endif %}</div>
+        <div><label class="form-label" for="agenda-day">Jour</label><input type="date" name="date" id="agenda-day" value="{{ day|date:'Y-m-d' }}" class="form-control" onchange="this.form.submit()"></div>
+        <div><label class="form-label" for="agenda-doctor">Médecin</label><select name="doctor" id="agenda-doctor" class="form-select" onchange="this.form.submit()"><option value="">Tous les médecins</option>{% for item in doctors %}<option value="{{ item.pk }}"{% if item == chosen_doctor %} selected{% endif %}>Dr. {{ item.last_name|default:item.username }}</option>{% endfor %}</select></div>
+        {% if rooms %}<div><label class="form-label" for="agenda-room">Salle</label><select name="room" id="agenda-room" class="form-select" onchange="this.form.submit()"><option value="">Toutes les salles</option>{% for item in rooms %}<option value="{{ item.pk }}"{% if item == chosen_room %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></div>
+        {% if view == 'day' %}<div><label class="form-label" for="agenda-by">Colonnes</label><select name="by" id="agenda-by" class="form-select" onchange="this.form.submit()"><option value="doctor">Par médecin</option><option value="room"{% if by == 'room' %} selected{% endif %}>Par salle</option></select></div>{% endif %}{% endif %}
+        <div class="grow"><label class="form-label" for="agenda-q">Patient</label><input type="search" name="q" id="agenda-q" class="form-control" value="{{ query }}"></div>
+        <button class="btn btn-outline-primary">Chercher</button>{% if query %}<a href="{% querystring q=None page=None %}" class="btn btn-outline-secondary">Tout afficher</a>{% endif %}
     </form>
 
     <div class="agenda-bar">

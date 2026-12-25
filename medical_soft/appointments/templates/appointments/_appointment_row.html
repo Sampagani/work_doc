@@ -15,6 +15,6 @@
             </ul>
         </div>
         <a href="{% url 'appointments:appointment_edit' pk=appointment.pk %}" class="btn btn-sm btn-outline-secondary">Modifier</a>
-        <a href="{% url 'appointments:appointment_delete' pk=appointment.pk %}" class="btn btn-sm btn-outline-danger" title="Supprimer" aria-label="Supprimer le rendez-vous"><i class="fas fa-trash-alt"></i></a>
+        <a href="{% url 'appointments:appointment_delete' pk=appointment.pk %}" class="btn btn-sm btn-outline-danger" aria-label="Supprimer le rendez-vous" data-confirm="Supprimer le rendez-vous de {{ appointment.patient }} ?" data-confirm-text="Le {{ appointment.date|date:'d/m/Y' }} à {{ appointment.start_time|time:'H:i' }}. Cette action est définitive.">Supprimer</a>
     </div></td>
 </tr>

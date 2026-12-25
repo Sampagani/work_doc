@@ -10,7 +10,7 @@
             <ul class="dropdown-menu">{% for link in head.create %}<li><a class="dropdown-item" href="{{ link.url }}"><i class="fas {{ link.icon }} fa-fw me-2" aria-hidden="true"></i>{{ link.label }}</a></li>{% endfor %}</ul>
         </div>
         {% if head.can_end %}
-        <form method="post" action="{% url 'medical_records:consultation_page' head.open_visit.pk %}" onsubmit="return confirm('Terminer la consultation ? Elle sera verrouillée et la facture sera créée.');">{% csrf_token %}<input type="hidden" name="action" value="end_consultation"><button class="btn btn-primary">Terminer la consultation</button></form>
+        <form method="post" action="{% url 'medical_records:consultation_page' head.open_visit.pk %}" data-confirm="Terminer la consultation ?" data-confirm-text="Elle sera verrouillée et la facture sera créée.">{% csrf_token %}<input type="hidden" name="action" value="end_consultation"><button class="btn btn-primary">Terminer la consultation</button></form>
         {% elif head.open_visit and not head.here %}
         <a href="{% url 'medical_records:consultation_page' head.open_visit.pk %}" class="btn btn-primary">{% if head.resume %}Reprendre{% else %}Ouvrir{% endif %} la consultation</a>
         {% elif head.can_start %}

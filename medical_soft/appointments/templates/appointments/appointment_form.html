@@ -3,7 +3,7 @@
 {% block title %}{% if form_type == 'Add' %}Nouveau rendez-vous{% else %}Modifier le rendez-vous{% endif %}{% endblock %}
 
 {% block content %}
-<div class="view width-xxl">
+<div class="view width-form">
     <header class="view-head"><div><h1>{% if form_type == 'Add' %}Nouveau rendez-vous{% else %}Modifier le rendez-vous{% endif %}</h1>
         {% if selected_patient %}<p>Pour <strong>{{ selected_patient.last_name|upper }} {{ selected_patient.first_name }}</strong>{% if origin %}, en remplacement de celui du {{ origin.date|date:"d/m/Y" }} à {{ origin.start_time|time:"H:i" }}{% endif %}</p>{% endif %}</div></header>
     <div class="panel panel-form">
@@ -39,9 +39,9 @@
             </div>
             {% endif %}
             {% bootstrap_field form.notes %}
-            <div class="view-actions">
-                <button type="submit" class="btn btn-primary">{% if form_type == 'Add' %}Enregistrer le rendez-vous{% else %}Enregistrer{% endif %}</button>
-                <a href="{% url 'appointments:appointment_list' %}" class="btn btn-outline-secondary">Annuler</a>
+            <div class="form-actions">
+                <div class="form-actions"><button type="submit" class="btn btn-primary">Enregistrer</button>
+                <a href="{% url 'appointments:appointment_list' %}" class="btn btn-outline-secondary">Annuler</a></div>
             </div>
         </form>
     </div>

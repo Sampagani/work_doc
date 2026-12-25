@@ -5,8 +5,8 @@
 {% block content %}
 <div class="view">
     <header class="view-head"><div><h1>Rapport</h1><p>{{ patient.last_name|upper }} {{ patient.first_name }} ({{ patient.age }} ans)</p></div>
-        <div class="view-actions"><a href="{% url 'medical_records:patient_detail' pk=patient.pk %}" class="btn btn-outline-secondary">Fiche patient</a></div></header>
-    <ul class="nav nav-pills" id="reportTabs" role="tablist">
+        <div class="view-actions"><a href="{% url 'medical_records:patient_detail' pk=patient.pk %}" class="btn btn-outline-secondary">Retour au patient</a></div></header>
+    <ul class="nav choices" id="reportTabs" role="tablist">
         <li class="nav-item" role="presentation"><button class="nav-link active" id="consultations-tab" data-bs-toggle="pill" data-bs-target="#consultations" type="button" role="tab" aria-controls="consultations" aria-selected="true">Consultations et actes</button></li>
         <li class="nav-item" role="presentation"><button class="nav-link" id="prescriptions-tab" data-bs-toggle="pill" data-bs-target="#prescriptions" type="button" role="tab" aria-controls="prescriptions" aria-selected="false">Ordonnances</button></li>
         <li class="nav-item" role="presentation"><button class="nav-link" id="analyses-tab" data-bs-toggle="pill" data-bs-target="#analyses" type="button" role="tab" aria-controls="analyses" aria-selected="false">Évolution des analyses</button></li>
@@ -29,7 +29,7 @@
                     {% include 'medical_records/_addenda.html' with entries=cons.addenda.all %}
                     <h3 class="form-section">Actes réalisés</h3>
                     <ul class="plain">{% for act in cons.consultationact_set.all %}<li>{{ act.medical_act.name }} ({{ act.price|default:"-" }}){% if act.notes %} : {{ act.notes }}{% endif %}</li>{% empty %}<li class="text-muted">Aucun acte pour cette consultation.</li>{% endfor %}</ul>
-                    <a href="{% url 'medical_records:consultation_page' cons.id %}" class="btn btn-outline-primary mt-3">Voir la consultation</a>
+                    <a href="{% url 'medical_records:consultation_page' cons.id %}" class="btn btn-outline-primary mt-3">Ouvrir la consultation</a>
                 </div>
             </section>
             {% empty %}<p class="panel panel-form">Aucune consultation pour ce patient.</p>{% endfor %}
@@ -46,7 +46,7 @@
                         {% if change.status == 'added' %}<span class="pill pill-success">Ajouté</span>{% elif change.status == 'deleted' %}<span class="pill pill-alert">Retiré</span>{% elif change.status == 'increased' %}<span class="pill pill-warning">Augmenté</span>{% elif change.status == 'decreased' %}<span class="pill pill-info">Diminué</span>{% endif %}</li>
                     {% empty %}<li class="text-muted">Ordonnance vide.</li>{% endfor %}
                 </ul>
-                <div class="panel-foot"><a href="{% url 'prescriptions:print_prescription_html' entry.prescription.pk %}" class="btn btn-outline-secondary" target="_blank">Imprimer l'ordonnance</a></div>
+                <div class="panel-foot"><a href="{% url 'prescriptions:print_prescription_html' entry.prescription.pk %}" class="btn btn-outline-primary"><i class="fas fa-print me-2"></i>Imprimer</a></div>
             </section>
             {% empty %}<p class="panel panel-form">Aucune ordonnance pour ce patient.</p>{% endfor %}
         </div>

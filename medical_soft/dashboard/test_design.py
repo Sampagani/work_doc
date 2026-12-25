@@ -64,6 +64,38 @@ class StyleOrganisationTests(SimpleTestCase):
             self.assertEqual(classes & old, set(), path)
 
 
+class SameBehaviourTests(SimpleTestCase):
+    """Une même action se présente de la même façon partout."""
+
+    def test_one_window_for_questions(self):
+        # Ni fenêtre grise du navigateur, ni fenêtre de Bootstrap : data-confirm, ou <dialog class="window">.
+        scripts = [(path, path.read_text(encoding='utf-8')) for path in (settings.BASE_DIR / 'static' / 'js').glob('*.js')
+                   if not path.name.endswith('.min.js')]
+        for path, text in [*templates(), *scripts]:
+            self.assertNotRegex(text, r'(?<![\w.])(confirm|alert|prompt)\(|bootstrap\.Modal|data-bs-toggle="modal"|class="modal', path)
+
+    def test_only_files_and_whatsapp_open_a_new_tab(self):
+        for path, text in templates():
+            for tag in re.findall(r'<(?:a|form)\b[^>]*target="_blank"[^>]*>', text):
+                self.assertRegex(tag, r'\.url \}\}|reminders:whatsapp', f'{path} : {tag}')
+
+    def test_fields_have_a_visible_name(self):
+        # Le texte gris dans un champ disparaît dès qu'on écrit : il donne un exemple, jamais le nom du champ.
+        for path, text in templates():
+            if path.name == 'global_search.html':
+                continue
+            named = set(re.findall(r'<label[^>]*for="([^"]+)"', text))
+            for tag in re.findall(r'<input\b[^>]*placeholder="[^"]+"[^>]*>', text):
+                field = re.search(r'\bid="([^"]+)"', tag)
+                self.assertTrue('aria-label' in tag and 'Ajouter' in tag or field and field[1] in named, f'{path} : {tag}')
+
+    def test_two_page_widths(self):
+        # Une liste prend toute la place, un formulaire a toujours la même largeur.
+        for path, text in templates():
+            for value in re.findall(r'class="(view(?: [^"]*)?)"', text):
+                self.assertLessEqual(set(value.split()), {'view', 'width-form', 'patient-page'}, path)
+
+
 class AvatarTests(SimpleTestCase):
     """Sans photo, on montre des initiales, jamais le visage d'un inconnu."""
 

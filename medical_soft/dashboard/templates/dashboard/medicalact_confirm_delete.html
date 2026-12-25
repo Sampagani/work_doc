@@ -1,11 +1,11 @@
 {% extends 'base.html' %}
 {% block title %}Supprimer un acte médical{% endblock %}
 {% block content %}
-<div class="view width-lg">
+<div class="view width-form">
     <header class="view-head"><div><h1>Supprimer un acte médical</h1></div></header>
     <form method="post" class="panel panel-form">{% csrf_token %}
         <p>Voulez-vous vraiment supprimer « {{ object.name }} » ?</p>
-        <div class="view-actions"><button type="submit" class="btn btn-danger">Supprimer</button><a href="{% url 'dashboard:medicalact_list' %}" class="btn btn-outline-secondary">Annuler</a></div>
+        <div class="form-actions"><button type="submit" class="btn btn-danger">Supprimer</button><a href="{% url 'dashboard:medicalact_list' %}" class="btn btn-outline-secondary">Annuler</a></div>
     </form>
 </div>
 {% endblock %}

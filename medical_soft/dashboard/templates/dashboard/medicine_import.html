@@ -4,7 +4,7 @@
 {% block title %}Importer les médicaments{% endblock %}
 
 {% block content %}
-<div class="view width-xl">
+<div class="view width-form">
     <header class="view-head"><div><h1>Mettre à jour les médicaments</h1></div></header>
     {% if count %}
     <div class="alert {% if dry_run %}alert-info{% else %}alert-success{% endif %}" id="import-result">
@@ -19,8 +19,8 @@
         <form method="post" enctype="multipart/form-data">
             {% csrf_token %}
             {% bootstrap_form form %}
-            <button class="btn btn-primary" type="submit">Envoyer</button>
-            <a href="{% url 'dashboard:medicine_list' %}" class="btn btn-outline-secondary">Retour</a>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">Envoyer</button>
+            <a href="{% url 'dashboard:medicine_list' %}" class="btn btn-outline-secondary">Annuler</a></div>
         </form>
     </div></div>
     <div class="text-muted">

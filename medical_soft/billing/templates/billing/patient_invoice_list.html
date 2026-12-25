@@ -3,7 +3,7 @@
 {% block content %}
 <div class="view">
     <header class="view-head"><h2>Factures</h2>
-        <div class="view-actions"><a href="{% url 'billing:patient_statement_print' patient.pk %}" target="_blank" class="btn btn-outline-primary">Relevé de compte</a></div></header>
+        <div class="view-actions"><a href="{% url 'billing:patient_statement_print' patient.pk %}" class="btn btn-outline-primary"><i class="fas fa-print me-2"></i>Relevé de compte</a></div></header>
     <div class="figures" id="patient-balance">
         <div>{% if balance %}Reste à payer<strong class="text-danger">{{ balance|floatformat:2 }} DA</strong>{% else %}Reste à payer<strong class="text-success">Compte à jour</strong>{% endif %}</div>
         <div>Facturé<strong>{{ totals.amount|floatformat:2 }} DA</strong></div>
@@ -24,6 +24,6 @@
         </tbody>
     </table></section>
     {% include 'includes/pages.html' %}
-    <section class="panel width-lg"><div class="panel-head"><h2>Relances</h2></div><div class="panel-body">{% include 'billing/_reminders.html' with back='patient' %}</div></section>
+    <section class="panel width-form"><div class="panel-head"><h2>Relances</h2></div><div class="panel-body">{% include 'billing/_reminders.html' with back='patient' %}</div></section>
 </div>
 {% endblock %}

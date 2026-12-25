@@ -4,7 +4,7 @@
     {% if mine != me %}{% include 'includes/avatar.html' with person=other_participant extra='avatar-sm me-2 align-self-end' %}{% endif %}
     <div class="message-bubble{% if mine == me %} message-mine{% endif %}">
         <p class="mb-1">{{ message.content|linebreaksbr }}</p>
-        {% if message.patient %}<a href="{% if is_care_staff or is_clinic_admin %}{% url 'medical_records:patient_detail' message.patient.pk %}{% else %}{% url 'billing:patient_invoice_list' message.patient.pk %}{% endif %}" class="pill pill-warning text-decoration-none"><i class="fas fa-user me-1"></i>{{ message.patient.last_name|upper }} {{ message.patient.first_name }}</a>{% endif %}
+        {% if message.patient %}<a href="{% if is_care_staff or is_clinic_admin %}{% url 'medical_records:patient_detail' message.patient.pk %}{% else %}{% url 'billing:patient_invoice_list' message.patient.pk %}{% endif %}" class="pill pill-info text-decoration-none"><i class="fas fa-user me-1"></i>{{ message.patient.last_name|upper }} {{ message.patient.first_name }}</a>{% endif %}
         <small class="d-block text-end message-time {% if mine != me %}text-muted{% endif %}">{{ message.timestamp|date:"d/m H:i" }}{% if mine == me %} <i class="fas {% if message.is_read %}fa-check-double{% else %}fa-check{% endif %} ms-1" title="{% if message.is_read %}Lu{% else %}Envoyé{% endif %}"></i>{% endif %}</small>
     </div>
 </div>

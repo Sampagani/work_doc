@@ -4,12 +4,12 @@
 
 {% block content %}
 <div class="view">
-    <header class="view-head"><div><h1>Revenus</h1><p>Un revenu est compté le jour où il est encaissé.</p></div>
-        <form method="get" class="filters">
-            <div><label class="form-label" for="from">Du</label><input type="date" class="form-control" name="from" id="from" value="{{ first|date:'Y-m-d' }}"></div>
-            <div><label class="form-label" for="to">Au</label><input type="date" class="form-control" name="to" id="to" value="{{ last|date:'Y-m-d' }}"></div>
-            <button class="btn btn-primary">Afficher</button>
-        </form></header>
+    <header class="view-head"><div><h1>Revenus</h1><p>Un revenu est compté le jour où il est encaissé.</p></div></header>
+    <form method="get" class="filters">
+        <div><label class="form-label" for="from">Du</label><input type="date" class="form-control" name="from" id="from" value="{{ first|date:'Y-m-d' }}"></div>
+        <div><label class="form-label" for="to">Au</label><input type="date" class="form-control" name="to" id="to" value="{{ last|date:'Y-m-d' }}"></div>
+        <button class="btn btn-outline-primary">Afficher</button>
+    </form>
     <div class="figures" id="period-report">
         <div>Encaissé<strong>{{ report.income|floatformat:2 }} DA</strong></div>
         <div>Dépenses (<a href="{% url 'billing:expense_list' %}?from={{ first|date:'Y-m-d' }}&amp;to={{ last|date:'Y-m-d' }}">voir</a>)<strong>{{ report.spent|floatformat:2 }} DA</strong></div>
@@ -25,7 +25,7 @@
     <section class="panel">
         <div class="panel-head"><h2>Évolution</h2></div>
         <div class="panel-body">
-        <ul class="nav nav-pills mb-3" id="revenueTab" role="tablist">
+        <ul class="nav choices mb-3" id="revenueTab" role="tablist">
             <li class="nav-item" role="presentation"><button class="nav-link active" id="daily-tab" data-bs-toggle="tab" data-bs-target="#daily" type="button" role="tab" aria-controls="daily" aria-selected="true">Par jour (mois en cours)</button></li>
             <li class="nav-item" role="presentation"><button class="nav-link" id="weekly-tab" data-bs-toggle="tab" data-bs-target="#weekly" type="button" role="tab" aria-controls="weekly" aria-selected="false">Par semaine (mois en cours)</button></li>
             <li class="nav-item" role="presentation"><button class="nav-link" id="monthly-tab" data-bs-toggle="tab" data-bs-target="#monthly" type="button" role="tab" aria-controls="monthly" aria-selected="false">Par mois (année en cours)</button></li>

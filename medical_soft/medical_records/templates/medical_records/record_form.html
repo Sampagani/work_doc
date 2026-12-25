@@ -4,20 +4,17 @@
 {% block title %}{{ title }}{% endblock %}
 
 {% block content %}
-<div class="view width-lg">
+<div class="view width-form">
     <header class="view-head"><div><h1>{{ title }}</h1>{% if patient %}<p>{{ patient }}</p>{% endif %}</div></header>
     <form method="post" class="panel panel-form">
         {% csrf_token %}
-        {% if patient %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        {% if next is not None %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
         {% if form.label %}<div class="position-relative" data-code-search="{% url 'medical_records:search_diagnosis_codes' %}">{% bootstrap_field form.label %}<small class="text-muted picked-code"></small><div class="list-group picker-results shadow d-none"></div>{{ form.code }}{{ form.code.errors }}</div>{% endif %}
         {% for field in form %}{% if field.name != 'label' and field.name != 'code' %}{% bootstrap_field field %}{% endif %}{% endfor %}
-        <button type="submit" class="btn btn-primary">Enregistrer</button>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Enregistrer</button>
         <a href="{% if patient %}{% url 'medical_records:patient_detail' pk=patient.pk %}{% else %}{{ back }}{% endif %}" class="btn btn-outline-secondary">Annuler</a>
+        {% if delete_url %}<button type="submit" class="btn btn-outline-danger ms-auto" formaction="{{ delete_url }}" formnovalidate data-confirm="Retirer cette ligne du dossier ?" data-confirm-text="Cette action est définitive.">Retirer du dossier</button>{% endif %}</div>
     </form>
-    {% if delete_url %}
-    <form method="post" action="{{ delete_url }}" onsubmit="return confirm('Retirer cette ligne du dossier ?');">{% csrf_token %}
-        <input type="hidden" name="next" value="{{ next }}"><button type="submit" class="btn btn-outline-danger">Retirer du dossier</button></form>
-    {% endif %}
 </div>
 {% endblock %}
 {% block scripts %}{{ block.super }}<script src="{% static 'js/code_search.js' %}"></script>{% endblock %}

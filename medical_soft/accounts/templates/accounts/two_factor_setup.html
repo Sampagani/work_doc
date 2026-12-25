@@ -11,7 +11,8 @@
 <div class="text-center mb-2" id="qr">{{ qr }}</div>
 <p class="small text-muted text-center">Sans appareil photo, tapez cette clé :<br><span class="font-monospace" id="secret">{{ secret }}</span></p>
 <form method="post">{% csrf_token %}
-    <input name="code" class="form-control code-field" inputmode="numeric" autocomplete="one-time-code" required maxlength="10" aria-label="Code à 6 chiffres" placeholder="Code à 6 chiffres">
+    <label class="form-label" for="code">Code à 6 chiffres</label>
+    <input name="code" id="code" class="form-control code-field" inputmode="numeric" autocomplete="one-time-code" required maxlength="10">
     <button class="btn btn-primary btn-large">Activer</button>
 </form>
 {% if not required %}<a class="d-block mt-3" href="{% url 'home' %}">Plus tard</a>{% else %}

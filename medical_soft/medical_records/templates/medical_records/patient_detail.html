@@ -90,7 +90,7 @@
                     <a href="{% url 'medical_records:patient_report' patient_id=patient.pk %}">Rapport</a>
                     {% if patient.archived_at %}{% if is_clinic_admin %}<a href="{% url 'medical_records:patient_delete' pk=patient.pk %}" class="text-danger">Supprimer définitivement</a>{% endif %}
                     {% elif can_archive_patient %}
-                    <form method="post" action="{% url 'medical_records:patient_archive' pk=patient.pk %}" onsubmit="return confirm('Archiver ce patient ? Son dossier est conservé et peut être restauré.');">{% csrf_token %}<button type="submit" class="btn btn-link p-0">Archiver</button></form>
+                    <form method="post" action="{% url 'medical_records:patient_archive' pk=patient.pk %}" data-confirm="Archiver ce patient ?" data-confirm-text="Son dossier est conservé et peut être restauré.">{% csrf_token %}<button type="submit" class="btn btn-link p-0">Archiver</button></form>
                     {% endif %}
                 </div>
             </section>

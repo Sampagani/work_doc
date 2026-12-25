@@ -4,12 +4,12 @@
 {% block title %}Réglages des rappels{% endblock %}
 
 {% block content %}
-<div class="view width-lg">
+<div class="view width-form">
     <header class="view-head"><div><h1>Réglages des rappels</h1><p>Fournisseur : SMS {% if sms %}<span class="pill pill-success">réglé</span>{% else %}<span class="pill pill-muted">non réglé</span>{% endif %}, WhatsApp {% if whatsapp %}<span class="pill pill-success">réglé</span>{% else %}<span class="pill pill-muted">non réglé</span>{% endif %}. Les accès du fournisseur s'écrivent dans le fichier .env, jamais ici.</p></div></header>
     <form method="post" class="panel panel-form">{% csrf_token %}
         {% bootstrap_form form %}
-        <button class="btn btn-primary">Enregistrer</button>
-        <a href="{% url 'reminders:list' %}" class="btn btn-outline-secondary">Retour</a>
+        <div class="form-actions"><button class="btn btn-primary">Enregistrer</button>
+        <a href="{% url 'reminders:list' %}" class="btn btn-outline-secondary">Annuler</a></div>
     </form>
     <p class="text-muted">Avec un envoi automatique par WhatsApp, le texte est celui du modèle approuvé chez le fournisseur : {% templatetag openvariable %}1{% templatetag closevariable %} date, {% templatetag openvariable %}2{% templatetag closevariable %} heure, {% templatetag openvariable %}3{% templatetag closevariable %} cabinet, {% templatetag openvariable %}4{% templatetag closevariable %} téléphone.</p>
 </div>

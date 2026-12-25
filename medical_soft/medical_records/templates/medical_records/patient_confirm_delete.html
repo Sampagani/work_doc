@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}Supprimer un dossier{% endblock %}
 {% block content %}
-<div class="view width-lg">
+<div class="view width-form">
     <header class="view-head"><div><h1>Supprimer définitivement ce dossier</h1></div></header>
     <form method="post" class="panel panel-form">
         {% csrf_token %}
@@ -12,7 +12,7 @@
         <p class="text-danger"><strong>Il n'y a pas de retour en arrière.</strong> La loi impose de conserver les dossiers médicaux pendant une durée fixée par votre pays : vérifiez-la avant de continuer. Dans le doute, laissez le dossier archivé.</p>
         <label for="patient_name" class="form-label">Pour confirmer, tapez le prénom et le nom du patient :</label>
         <input type="text" id="patient_name" name="patient_name" class="form-control mb-3" autocomplete="off" required>
-        <div class="view-actions"><button type="submit" class="btn btn-danger">Supprimer définitivement</button><a href="{% url 'medical_records:patient_detail' pk=patient.pk %}" class="btn btn-outline-secondary">Annuler</a></div>
+        <div class="form-actions"><button type="submit" class="btn btn-danger">Supprimer définitivement</button><a href="{% url 'medical_records:patient_detail' pk=patient.pk %}" class="btn btn-outline-secondary">Annuler</a></div>
     </form>
 </div>
 {% endblock %}

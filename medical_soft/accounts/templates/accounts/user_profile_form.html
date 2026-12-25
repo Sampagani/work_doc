@@ -3,7 +3,7 @@
 {% block title %}Modifier le profil : {{ profile.username }}{% endblock %}
 
 {% block content %}
-<div class="view width-xxl">
+<div class="view width-form">
     <header class="view-head"><div><h1>Modifier le profil</h1><p>{{ profile.get_full_name|default:profile.username }}</p></div></header>
     <form method="post" enctype="multipart/form-data" class="panel panel-form" novalidate>
         {% csrf_token %}
@@ -13,7 +13,7 @@
         <h2 class="form-section">{{ profile.get_user_type_display }}</h2>
         {% bootstrap_form role_form layout='vertical' %}
         {% endif %}
-        <div class="view-actions"><button type="submit" class="btn btn-primary">Enregistrer</button><a href="{% url 'accounts:profile_detail' pk=profile.pk %}" class="btn btn-outline-secondary">Annuler</a></div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Enregistrer</button><a href="{% url 'accounts:profile_detail' pk=profile.pk %}" class="btn btn-outline-secondary">Annuler</a></div>
     </form>
 </div>
 {% endblock %}

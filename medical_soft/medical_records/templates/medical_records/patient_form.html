@@ -3,11 +3,11 @@
 
 {% block title %}{% if form_type == 'Add' %}Nouveau patient{% else %}Modifier le patient{% endif %}{% endblock %}
 {% block content %}
-<div class="view width-xxl">
+<div class="view width-form">
     <header class="view-head"><div><h1>{% if form_type == 'Add' %}Nouveau patient{% else %}Modifier le patient{% endif %}</h1></div></header>
     {% if form_type == 'Edit' %}{% allergy_editor patient %}{% endif %}
     {% if form_type == 'Edit' %}
-    <ul class="nav nav-pills" id="pills-tab" role="tablist">
+    <ul class="nav choices" id="pills-tab" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link active" id="pills-profile-tab" data-bs-toggle="pill"
                     data-bs-target="#pills-profile" type="button" role="tab" aria-controls="pills-profile"
@@ -63,9 +63,9 @@
                         {% for allergy_form in allergy_formset %}
                         <div class="row g-2 mb-2">
                             {{ allergy_form.id }}
-                            <div class="col-md-5">{{ allergy_form.substance }}{% if allergy_form.substance.errors %}<div class="text-danger">Indiquez la substance.</div>{% endif %}</div>
-                            <div class="col-md-4">{{ allergy_form.reaction }}</div>
-                            <div class="col-md-3">{{ allergy_form.severity }}</div>
+                            <div class="col-md-5"><label class="form-label" for="{{ allergy_form.substance.id_for_label }}">Substance</label>{{ allergy_form.substance }}{% if allergy_form.substance.errors %}<div class="text-danger">Indiquez la substance.</div>{% endif %}</div>
+                            <div class="col-md-4"><label class="form-label" for="{{ allergy_form.reaction.id_for_label }}">Réaction</label>{{ allergy_form.reaction }}</div>
+                            <div class="col-md-3"><label class="form-label" for="{{ allergy_form.severity.id_for_label }}">Gravité</label>{{ allergy_form.severity }}</div>
                         </div>
                         {% endfor %}
                     </fieldset>
@@ -91,15 +91,15 @@
                     <button type="button" class="btn btn-outline-secondary" id="webcam_capture"><i class="fas fa-camera me-2"></i>Prendre une photo avec la webcam</button>
                     <input type="hidden" id="captured_image_data" name="captured_image_data" value="{{ form.captured_image_data.value|default_if_none:'' }}">
                     <div class="mt-2" id="image_preview"></div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Enregistrer</button>
+                        {% if form_type == 'Add' %}
+                        {% if can_prescribe %}<button type="submit" name="next_action" value="consultation" class="btn btn-outline-primary">Enregistrer et consulter</button>{% endif %}
+                        <button type="submit" name="next_action" value="waiting" class="btn btn-outline-primary">Enregistrer et mettre en attente</button>
+                        {% endif %}
+                        <a href="{% url 'medical_records:patient_list' %}" class="btn btn-outline-secondary">Annuler</a>
+                    </div>
                 </section>
-                <div class="view-actions mt-3">
-                    <button type="submit" class="btn btn-primary">Enregistrer</button>
-                    {% if form_type == 'Add' %}
-                    {% if can_prescribe %}<button type="submit" name="next_action" value="consultation" class="btn btn-outline-primary">Enregistrer et consulter</button>{% endif %}
-                    <button type="submit" name="next_action" value="waiting" class="btn btn-outline-primary">Enregistrer et mettre en attente</button>
-                    {% endif %}
-                    <a href="{% url 'medical_records:patient_list' %}" class="btn btn-outline-secondary">Annuler</a>
-                </div>
             </form>
         </div>
         {% if form_type == 'Edit' %}
@@ -109,34 +109,23 @@
                 {% csrf_token %}
                 <input type="hidden" name="medical_history_form_submitted" value="1">
                 {% bootstrap_form medical_history_form %}
-                <button type="submit" class="btn btn-primary">Enregistrer les antécédents</button>
+                <div class="form-actions"><button type="submit" class="btn btn-primary">Enregistrer les antécédents</button>
                 <a href="{% url 'medical_records:patient_detail' pk=patient.pk %}"
-                   class="btn btn-outline-secondary ms-2">Annuler</a>
+                   class="btn btn-outline-secondary">Annuler</a></div>
             </form>
         </div>
         {% endif %}
     </div>
 </div>
 
-<!-- Webcam Modal -->
-<div class="modal fade" id="webcamModal" tabindex="-1" aria-labelledby="webcamModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title fs-5" id="webcamModalLabel">Photo par webcam</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-            </div>
-            <div class="modal-body">
-                <video id="webcam_stream" width="460" height="320" autoplay></video>
-                <canvas id="webcam_canvas" width="460" height="320" style="display:none;"></canvas>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Fermer</button>
-                <button type="button" class="btn btn-primary" id="capture_button">Prendre la photo</button>
-            </div>
-        </div>
+<dialog class="window" id="webcam-window" aria-labelledby="webcam-title">
+    <div class="window-head"><h2 id="webcam-title">Photo par webcam</h2></div>
+    <div class="window-body">
+        <video id="webcam_stream" width="460" height="320" autoplay></video>
+        <canvas id="webcam_canvas" width="460" height="320" style="display:none;"></canvas>
     </div>
-</div>
+    <div class="window-foot form-actions"><button type="button" class="btn btn-primary" id="capture_button">Prendre la photo</button><button type="button" class="btn btn-outline-secondary" data-close>Annuler</button></div>
+</dialog>
 {% endblock %}
 
 {% block scripts %}
@@ -144,7 +133,7 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const webcamCaptureButton = document.getElementById('webcam_capture');
-    const webcamModal = new bootstrap.Modal(document.getElementById('webcamModal'));
+    const webcamWindow = document.getElementById('webcam-window');
     const webcamStream = document.getElementById('webcam_stream');
     const webcamCanvas = document.getElementById('webcam_canvas');
     const captureButton = document.getElementById('capture_button');
@@ -152,7 +141,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const imagePreview = document.getElementById('image_preview');
 
     webcamCaptureButton.addEventListener('click', function() {
-        webcamModal.show();
+        webcamWindow.showModal();
         startWebcam();
     });
 
@@ -160,18 +149,22 @@ document.addEventListener('DOMContentLoaded', function() {
         if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
             navigator.mediaDevices.getUserMedia({ video: true })
                 .then(function(stream) {
+                    if (!webcamWindow.open) return stream.getTracks().forEach(track => track.stop());
                     webcamStream.srcObject = stream;
                 })
                 .catch(function(error) {
                     console.error("Error accessing webcam:", error);
-                    alert("La webcam ne répond pas. Vérifiez qu'elle est branchée et que le navigateur a le droit de l'utiliser. Il faut aussi une connexion sécurisée (HTTPS).");
+                    webcamWindow.close();
+                    app.notify("La webcam ne répond pas. Vérifiez qu'elle est branchée et que le navigateur a le droit de l'utiliser. Il faut aussi une connexion sécurisée (HTTPS).");
                 });
         } else {
-            alert('Ce navigateur ne permet pas d\'utiliser la webcam.');
+            webcamWindow.close();
+            app.notify('Ce navigateur ne permet pas d\'utiliser la webcam.');
         }
     }
 
     captureButton.addEventListener('click', function() {
+        if (!webcamStream.srcObject) return;
         const context = webcamCanvas.getContext('2d');
         context.drawImage(webcamStream, 0, 0, 460, 320);
         const imageDataURL = webcamCanvas.toDataURL('image/jpeg'); // or 'image/png'
@@ -191,11 +184,11 @@ document.addEventListener('DOMContentLoaded', function() {
         tracks.forEach(track => track.stop());
         webcamStream.srcObject = null;
 
-        webcamModal.hide();
+        webcamWindow.close();
     });
 
-    // Ensure the webcam stream is stopped when the modal is hidden
-    webcamModal._element.addEventListener('hidden.bs.modal', function () {
+    // Ensure the webcam stream is stopped when the window is closed
+    webcamWindow.addEventListener('close', function () {
         if (webcamStream.srcObject) {
             const stream = webcamStream.srcObject;
             const tracks = stream.getTracks();

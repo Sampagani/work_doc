@@ -36,7 +36,7 @@
         <section class="panel" id="series">
             <div class="panel-head"><h2>Rendez-vous répétés</h2></div>
             <ul class="lines">{% for item in series %}<li><span>{% if item == appointment %}<strong>{{ item.date|date:"d/m/Y" }} à {{ item.start_time|time:"H:i" }}</strong>{% else %}<a href="{% url 'appointments:appointment_detail' item.pk %}">{{ item.date|date:"d/m/Y" }} à {{ item.start_time|time:"H:i" }}</a>{% endif %}</span><span class="pill {{ item.color }}">{{ item.get_status_display }}</span></li>{% endfor %}</ul>
-            {% if can_cancel_series %}<form method="post" class="panel-foot" action="{% url 'appointments:series_cancel' appointment.pk %}" onsubmit="return confirm('Annuler tous les rendez-vous suivants de cette série ?');">{% csrf_token %}<button class="btn btn-outline-danger">Annuler les suivants</button></form>{% endif %}
+            {% if can_cancel_series %}<form method="post" class="panel-foot" action="{% url 'appointments:series_cancel' appointment.pk %}" data-confirm="Annuler tous les rendez-vous suivants de cette série ?" data-confirm-text="Ils restent dans l'agenda, marqués « annulé ».">{% csrf_token %}<button class="btn btn-outline-danger">Annuler les suivants</button></form>{% endif %}
         </section>
         {% endif %}
         {% if reminders %}

@@ -4,8 +4,9 @@
 {% block title %}Réglages du cabinet{% endblock %}
 
 {% block content %}
-<div class="view width-xl">
-    <header class="view-head"><div><h1>Réglages du cabinet</h1></div></header>
+<div class="view width-form">
+    <header class="view-head"><div><h1>Réglages du cabinet</h1></div>
+        <div class="view-actions"><a href="{% url 'appointments:setup' %}" class="btn btn-outline-secondary">Motifs de rendez-vous, salles et assurances</a></div></header>
     <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
         {% bootstrap_form_errors form type='non_fields' %}
@@ -47,8 +48,7 @@
             <div class="panel-body">{% bootstrap_field form.require_two_factor %}
                 <a href="{% url 'system:backups' %}">Sauvegardes</a></div>
         </div>
-        <div class="view-actions"><button type="submit" class="btn btn-primary">Enregistrer</button>
-        <a href="{% url 'appointments:setup' %}" class="btn btn-outline-secondary">Motifs de rendez-vous, salles et assurances</a></div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Enregistrer</button></div>
     </form>
 </div>
 {% endblock %}

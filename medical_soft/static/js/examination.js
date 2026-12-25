@@ -38,7 +38,7 @@
         if (!dirty) return;
         event.preventDefault();
         await saveDraft();
-        if (dirty) alert('Enregistrez d\'abord l\'examen : le brouillon n\'a pas pu être gardé.');
+        if (dirty) app.notify('Enregistrez d\'abord l\'examen : le brouillon n\'a pas pu être gardé.');
         else {
             other.dispatchEvent(new CustomEvent('form-leaving', {bubbles: true}));
             other.submit();
@@ -55,7 +55,7 @@
     function addCode(item) {
         if ([...chips.querySelectorAll('input')].some(input => input.value === item.code)) return;
         const chip = document.createElement('span');
-        chip.className = 'badge bg-light text-dark border d-inline-flex align-items-center gap-1 text-wrap text-start';
+        chip.className = 'pill pill-muted gap-1 text-wrap text-start';
         chip.append(`${item.code} ${item.label}`);
         const input = Object.assign(document.createElement('input'), {type: 'hidden', name: 'diagnosis_code', value: item.code});
         const button = Object.assign(document.createElement('button'), {type: 'button', className: 'btn-close', ariaLabel: `Retirer ${item.code}`});
@@ -83,7 +83,7 @@
         notes_maladies_systeme: 'Notes maladies de système', diagnostics_nephrologiques: 'Diagnostics néphrologiques',
         diagnostics_hematologiques: 'Diagnostics hématologiques',
     };
-    const modal = new bootstrap.Modal(document.getElementById('phrases-modal'));
+    const phrasesWindow = document.getElementById('phrases-window');
     const list = document.getElementById('phrases-list');
     const search = document.getElementById('phrases-search');
     const plain = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -95,7 +95,7 @@
         for (const [category, texts] of Object.entries(phrases)) {
             const found = texts.filter(text => words.every(word => plain(text).includes(word)));
             if (!found.length) continue;
-            const title = document.createElement('h6');
+            const title = document.createElement('h3');
             const name = category.replaceAll('_', ' ');
             title.textContent = LABELS[category] || name[0].toUpperCase() + name.slice(1);
             const group = document.createElement('div');
@@ -119,7 +119,7 @@
         search.value = '';
         phrases = {};
         list.textContent = 'Chargement…';
-        modal.show();
+        phrasesWindow.showModal();
         try {
             phrases = await (await fetch(button.dataset.phrases)).json();
             showPhrases();

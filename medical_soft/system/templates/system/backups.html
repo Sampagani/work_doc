@@ -4,7 +4,7 @@
 {% block title %}Sauvegardes{% endblock %}
 
 {% block content %}
-<div class="view width-xxl">
+<div class="view width-form">
     <header class="view-head"><div><h1>Sauvegardes</h1></div></header>
 
     <div class="alert {% if state.level == 'ok' %}alert-success{% elif state.level == 'warning' %}alert-warning{% else %}alert-danger{% endif %} d-flex flex-wrap justify-content-between align-items-center gap-2" id="backup-state">
@@ -25,16 +25,16 @@
             <form method="post" action="{% url 'system:key_create' %}">{% csrf_token %}<button class="btn btn-primary">Créer la clé</button></form>
             {% endif %}
             {% if config.key and not config.key_confirmed %}
-            <form method="post" action="{% url 'system:key_confirm' %}" class="row g-2 mb-2">{% csrf_token %}
-                <div class="col-sm-8"><input name="key" class="form-control font-monospace" required autocomplete="off" aria-label="Clé recopiée depuis le papier" placeholder="Retapez la clé depuis votre papier"></div>
-                <div class="col-sm-4"><button class="btn btn-primary w-100">Je l'ai notée</button></div>
+            <form method="post" action="{% url 'system:key_confirm' %}" class="row g-2 mb-2 align-items-end">{% csrf_token %}
+                <div class="col-sm-8"><label class="form-label" for="key">Retapez la clé depuis votre papier</label><input name="key" id="key" class="form-control font-monospace" required autocomplete="off"></div>
+                <div class="col-sm-4"><button class="btn btn-primary">Je l'ai notée</button></div>
             </form>
             {% endif %}
             {% if config.key and not shown_key %}
             {% if config.key_confirmed %}<p class="mb-2">La clé a été notée sur papier.</p>{% endif %}
-            <form method="post" action="{% url 'system:key_show' %}" class="row g-2">{% csrf_token %}
-                <div class="col-sm-8"><input type="password" name="password" class="form-control" required autocomplete="current-password" aria-label="Votre mot de passe" placeholder="Votre mot de passe"></div>
-                <div class="col-sm-4"><button class="btn btn-outline-secondary w-100">Afficher la clé</button></div>
+            <form method="post" action="{% url 'system:key_show' %}" class="row g-2 align-items-end">{% csrf_token %}
+                <div class="col-sm-8"><label class="form-label" for="password">Votre mot de passe</label><input type="password" name="password" id="password" class="form-control" required autocomplete="current-password"></div>
+                <div class="col-sm-4"><button class="btn btn-outline-primary">Afficher la clé</button></div>
             </form>
             {% endif %}
         </div>

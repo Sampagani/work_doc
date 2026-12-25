@@ -237,6 +237,9 @@ CORS_ALLOWED_ORIGINS = _env_list('DJANGO_CORS_ALLOWED_ORIGINS')
 
 CRISPY_TEMPLATE_PACK = 'bootstrap5'
 
+# Le nom d'un champ s'écrit au-dessus. À l'intérieur : seulement un exemple utile, écrit dans le formulaire.
+BOOTSTRAP5 = {'set_placeholder': False}
+
 # config/settings.py
 
 AUTH_USER_MODEL = 'accounts.UserProfile'

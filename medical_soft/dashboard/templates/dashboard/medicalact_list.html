@@ -4,7 +4,7 @@
 {% block content %}
 <div class="view">
     <header class="view-head"><div><h1>Actes médicaux</h1><p>Le prix d'un acte est repris sur la facture à la fin de la consultation.</p></div>
-        <div class="view-actions"><a href="{% url 'dashboard:medicalact_create' %}" class="btn btn-primary">Ajouter un acte médical</a></div></header>
+        <div class="view-actions"><a href="{% url 'dashboard:medicalact_create' %}" class="btn btn-primary">Nouvel acte</a></div></header>
     <section class="panel">
         <table class="table responsive-table">
             <thead><tr><th>Nom</th><th>Catégorie</th><th>Durée</th><th class="text-end">Prix (DA)</th><th></th></tr></thead>
@@ -17,7 +17,7 @@
                     <td data-label="Prix (DA)" class="text-end"><span>{{ act.price|default_if_none:"-" }}{% for special in act.insurer_prices.all %}<small class="d-block text-muted">{{ special.insurer }} : {{ special.price }}</small>{% endfor %}</span></td>
                     <td><div class="row-actions">
                         <a href="{% url 'dashboard:medicalact_update' pk=act.pk %}" class="btn btn-sm btn-outline-secondary">Modifier</a>
-                        <form method="post" action="{% url 'dashboard:medicalact_delete' pk=act.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer" aria-label="Supprimer {{ act.name }}" onclick="return confirm('Voulez-vous vraiment supprimer {{ act.name|escapejs }} ?');"><i class="fas fa-trash-alt"></i></button></form>
+                        <form method="post" action="{% url 'dashboard:medicalact_delete' pk=act.pk %}" data-confirm="Supprimer « {{ act.name }} » ?" data-confirm-text="Cette action est définitive.">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Supprimer {{ act.name }}">Supprimer</button></form>
                     </div></td>
                 </tr>
                 {% empty %}<tr><td colspan="5" class="text-muted">Aucun acte médical.</td></tr>{% endfor %}

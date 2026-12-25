@@ -12,9 +12,9 @@
         {% include 'prescriptions/_safety_alert.html' %}
 
         {% include 'prescriptions/_items_editor.html' %}
-        <div class="view-actions mt-4">
-            <button type="submit" class="btn btn-primary">Enregistrer et imprimer</button>
-            <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-outline-secondary">Annuler</a>
+        <div class="form-actions">
+            <div class="form-actions"><button type="submit" class="btn btn-primary">Enregistrer et imprimer</button>
+            <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-outline-secondary">Annuler</a></div>
         </div>
     </form>
 </div>

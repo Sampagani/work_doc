@@ -1,0 +1,10 @@
+{# La fenêtre unique de l'application. Une page l'appelle avec data-confirm : voir static/js/windows.js. #}
+<dialog class="window" id="confirm-window" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <div class="window-head"><h2 id="confirm-title"></h2></div>
+    <div class="window-body">
+        <p id="confirm-text"></p>
+        <div id="confirm-reason"><label class="form-label" for="confirm-reason-input"></label><input class="form-control" id="confirm-reason-input" maxlength="255" autocomplete="off" required></div>
+    </div>
+    <div class="window-foot form-actions"><button type="button" class="btn" id="confirm-yes"></button><button type="button" class="btn btn-outline-secondary" id="confirm-no" data-close>Annuler</button></div>
+</dialog>
+<form method="post" id="confirm-link" hidden>{% csrf_token %}</form>

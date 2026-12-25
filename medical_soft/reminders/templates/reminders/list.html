@@ -8,8 +8,8 @@
         <div class="view-actions">{% if is_clinic_admin %}<a href="{% url 'reminders:settings' %}" class="btn btn-outline-secondary">Réglages</a>{% endif %}
         {% if waiting %}<form method="post" action="{% url 'reminders:send_all' %}">{% csrf_token %}<input type="hidden" name="day" value="{{ day|date:'Y-m-d' }}"><button class="btn btn-primary">Envoyer les {{ waiting }} rappel{{ waiting|pluralize }} en attente</button></form>{% endif %}</div></header>
     <form method="get" class="filters">
-        <div><input type="date" name="day" value="{{ day|date:'Y-m-d' }}" class="form-control" aria-label="Jour des rendez-vous"></div>
-        <button class="btn btn-outline-primary">Voir ce jour</button>
+        <div><label class="form-label" for="reminder-day">Jour des rendez-vous</label><input type="date" name="day" id="reminder-day" value="{{ day|date:'Y-m-d' }}" class="form-control"></div>
+        <button class="btn btn-outline-primary">Afficher</button>
     </form>
     <section class="panel"><table class="table responsive-table" id="reminder-list">
         <thead><tr><th>Patient</th><th>Heure</th><th>Rappel</th><th></th></tr></thead>

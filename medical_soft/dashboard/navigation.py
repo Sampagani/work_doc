@@ -20,7 +20,7 @@ SECTIONS = [
     ('patients', 'Patients', 'Patients', 'fa-user-group', 'medical_records:patient_list',
      ('medical_records', 'documents', 'orientations', 'prescriptions', 'riskcalculation'), [
          ('Liste des patients', 'medical_records:patient_list'),
-         ('Ajouter un patient', 'medical_records:patient_add'),
+         ('Nouveau patient', 'medical_records:patient_add'),
          ('Réponses attendues', 'orientations:waiting_replies'),
          ('Carnet de confrères', 'orientations:colleague_list'),
          ('Vérifier un document', 'documents:verify_form'),

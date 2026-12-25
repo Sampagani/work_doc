@@ -5,8 +5,8 @@
 <div class="view">
     <header class="view-head"><div><h1>Analyses</h1><p>Le catalogue proposé dans une demande d'analyses ou d'imagerie.</p></div>
         <div class="view-actions">
-            {% if can_prescribe %}<form method="post" action="{% url 'dashboard:install_common_tests' %}" onsubmit="return confirm('Ajouter les analyses, bilans et examens d\'imagerie courants ? Vos analyses sont gardées.')">{% csrf_token %}<button class="btn btn-outline-secondary">Ajouter les analyses courantes</button></form>{% endif %}
-            <a href="{% url 'dashboard:medicaltest_create' %}" class="btn btn-primary">Ajouter une analyse</a>
+            {% if can_prescribe %}<form method="post" action="{% url 'dashboard:install_common_tests' %}" data-confirm="Ajouter les analyses courantes ?" data-confirm-text="Les analyses, bilans et examens d'imagerie courants s'ajoutent au catalogue. Vos analyses sont gardées." data-confirm-button="Ajouter">{% csrf_token %}<button class="btn btn-outline-secondary">Ajouter les analyses courantes</button></form>{% endif %}
+            <a href="{% url 'dashboard:medicaltest_create' %}" class="btn btn-primary">Nouvelle analyse</a>
         </div></header>
     <section class="panel">
         <table class="table responsive-table">
@@ -20,7 +20,7 @@
                     <td data-label="Valeurs normales"><span>{% for limits in test.ranges.all %}<span class="d-block">{% if limits.sex %}{{ limits.get_sex_display }} : {% endif %}{{ limits.text }}{% if limits.ages %} <small class="text-muted">({{ limits.ages }})</small>{% endif %}</span>{% empty %}{{ test.normal_range|default:"-" }}{% endfor %}</span></td>
                     <td><div class="row-actions">
                         <a href="{% url 'dashboard:medicaltest_update' pk=test.pk %}" class="btn btn-sm btn-outline-secondary">Modifier</a>
-                        <form method="post" action="{% url 'dashboard:medicaltest_delete' pk=test.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer" aria-label="Supprimer {{ test.name_fr }}" onclick="return confirm('Voulez-vous vraiment supprimer {{ test.name_fr|escapejs }} ?');"><i class="fas fa-trash-alt"></i></button></form>
+                        <form method="post" action="{% url 'dashboard:medicaltest_delete' pk=test.pk %}" data-confirm="Supprimer « {{ test.name_fr }} » ?" data-confirm-text="Cette action est définitive.">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Supprimer {{ test.name_fr }}">Supprimer</button></form>
                     </div></td>
                 </tr>
                 {% empty %}<tr><td colspan="5" class="text-muted">Aucune analyse.</td></tr>{% endfor %}

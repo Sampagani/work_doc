@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="view">
-    <ul class="nav nav-pills">
+    <ul class="nav choices">
         <li class="nav-item"><a class="nav-link {% if not active_type %}active{% endif %}" href="?">Tout</a></li>
         {% for name, label, icon in event_types %}<li class="nav-item"><a class="nav-link {% if active_type == name %}active{% endif %}" href="?type={{ name }}"><i class="fas {{ icon }} me-1"></i>{{ label }}</a></li>{% endfor %}
     </ul>

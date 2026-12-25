@@ -6,11 +6,11 @@
         <div class="view-actions">
             {% if is_clinic_admin %}<a href="{% url 'dashboard:safety_rules' %}" class="btn btn-outline-secondary">Interactions</a>
             <a href="{% url 'dashboard:medicine_import' %}" class="btn btn-outline-secondary">Importer la nomenclature</a>{% endif %}
-            <a href="{% url 'dashboard:medicine_create' %}" class="btn btn-primary">Ajouter un médicament</a>
+            <a href="{% url 'dashboard:medicine_create' %}" class="btn btn-primary">Nouveau médicament</a>
         </div></header>
     <form method="get" class="filters">
-        <div class="grow"><input type="search" name="q" value="{{ request.GET.q }}" class="form-control" placeholder="Nom ou DCI" aria-label="Nom ou DCI"></div>
-        <div><select name="status" class="form-select" aria-label="État"><option value="">Tous</option><option value="withdrawn" {% if request.GET.status == 'withdrawn' %}selected{% endif %}>Retirés du marché</option></select></div>
+        <div class="grow"><label class="form-label" for="medicine-q">Nom ou DCI</label><input type="search" name="q" id="medicine-q" value="{{ request.GET.q }}" class="form-control"></div>
+        <div><label class="form-label" for="medicine-status">État</label><select name="status" id="medicine-status" class="form-select"><option value="">Tous</option><option value="withdrawn" {% if request.GET.status == 'withdrawn' %}selected{% endif %}>Retirés du marché</option></select></div>
         <button class="btn btn-outline-primary">Chercher</button>
     </form>
     <section class="panel">

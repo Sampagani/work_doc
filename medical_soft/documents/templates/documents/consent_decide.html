@@ -2,13 +2,13 @@
 {% load django_bootstrap5 %}
 {% block title %}Décision du patient{% endblock %}
 {% block content %}
-<div class="view width-lg">
+<div class="view width-form">
     <header class="view-head"><div><h1>Décision du patient</h1><p>{{ patient.last_name|upper }} {{ patient.first_name }}, {{ consent.get_subject_display|lower }}</p></div></header>
     <blockquote class="panel panel-form mb-0">{{ consent.text|linebreaksbr }}</blockquote>
     <form method="post" enctype="multipart/form-data" class="panel panel-form">{% csrf_token %}
         {% bootstrap_form form %}
-        <button class="btn btn-primary">Enregistrer</button>
-        <a class="btn btn-outline-secondary" href="{% url 'documents:consent_list' patient.pk %}">Annuler</a>
+        <div class="form-actions"><button class="btn btn-primary">Enregistrer</button>
+        <a class="btn btn-outline-secondary" href="{% url 'documents:consent_list' patient.pk %}">Annuler</a></div>
     </form>
 </div>
 {% endblock %}

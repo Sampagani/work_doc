@@ -4,7 +4,8 @@
 
 {% block content %}
 <div class="view">
-    <header class="view-head"><div><h1>Compte rendu reçu le {{ message.received_at|date:"d/m/Y à H:i" }}</h1></div></header>
+    <header class="view-head"><div><h1>Compte rendu reçu le {{ message.received_at|date:"d/m/Y à H:i" }}</h1></div>
+        <div class="view-actions"><a href="{% url 'lab_import:list' %}" class="btn btn-outline-secondary">Retour aux résultats</a></div></header>
     <div class="panel panel-form">
         <p class="mb-1"><strong>{{ message.patient_label|default:"Patient non précisé" }}</strong>{% if report.laboratory %}, envoyé par {{ report.laboratory }}{% endif %}</p>
         <p class="mb-0 text-muted">{% if report.order_number %}Demande annoncée : {{ report.order_number }}. {% endif %}<a href="{{ message.file.url }}">Fichier d'origine</a></p>
@@ -19,7 +20,7 @@
         {% for item in orders %}
         <div class="form-check"><input class="form-check-input" type="radio" name="order" value="{{ item.pk }}" id="order{{ item.pk }}" {% if item.pk == order.pk %}checked{% endif %} onchange="this.form.submit()"><label class="form-check-label" for="order{{ item.pk }}">A{{ item.pk }}, {{ item.patient.last_name|upper }} {{ item.patient.first_name }}, né(e) le {{ item.patient.date_of_birth|date:"d/m/Y" }}, {{ item.get_kind_display|lower }} du {{ item.created_at|date:"d/m/Y" }} ({{ item.status_label|lower }})</label></div>
         {% empty %}<p class="text-muted">Aucune demande trouvée pour ce nom et cette date de naissance.</p>{% endfor %}
-        <div class="d-flex flex-wrap gap-2 mt-2"><input name="other_order" class="form-control w-auto" placeholder="Autre n°, par exemple A123" aria-label="Autre numéro de demande"><button class="btn btn-outline-secondary">Choisir</button></div>
+        <div class="filters mt-2"><div><label class="form-label" for="other-order">Autre numéro</label><input name="other_order" id="other-order" class="form-control" placeholder="A123"></div><button class="btn btn-outline-secondary">Choisir</button></div>
     </form>
     {% endif %}
 
@@ -46,8 +47,7 @@
         <p class="small text-muted">Votre choix est retenu : le prochain compte rendu avec les mêmes codes se rattachera seul si le numéro de demande et l'identité correspondent.</p>
         <div class="view-actions">
             <button class="btn btn-primary" {% if not order %}disabled{% endif %}>Enregistrer dans la demande</button>
-            <button class="btn btn-outline-danger" formaction="{% url 'lab_import:reject' message.pk %}" formnovalidate onclick="return confirm('Écarter ce compte rendu ?')">Écarter</button>
-            <a href="{% url 'lab_import:list' %}" class="btn btn-outline-secondary">Retour</a>
+            <button class="btn btn-outline-danger ms-auto" formaction="{% url 'lab_import:reject' message.pk %}" formnovalidate data-confirm="Écarter ce compte rendu ?" data-confirm-text="Il passe dans « Déjà traités », sans rien ajouter au dossier.">Écarter</button>
         </div>
         {% elif message.status == 'rejected' %}<button class="btn btn-outline-primary" formaction="{% url 'lab_import:reopen' message.pk %}">Reprendre ce compte rendu</button>{% endif %}
     </form>

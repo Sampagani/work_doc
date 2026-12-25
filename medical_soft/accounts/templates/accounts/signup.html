@@ -1,16 +1,16 @@
 {% extends 'base.html' %}
 {% load django_bootstrap5 %}
 
-{% block title %}Créer un compte{% endblock %}
+{% block title %}Nouveau compte{% endblock %}
 
 {% block content %}
-<div class="view width-sm">
-    <header class="view-head"><div><h1>Créer un compte</h1></div></header>
+<div class="view width-form">
+    <header class="view-head"><div><h1>Nouveau compte</h1></div></header>
     <form method="post" class="panel panel-form">
         {% csrf_token %}
         {% bootstrap_form form %}
-        <button type="submit" class="btn btn-primary">Créer un compte</button>
-        <a href="{% url 'accounts:profile_list' %}" class="btn btn-outline-secondary">Retour à la liste</a>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Enregistrer</button>
+        <a href="{% url 'accounts:profile_list' %}" class="btn btn-outline-secondary">Annuler</a></div>
     </form>
 </div>
 {% endblock %}

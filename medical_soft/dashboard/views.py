@@ -175,7 +175,7 @@ class MedicalTestEditMixin(LoginRequiredMixin):
 
 
 class MedicalTestCreateView(MedicalTestEditMixin, generic.CreateView):
-    form_title, saved_message = 'Ajouter une analyse', 'Analyse ajoutée.'
+    form_title, saved_message = 'Nouvelle analyse', 'Analyse ajoutée.'
 
 
 class MedicalTestUpdateView(MedicalTestEditMixin, generic.UpdateView):

@@ -1,10 +1,10 @@
 {% extends 'base.html' %}
 {% load django_bootstrap5 %}
-{% block title %}{{ form_title|default:"Ajouter une analyse" }}{% endblock %}
+{% block title %}{{ form_title|default:"Nouvelle analyse" }}{% endblock %}
 
 {% block content %}
-<div class="view width-xxl">
-    <header class="view-head"><div><h1>{{ form_title|default:"Ajouter une analyse" }}</h1></div></header>
+<div class="view width-form">
+    <header class="view-head"><div><h1>{{ form_title|default:"Nouvelle analyse" }}</h1></div></header>
     <form method="post" class="panel panel-form">
         {% csrf_token %}
         {% bootstrap_form form %}
@@ -19,7 +19,7 @@
             {% if row.instance.pk %}<div class="col-6 col-lg-3"><label>{{ row.DELETE }} Retirer ces bornes</label></div>{% endif %}</div>
         </fieldset>
         {% endfor %}
-        <div class="view-actions"><button type="submit" class="btn btn-primary">Enregistrer</button><a href="{% url 'dashboard:medicaltest_list' %}" class="btn btn-outline-secondary">Annuler</a></div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Enregistrer</button><a href="{% url 'dashboard:medicaltest_list' %}" class="btn btn-outline-secondary">Annuler</a></div>
     </form>
 </div>
 {% endblock %}

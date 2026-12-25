@@ -9,7 +9,7 @@
         <div class="view-actions">
             {% if show_archived %}<a href="{% url 'medical_records:patient_list' %}" class="btn btn-outline-secondary">Patients actifs</a>
             {% else %}<a href="{% url 'medical_records:patient_list' %}?archived=1" class="btn btn-outline-secondary">Archives</a>{% endif %}
-            {% if can_export_patients %}<a href="{% url 'medical_records:patient_export' %}{% querystring page=None %}" class="btn btn-outline-secondary">Excel</a>{% endif %}
+            {% if can_export_patients %}<a href="{% url 'medical_records:patient_export' %}{% querystring page=None %}" class="btn btn-outline-secondary">Exporter vers Excel</a>{% endif %}
             <a href="{% url 'medical_records:patient_add' %}" class="btn btn-primary">Nouveau patient</a>
         </div>
     </header>
@@ -35,11 +35,11 @@
     </section>
     {% endif %}
 
-    <form method="get" class="input-group">
+    <form method="get" class="filters">
         {% if show_archived %}<input type="hidden" name="archived" value="1">{% endif %}{% if active_filter != 'all' %}<input type="hidden" name="f" value="{{ active_filter }}">{% endif %}
-        <input type="search" name="q" class="form-control" placeholder="Nom, téléphone, date de naissance (JJ/MM/AAAA) ou n° de dossier" aria-label="Nom, téléphone, date de naissance ou numéro de dossier" value="{{ query }}" autofocus>
+        <div class="grow"><label class="form-label" for="patient-q">Nom, téléphone, date de naissance (JJ/MM/AAAA) ou n° de dossier</label><input type="search" name="q" id="patient-q" class="form-control" value="{{ query }}" autofocus></div>
         <button type="submit" class="btn btn-outline-primary">Chercher</button>
-        {% if query %}<a href="{% url 'medical_records:patient_list' %}" class="btn btn-outline-secondary">Effacer</a>{% endif %}
+        {% if query %}<a href="{% url 'medical_records:patient_list' %}" class="btn btn-outline-secondary">Tout afficher</a>{% endif %}
     </form>
     <nav class="choices" aria-label="Filtres">
         {% for name, label, count in filter_choices %}<a href="?f={{ name }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if show_archived %}&amp;archived=1{% endif %}"{% if name == active_filter %} aria-current="true"{% endif %}>{{ label }} ({{ count }})</a>{% endfor %}
@@ -70,7 +70,7 @@
     </section>
     {% include 'includes/pages.html' %}
     {% else %}
-    <p class="panel panel-form">Aucun patient trouvé. <a href="{% url 'medical_records:patient_add' %}">Ajouter un patient</a></p>
+    <p class="panel panel-form">Aucun patient trouvé. <a href="{% url 'medical_records:patient_add' %}">Nouveau patient</a></p>
     {% endif %}
 </div>
 {% endblock %}

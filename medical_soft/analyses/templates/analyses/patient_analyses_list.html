@@ -5,7 +5,7 @@
 <div class="view">
     <header class="view-head"><h2>Analyses et imagerie</h2>
         <div class="view-actions"><a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-outline-secondary">Retour à la consultation</a>
-            <a href="{% url 'analyses:analyses_test_create' consultation_id=consultation.id %}" class="btn btn-outline-primary">Nouvelle demande d'analyses</a></div></header>
+            <a href="{% url 'analyses:analyses_test_create' consultation_id=consultation.id %}" class="btn btn-outline-primary">Nouvelle demande</a></div></header>
     <section class="panel">
         <table class="table responsive-table">
             <thead><tr><th>Date</th><th>État</th><th>Résultats</th><th></th></tr></thead>
@@ -16,9 +16,9 @@
                     <td data-label="État"><span>{% include 'analyses/_status.html' with order=analyses_test %}</span></td>
                     <td><ul class="plain">{% for result in analyses_test.test_results.all %}<li><strong>{{ result.medical_test.name_fr }} :</strong> <span{% if not result.test_result %} class="text-muted"{% endif %}>{{ result.display|default:"En attente" }}</span> {% include 'analyses/_flag.html' %}</li>{% empty %}<li class="text-muted">Aucune analyse dans cette demande.</li>{% endfor %}</ul></td>
                     <td><div class="row-actions">
-                        <a href="{% url 'analyses:analyses_test_detail' pk=analyses_test.pk %}" class="btn btn-sm btn-outline-secondary">Voir</a>
+                        <a href="{% url 'analyses:analyses_test_detail' pk=analyses_test.pk %}" class="btn btn-sm btn-outline-secondary">Ouvrir</a>
                         <a href="{% url 'analyses:analyses_test_update_results' pk=analyses_test.pk %}" class="btn btn-sm btn-outline-primary" title="Saisir les résultats">Saisir</a>
-                        {% if can_prescribe %}<button type="button" class="btn btn-sm btn-outline-danger delete-analyses-test" data-bs-toggle="modal" data-bs-target="#deleteConfirmModal" data-analyses-test-id="{{ analyses_test.pk }}" data-analyses-test-info="{{ analyses_test.created_at|date:'d/m/Y H:i' }}" title="Supprimer" aria-label="Supprimer la demande"><i class="fas fa-trash-alt"></i></button>{% endif %}
+                        {% if can_prescribe %}<form method="post" action="{% url 'analyses:analyses_test_delete' analyses_test.pk %}" data-confirm="Supprimer la demande du {{ analyses_test.created_at|date:'d/m/Y H:i' }} ?" data-confirm-text="Ses résultats et ses documents seront effacés. Cette action est définitive.">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" aria-label="Supprimer la demande">Supprimer</button></form>{% endif %}
                     </div></td>
                 </tr>
                 {% empty %}<tr><td colspan="4" class="text-muted">Aucune analyse pour ce patient.</td></tr>{% endfor %}
@@ -27,60 +27,4 @@
     </section>
 </div>
 
-<div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-labelledby="deleteConfirmModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h2 class="modal-title fs-5" id="deleteConfirmModalLabel">Confirmer la suppression</h2>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-      </div>
-      <div class="modal-body" id="deleteModalBody">
-        Voulez-vous vraiment supprimer cette demande d'analyses ? Cette action est définitive.
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
-        <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Supprimer</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-{# Hidden form for deletion #}
-<form id="deleteAnalysesTestForm" method="post" style="display: none;">
-    {% csrf_token %}
-</form>
-
 {% endblock %}
-
-{% block scripts %}
-{{ block.super }}
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const deleteModalElement = document.getElementById('deleteConfirmModal');
-        const deleteModalBody = document.getElementById('deleteModalBody');
-        const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
-        const deleteForm = document.getElementById('deleteAnalysesTestForm');
-        let analysesTestToDeleteId = null;
-
-        if (deleteModalElement) {
-            deleteModalElement.addEventListener('show.bs.modal', function (event) {
-                const button = event.relatedTarget;
-                analysesTestToDeleteId = button.getAttribute('data-analyses-test-id');
-                const analysesTestInfo = button.getAttribute('data-analyses-test-info');
-                if (deleteModalBody) {
-                    deleteModalBody.textContent = `Supprimer la demande du ${analysesTestInfo}, ses résultats et ses documents ? Cette action est définitive.`;
-                }
-            });
-
-            if (confirmDeleteBtn && deleteForm) {
-                confirmDeleteBtn.addEventListener('click', function () {
-                    if (analysesTestToDeleteId) {
-                        deleteForm.action = `/analyses/${analysesTestToDeleteId}/delete/`;
-                        deleteForm.submit();
-                    }
-                });
-            }
-        }
-    });
-</script>
-{% endblock scripts %}

@@ -8,7 +8,7 @@
         <p>{{ analyses_test.patient }}, demandé par {{ analyses_test.doctor.get_full_name|default:analyses_test.doctor.username }} le {{ analyses_test.created_at|date:"d/m/Y à H:i" }}</p></div>
         <div class="view-actions">
             <a href="{% url 'medical_records:consultation_page' consultation_id=analyses_test.consultation.id %}" class="btn btn-outline-secondary">Retour à la consultation</a>
-            <a href="{% url 'analyses:print_analyses_test' pk=analyses_test.pk %}" class="btn btn-outline-secondary"><i class="fas fa-print me-2"></i>Imprimer</a>
+            <a href="{% url 'analyses:print_analyses_test' pk=analyses_test.pk %}" class="btn btn-outline-primary"><i class="fas fa-print me-2"></i>Imprimer</a>
             <a href="{% url 'analyses:analyses_test_update_results' pk=analyses_test.pk %}" class="btn {% if can_prescribe and analyses_test.to_read %}btn-outline-primary{% else %}btn-primary{% endif %}">Saisir les résultats</a>
             {% if can_prescribe and analyses_test.to_read %}
             <form method="post" action="{% url 'analyses:analyses_test_read' analyses_test.pk %}">{% csrf_token %}<input type="hidden" name="received_at" value="{{ analyses_test.received_at.isoformat }}"><button class="btn btn-primary">Marquer comme lu</button></form>
@@ -41,7 +41,7 @@
         <ul class="lines">
             {% for document in analyses_test.documents.all %}
             <li><a href="{{ document.file.url }}" target="_blank" rel="noopener" class="text-break"><i class="fas fa-file-medical me-1"></i>{{ document.name }}</a>
-                {% if can_prescribe %}<form method="post" action="{% url 'analyses:document_delete' document.pk %}" onsubmit="return confirm('Supprimer définitivement ce document ?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" title="Supprimer" aria-label="Supprimer le document"><i class="fas fa-trash-alt"></i></button></form>{% endif %}</li>
+                {% if can_prescribe %}<form method="post" action="{% url 'analyses:document_delete' document.pk %}" data-confirm="Supprimer ce document ?" data-confirm-text="« {{ document.name }} » sera effacé. Cette action est définitive.">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" aria-label="Supprimer le document">Supprimer</button></form>{% endif %}</li>
             {% endfor %}
         </ul></section>
     {% endif %}

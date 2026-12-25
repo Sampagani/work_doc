@@ -17,7 +17,7 @@
         <summary>
             <span><strong>{{ visit.started_at|date:"d/m/Y H:i" }}</strong><small>Dr. {{ visit.doctor.last_name|default:"-" }}, {{ visit.get_type_display|lower }}</small></span>
             <span class="visit-text">{% if visit.diagnosis %}{{ visit.diagnosis|truncatewords:20 }}{% elif visit.clinical_notes %}{{ visit.clinical_notes|truncatewords:20 }}{% else %}{{ visit.chief_complaint|default:""|truncatewords:20 }}{% endif %}</span>
-            <span class="pill {% if visit.status == 'completed' %}pill-muted{% elif visit.status == 'in_progress' %}pill-info{% elif visit.status == 'cancelled' %}pill-alert{% else %}pill-muted{% endif %}">{{ visit.get_status_display }}</span>
+            <span class="pill {% if visit.status == 'completed' %}pill-muted{% elif visit.status == 'in_progress' %}pill-info{% elif visit.status == 'cancelled' %}pill-muted{% else %}pill-muted{% endif %}">{{ visit.get_status_display }}</span>
         </summary>
         <div class="panel-body contact-card">
             <div>
@@ -41,13 +41,13 @@
                 {% empty %}<p class="text-muted">Aucune analyse demandée.</p>{% endfor %}
                 <h3 class="form-section">Ordonnances</h3>
                 {% for prescription in visit.prescriptions.all %}
-                {% if prescription.cancelled_at %}<div><span class="pill pill-alert">Annulée</span> {{ prescription.cancel_reason }}</div>{% endif %}
+                {% if prescription.cancelled_at %}<div><span class="pill pill-muted">Annulée</span> {{ prescription.cancel_reason }}</div>{% endif %}
                 <ul class="plain">{% for item in prescription.items.all %}<li><strong>{{ item.medicine.Nom }}</strong> {{ item.posology }}</li>{% empty %}<li class="text-muted">Ordonnance vide.</li>{% endfor %}</ul>
                 {% empty %}<p class="text-muted">Aucune ordonnance.</p>{% endfor %}
             </div>
         </div>
         <div class="panel-foot view-actions">
-            {% if visit.status == 'in_progress' %}<a href="{% url 'medical_records:consultation_page' consultation_id=visit.id %}" class="btn btn-primary">Reprendre</a>{% else %}<a href="{% url 'medical_records:consultation_page' consultation_id=visit.id %}" class="btn btn-outline-primary">Voir tout</a>{% endif %}
+            {% if visit.status == 'in_progress' %}<a href="{% url 'medical_records:consultation_page' consultation_id=visit.id %}" class="btn btn-primary">Reprendre</a>{% else %}<a href="{% url 'medical_records:consultation_page' consultation_id=visit.id %}" class="btn btn-outline-primary">Ouvrir la consultation</a>{% endif %}
             {% if can_prescribe and open_consultation and visit.id != open_consultation.id %}
             <a href="{% url 'medical_records:consultation_page' consultation_id=open_consultation.pk %}?copy_exam={{ visit.pk }}" class="btn btn-outline-primary">Reprendre l'examen</a>
             {% for prescription in visit.prescriptions.all %}{% if not prescription.cancelled_at %}
@@ -55,7 +55,7 @@
             {% endif %}{% endfor %}
             {% endif %}
             {% if can_prescribe and visit.id != consultation.id %}
-            <form class="ms-auto" method="post" action="{% url 'medical_records:consultation_delete' pk=visit.id %}" onsubmit="return confirm('Voulez-vous vraiment supprimer cette consultation et TOUTES ses données (actes, ordonnances, analyses…) ? Cette action est définitive.');">{% csrf_token %}<input type="hidden" name="current_consultation_id" value="{{ consultation.id }}"><button type="submit" class="btn btn-outline-danger">Supprimer</button></form>
+            <form class="ms-auto" method="post" action="{% url 'medical_records:consultation_delete' pk=visit.id %}" data-confirm="Supprimer la consultation du {{ visit.started_at|date:'d/m/Y' }} ?" data-confirm-text="Toutes ses données seront effacées : actes, ordonnances, analyses. Cette action est définitive.">{% csrf_token %}<input type="hidden" name="current_consultation_id" value="{{ consultation.id }}"><button type="submit" class="btn btn-outline-danger">Supprimer</button></form>
             {% endif %}
         </div>
     </details>

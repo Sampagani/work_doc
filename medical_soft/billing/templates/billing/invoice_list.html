@@ -7,7 +7,7 @@
         <div><h1>Factures</h1></div>
         {% if can_see_revenue %}<div class="view-actions"><a href="{% url 'billing:invoice_export' %}{% querystring page=None %}" class="btn btn-outline-secondary">Exporter vers Excel</a></div>{% endif %}
     </header>
-    <form method="get" class="panel panel-form filters" id="invoice-filters">
+    <form method="get" class="filters" id="invoice-filters">
         <div><label class="form-label" for="from">Du</label><input type="date" class="form-control" name="from" id="from" value="{{ filters.first|date:'Y-m-d' }}"></div>
         <div><label class="form-label" for="to">Au</label><input type="date" class="form-control" name="to" id="to" value="{{ filters.last|date:'Y-m-d' }}"></div>
         <div><label class="form-label" for="status">Statut</label>
@@ -15,7 +15,7 @@
         <div><label class="form-label" for="doctor">Médecin</label>
             <select class="form-select" name="doctor" id="doctor"><option value="">Tous</option>{% for doctor in doctors %}<option value="{{ doctor.pk }}"{% if doctor.pk|stringformat:"d" == filters.doctor %} selected{% endif %}>{{ doctor.display_name }}</option>{% endfor %}</select></div>
         <div class="grow"><label class="form-label" for="q">Patient ou n° de facture</label><input type="search" class="form-control" name="q" id="q" value="{{ filters.query }}"></div>
-        <button class="btn btn-primary">Filtrer</button>{% if filtered %}<a href="{% url 'billing:invoice_list' %}" class="btn btn-outline-secondary">Effacer</a>{% endif %}
+        <button class="btn btn-outline-primary">Chercher</button>{% if filtered %}<a href="{% url 'billing:invoice_list' %}" class="btn btn-outline-secondary">Tout afficher</a>{% endif %}
     </form>
     {% if totals %}
     <div class="figures" id="filter-totals">

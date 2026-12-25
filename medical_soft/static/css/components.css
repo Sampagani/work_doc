@@ -26,8 +26,7 @@ a:hover { color: var(--color-action-strong); }
 .form-control, .form-select, .form-check-input { border-color: var(--color-field); color: var(--color-text); }
 .form-control:focus, .form-select:focus, .form-check-input:focus { border-color: var(--color-action); box-shadow: 0 0 0 .2rem var(--color-border); }
 .form-check-input:checked { border-color: var(--color-action); background-color: var(--color-action); }
-.nav-link { color: var(--color-action); }
-.nav-pills .nav-link.active, .page-item.active .page-link, .dropdown-item.active, .dropdown-item:active, .list-group-item.active { border-color: var(--color-action); background-color: var(--color-action); color: var(--color-on-dark); }
+.page-item.active .page-link, .dropdown-item.active, .dropdown-item:active, .list-group-item.active { border-color: var(--color-action); background-color: var(--color-action); color: var(--color-on-dark); }
 .page-link { color: var(--color-action); }
 
 /* Bandeau de sécurité du patient : reste visible pendant le défilement, en haut de l'écran. */
@@ -108,6 +107,26 @@ a:hover { color: var(--color-action-strong); }
 .pill-muted { background: var(--color-surface-strong); color: var(--color-text); }
 .record-button.recording { border-color: var(--color-now); background: var(--color-now); color: var(--color-menu); }
 
+/* Fenêtre : la même pour confirmer, demander un motif ou choisir dans une liste (static/js/windows.js). */
+.window { width: min(32rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); padding: 0; overflow: hidden; border: 0; border-radius: var(--radius-large); background: var(--color-surface); box-shadow: var(--shadow-raised); color: var(--color-text); }
+.window[open] { display: flex; flex-direction: column; }
+.window-wide { width: min(50rem, calc(100vw - 2rem)); }
+.window::backdrop { background: rgba(0, 0, 0, .5); }
+.window-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 1.25rem .5rem; }
+.window-head h2 { margin: 0; font-size: 1.3rem; font-weight: 700; }
+.window-body { padding: .5rem 1.25rem 1rem; overflow-y: auto; }
+.window-body > :last-child { margin-bottom: 0; }
+.window-foot { padding: 0 1.25rem 1.25rem; }
+.window .btn:not(.btn-sm) { min-height: 2.75rem; font-weight: 600; }
+.window video { width: 100%; height: auto; background: var(--color-surface-strong); }
+
+/* Boutons d'un formulaire, en bas à gauche : enregistrer, annuler. Supprimer se met à l'opposé (ms-auto). */
+.form-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.panel-form > .form-actions, .panel-body .form-actions { margin-top: 1.25rem; }
+
+/* Un nouvel onglet s'annonce toujours. Seuls les fichiers et WhatsApp en ouvrent un. */
+[target=_blank]:not(form)::after, form[target=_blank] button::after { content: '\f08e'; margin-left: .4rem; font: 900 .75em 'Font Awesome 6 Free'; text-decoration: none; }
+
 /* Listes et recherche */
 .picker-results { position: absolute; top: 100%; right: .5rem; left: .5rem; z-index: 1050; max-height: 260px; padding: .25rem; overflow-y: auto; background: var(--color-surface); }
 .scroll-list { max-height: 150px; overflow-y: auto; }
@@ -118,7 +137,6 @@ a:hover { color: var(--color-action-strong); }
 .field-changed { border-color: var(--color-warning) !important; background-color: var(--color-warning-soft) !important; }
 .item-form .form-control, .item-form .form-select { padding: .3rem .4rem; }
 .item-form .form-select { padding-right: 1.6rem; }
-.field-short { max-width: 8rem; }
 
 /* Texte */
 .preserve-lines { white-space: pre-line; }
@@ -130,11 +148,11 @@ a:hover { color: var(--color-action-strong); }
 .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; }
 .filters .form-label { margin-bottom: .25rem; }
 .filters > div { min-width: 0; }
-.filters .grow { flex: 1 1 16rem; }
+.filters .grow { flex: 1 1 12rem; }
 .choices { display: inline-flex; flex-wrap: wrap; align-self: flex-start; gap: 2px; max-width: 100%; padding: 3px; border: 1px solid var(--color-border); border-radius: var(--radius-large); background: var(--color-surface); }
-.choices a { display: flex; align-items: center; min-height: 2.5rem; padding: 0 .9rem; border-radius: var(--radius); color: var(--color-text); font-weight: 600; text-decoration: none; }
-.choices a:hover { background: var(--color-surface-strong); }
-.choices a[aria-current] { background: var(--color-action); color: var(--color-on-dark); }
+.choices a, .choices .nav-link { display: flex; border: 0; background: none; align-items: center; min-height: 2.5rem; padding: 0 .9rem; border-radius: var(--radius); color: var(--color-text); font-weight: 600; text-decoration: none; }
+.choices a:hover, .choices .nav-link:hover { background: var(--color-surface-strong); }
+.choices a[aria-current], .choices .nav-link.active { background: var(--color-action); color: var(--color-on-dark); }
 
 /* Quelques chiffres côte à côte */
 .figures { display: flex; flex-wrap: wrap; gap: 1px; overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-large); background: var(--color-border); }

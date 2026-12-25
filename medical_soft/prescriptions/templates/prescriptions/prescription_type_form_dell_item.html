@@ -1,5 +1,4 @@
 {% extends 'base.html' %}
-{% load static %}
 {% load django_bootstrap5 %}
 
 {% block title %}Médicaments de l'ordonnance spéciale - {{ consultation.patient.first_name }} {{ consultation.patient.last_name }}{% endblock %}
@@ -20,7 +19,7 @@
             <tbody>
             {% for item in prescription_items %}
                 <tr id="item-row-{{ item.id }}"><td class="fw-bold">{{ item.medicine.Nom }}</td><td data-label="Posologie">{{ item.posology }}</td><td data-label="Durée">{{ item.duration|default:"-" }}</td><td data-label="Instructions">{{ item.instructions|default:"-" }}</td>
-                    <td><div class="row-actions"><button type="button" class="btn btn-outline-danger btn-sm delete-item-btn" data-item-id="{{ item.id }}" data-item-name="{{ item.medicine.Nom }}">Retirer</button></div></td></tr>
+                    <td><div class="row-actions"><form method="post" action="{% url 'prescriptions:delete_prescription_item' item.pk %}" data-confirm="Retirer « {{ item.medicine.Nom }} » de cette ordonnance ?" data-confirm-text="Le retrait est immédiat.">{% csrf_token %}<button class="btn btn-outline-danger btn-sm">Retirer</button></form></div></td></tr>
             {% endfor %}
             </tbody>
         </table>
@@ -28,30 +27,5 @@
     <p class="text-muted">Le retrait d'un médicament est immédiat.</p>
     {% else %}<p class="panel panel-form">Aucun médicament dans cette ordonnance.</p>{% endif %}
 
-    <form id="deleteItemForm" method="post" style="display:none;">
-        {% csrf_token %}
-    </form>
 </div>
-{% endblock %}
-
-{% block scripts %}
-{{ block.super }}
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    const deleteButtons = document.querySelectorAll('.delete-item-btn');
-    const deleteForm = document.getElementById('deleteItemForm');
-
-    deleteButtons.forEach(button => {
-        button.addEventListener('click', function() {
-            const itemId = this.dataset.itemId;
-            const itemName = this.dataset.itemName;
-
-            if (confirm(`Retirer « ${itemName} » de cette ordonnance ? Le retrait est immédiat.`)) {
-                deleteForm.action = `/prescriptions/delete-item/${itemId}/`;
-                deleteForm.submit();
-            }
-        });
-    });
-});
-</script>
 {% endblock %}

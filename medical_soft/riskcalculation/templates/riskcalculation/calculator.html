@@ -5,7 +5,8 @@
 
 {% block content %}
 <div class="view">
-    <header class="view-head"><div><h1>{{ calculator.title }}</h1><p>{{ calculator.lead }}</p></div></header>
+    <header class="view-head"><div><h1>{{ calculator.title }}</h1><p>{{ calculator.lead }}</p></div>
+        <div class="view-actions"><a href="{% url 'medical_records:consultation_page' consultation.id %}" class="btn btn-outline-secondary">Retour à la consultation</a></div></header>
 
     {% if outcome %}
     <div class="panel" id="risk-result"><div class="panel-body">
@@ -33,8 +34,7 @@
         <form method="post" novalidate>
             {% csrf_token %}
             {% bootstrap_form form %}
-            <div class="view-actions"><button type="submit" class="btn btn-primary">Calculer et enregistrer</button>
-            <a href="{% url 'medical_records:consultation_page' consultation.id %}" class="btn btn-outline-secondary">Retour à la consultation</a></div>
+            <div class="form-actions"><button type="submit" class="btn btn-primary">Calculer et enregistrer</button></div>
         </form>
     </div></div>
     {% endif %}
@@ -45,7 +45,7 @@
         <ul class="lines">
             {% for item in history %}
             <li><span>{{ item.created_at|date:"d/m/Y H:i" }} : <strong>{{ item.display }}</strong>{% if item.level %}, {{ item.level }}{% endif %} <small class="text-muted">{{ item.author.get_full_name|default:item.author.username }}</small></span>
-                {% if can_prescribe %}<form method="post" action="{% url 'riskcalculation:assessment_delete' item.pk %}" onsubmit="return confirm('Supprimer ce calcul du dossier ?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" title="Supprimer" aria-label="Supprimer ce calcul"><i class="fas fa-trash-alt"></i></button></form>{% endif %}</li>
+                {% if can_prescribe %}<form method="post" action="{% url 'riskcalculation:assessment_delete' item.pk %}" data-confirm="Supprimer ce calcul du dossier ?" data-confirm-text="Cette action est définitive.">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" aria-label="Supprimer ce calcul">Supprimer</button></form>{% endif %}</li>
             {% endfor %}
         </ul>
     </div>

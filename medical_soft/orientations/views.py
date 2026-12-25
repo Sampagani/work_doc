@@ -4,6 +4,7 @@ from datetime import date
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -78,6 +79,7 @@ def orientation_letter_create(request, consultation_id):
 
     return render(request, 'orientations/orientation_letter_form.html', {
         'form': form,
+        'colleague_form': ColleagueForm(auto_id='colleague_%s'),
         'consultation': consultation,
         'patient': patient,
         'form_type': 'Create',
@@ -104,6 +106,7 @@ def orientation_letter_update(request, pk):
 
     return render(request, 'orientations/orientation_letter_form.html', {
         'form': form,
+        'colleague_form': ColleagueForm(auto_id='colleague_%s'),
         'letter': letter,
         'consultation': consultation,
         'patient': patient, # Ensure patient is passed for sidebar, though consultation.patient also works
@@ -205,6 +208,13 @@ def colleague_list(request):
 def colleague_edit(request, colleague_id=None):
     colleague = get_object_or_404(Colleague, pk=colleague_id) if colleague_id else None
     form = ColleagueForm(request.POST or None, instance=colleague)
+    if request.method == 'POST' and request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        # Ajout depuis une lettre, sans quitter le texte en cours.
+        if not form.is_valid():
+            return JsonResponse({'errors': [f'{form.fields[name].label or name} : {error}' if name in form.fields else error
+                                            for name, errors in form.errors.items() for error in errors]})
+        saved = form.save()
+        return JsonResponse({'id': saved.pk, 'name': str(saved)})
     if request.method == 'POST' and form.is_valid():
         form.save()
         messages.success(request, "Confrère enregistré.")

@@ -4,7 +4,7 @@
 {% block title %}Interactions et contre-indications{% endblock %}
 
 {% block content %}
-<div class="view width-xl">
+<div class="view width-form">
     <header class="view-head"><div><h1>Interactions et contre-indications</h1></div></header>
     {% if base %}<div class="alert alert-success">Base chargée : <strong>{{ base.source }}</strong>, {{ base.count }} règles, le {{ base.imported_at|date:"d/m/Y" }}.</div>
     {% else %}<div class="alert alert-warning">Aucune base chargée : <strong>les interactions et les contre-indications ne sont pas vérifiées</strong>.</div>{% endif %}

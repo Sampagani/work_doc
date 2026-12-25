@@ -3,8 +3,8 @@
 {% block title %}Acte médical{% endblock %}
 
 {% block content %}
-<div class="view width-xxl">
-    <header class="view-head"><div><h1>{% if form.instance.pk %}Modifier un acte médical{% else %}Ajouter un acte médical{% endif %}</h1></div></header>
+<div class="view width-form">
+    <header class="view-head"><div><h1>{% if form.instance.pk %}Modifier un acte médical{% else %}Nouvel acte{% endif %}</h1></div></header>
     <form method="post" class="panel panel-form">
         {% csrf_token %}
         {% bootstrap_form form %}
@@ -12,6 +12,7 @@
         <p class="text-muted">Sans tarif particulier, le prix ci-dessus s'applique. Les organismes s'ajoutent dans les réglages du cabinet.</p>
         {{ prices.management_form }}
         {% for error in prices.non_form_errors %}<div class="text-danger">{{ error }}</div>{% endfor %}
+        <div class="row g-2 form-label" aria-hidden="true"><div class="col-6">Assurance</div><div class="col-4">Prix (DA)</div></div>
         {% for row in prices %}
         <div class="row g-2 mb-2">{{ row.id }}
             <div class="col-6">{{ row.insurer }}{{ row.insurer.errors }}</div>
@@ -20,7 +21,7 @@
             {% for error in row.non_field_errors %}<div class="col-12 text-danger">{{ error }}</div>{% endfor %}
         </div>
         {% endfor %}
-        <div class="view-actions mt-3"><button type="submit" class="btn btn-primary">Enregistrer</button><a href="{% url 'dashboard:medicalact_list' %}" class="btn btn-outline-secondary">Annuler</a></div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Enregistrer</button><a href="{% url 'dashboard:medicalact_list' %}" class="btn btn-outline-secondary">Annuler</a></div>
     </form>
     {% if changes %}
     <section class="panel" id="price-history"><div class="panel-head"><h2>Historique des prix</h2></div>

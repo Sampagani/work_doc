@@ -5,7 +5,7 @@
 {% block title %}Conversation avec {{ other_participant.display_name }}{% endblock %}
 
 {% block content %}
-<div class="view width-xxl">
+<div class="view width-form">
     <header class="view-head">
         <div class="person">{% include 'includes/avatar.html' with person=other_participant extra='avatar-lg' %}<span><h1>{{ other_participant.display_name }}</h1></span></div>
         <div class="view-actions"><a href="{% url 'messaging:inbox' %}" class="btn btn-outline-secondary">Retour à la messagerie</a></div>

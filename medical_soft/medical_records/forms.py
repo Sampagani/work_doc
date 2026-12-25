@@ -155,8 +155,8 @@ class AllergyForm(forms.ModelForm):
         model = Allergy
         fields = ['substance', 'reaction', 'severity']
         widgets = {
-            'substance': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Substance'}),
-            'reaction': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Réaction'}),
+            'substance': forms.TextInput(attrs={'class': 'form-control'}),
+            'reaction': forms.TextInput(attrs={'class': 'form-control'}),
             'severity': forms.Select(attrs={'class': 'form-select'}),
         }
 

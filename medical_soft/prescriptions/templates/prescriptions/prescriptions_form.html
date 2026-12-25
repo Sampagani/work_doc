@@ -15,9 +15,9 @@
             <label class="form-check-label fw-bold" for="type_special">Ordonnance spéciale (traitement au long cours)</label>
         </div>
         {% include 'prescriptions/_items_editor.html' %}
-        <div class="view-actions mt-4">
-            <button type="submit" class="btn btn-primary">Enregistrer l'ordonnance</button>
-            <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-outline-secondary">Annuler</a>
+        <div class="form-actions">
+            <div class="form-actions"><button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-outline-secondary">Annuler</a></div>
         </div>
     </form>
 </div>

@@ -16,7 +16,7 @@
                 <button class="btn btn-primary">Enregistrer les horaires</button>
             </form></div></section>
         <aside class="record-side"><section class="panel"><div class="panel-head"><h2>Congés</h2></div>
-            <ul class="lines">{% for leave in leaves %}<li><span>Du {{ leave.first_day|date:"d/m/Y" }} au {{ leave.last_day|date:"d/m/Y" }}{% if leave.reason %}<small>{{ leave.reason }}</small>{% endif %}</span><form method="post" action="{% url 'appointments:leave_delete' leave.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Retirer</button></form></li>{% empty %}<li class="text-muted">Aucun congé.</li>{% endfor %}</ul>
+            <ul class="lines">{% for leave in leaves %}<li><span>Du {{ leave.first_day|date:"d/m/Y" }} au {{ leave.last_day|date:"d/m/Y" }}{% if leave.reason %}<small>{{ leave.reason }}</small>{% endif %}</span><form method="post" action="{% url 'appointments:leave_delete' leave.pk %}" data-confirm="Retirer ce congé ?" data-confirm-text="Les créneaux redeviennent libres dans l'agenda.">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Retirer</button></form></li>{% empty %}<li class="text-muted">Aucun congé.</li>{% endfor %}</ul>
             <form method="post" class="panel-foot">{% csrf_token %}<input type="hidden" name="action" value="leave">{% bootstrap_form leave_form %}<button class="btn btn-outline-primary">Ajouter un congé</button></form></section></aside>
     </div>
 </div>

@@ -5,7 +5,7 @@
 {% block title %}Nouvelle conversation{% endblock %}
 
 {% block content %}
-<div class="view width-lg">
+<div class="view width-form">
     <header class="view-head"><div><h1>Nouvelle conversation</h1></div></header>
     <div class="panel panel-form">
         <form method="post" id="startConversationForm">
@@ -18,7 +18,7 @@
             </div>
             {{ form.patient }}<div class="mb-3">{% include 'messaging/_patient_picker.html' %}</div>
             {% bootstrap_field form.initial_message layout='vertical' %}
-            <div class="view-actions"><button type="submit" class="btn btn-primary">Envoyer</button><a href="{% url 'messaging:inbox' %}" class="btn btn-outline-secondary">Annuler</a></div>
+            <div class="form-actions"><button type="submit" class="btn btn-primary">Envoyer</button><a href="{% url 'messaging:inbox' %}" class="btn btn-outline-secondary">Annuler</a></div>
         </form>
         {% if user_results and not form.is_bound %}
         <p class="text-muted mt-3">Résultats pour « {{ recipient_username_query }} » :</p>

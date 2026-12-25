@@ -7,8 +7,8 @@
     <header class="view-head"><h2>{{ page_obj.paginator.count }} ordonnance{{ page_obj.paginator.count|pluralize }}</h2>
         <div class="view-actions"><a href="{% url 'medical_records:consultation_page' consultation_id=consultation.id %}" class="btn btn-outline-secondary">Retour à la consultation</a></div></header>
     <form method="get" class="filters">
-        <div class="grow"><input type="search" name="q" value="{{ query }}" class="form-control" placeholder="Nom ou DCI d'un médicament" aria-label="Chercher un médicament"></div>
-        <div><select name="type" class="form-select" aria-label="Type d'ordonnance">
+        <div class="grow"><label class="form-label" for="prescription-q">Nom ou DCI d'un médicament</label><input type="search" name="q" id="prescription-q" value="{{ query }}" class="form-control"></div>
+        <div><label class="form-label" for="prescription-type">Type</label><select name="type" id="prescription-type" class="form-select">
             <option value="">Toutes</option>
             <option value="special" {% if kind == 'special' %}selected{% endif %}>Spéciales</option>
             <option value="normal" {% if kind == 'normal' %}selected{% endif %}>Normales</option>
@@ -25,16 +25,16 @@
                 <tr{% if prescription.cancelled_at %} class="row-off"{% endif %}>
                     <td class="text-nowrap"><span><a href="{% url 'prescriptions:prescription_detail' pk=prescription.pk %}" class="row-name">{{ prescription.created_at|date:"d/m/Y" }}</a><small class="d-block text-muted">Dr. {{ prescription.doctor.last_name|default:prescription.doctor.username }}</small></span></td>
                     <td data-label="Type"><span>{% if prescription.type %}<span class="pill pill-info">Spéciale</span>{% else %}<span class="pill pill-muted">Normale</span>{% endif %}
-                        {% if prescription.cancelled_at %}<span class="pill pill-alert">Annulée</span><small class="d-block">{{ prescription.cancelled_at|date:"d/m/Y" }} : {{ prescription.cancel_reason }}</small>
+                        {% if prescription.cancelled_at %}<span class="pill pill-muted">Annulée</span><small class="d-block">{{ prescription.cancelled_at|date:"d/m/Y" }} : {{ prescription.cancel_reason }}</small>
                         {% elif prescription.treatment_until %}<small class="d-block">jusqu'au {{ prescription.treatment_until|date:"d/m/Y" }}</small>{% endif %}</span></td>
                     <td data-label="Médicaments"><ul class="plain">{% for item in prescription.items.all %}<li><strong>{{ item.medicine.Nom }}</strong> {{ item.posology }}{% if item.duration %}, {{ item.duration }}{% endif %}</li>{% empty %}<li class="text-muted">Aucun médicament</li>{% endfor %}</ul></td>
                     <td><div class="row-actions">
-                        <a href="{% url 'prescriptions:prescription_detail' pk=prescription.pk %}" class="btn btn-outline-secondary btn-sm">Voir</a>
+                        <a href="{% url 'prescriptions:prescription_detail' pk=prescription.pk %}" class="btn btn-outline-secondary btn-sm">Ouvrir</a>
                         {% if not prescription.cancelled_at %}
-                        <a class="btn btn-outline-secondary btn-sm" href="{% url 'prescriptions:print_prescription_html' prescription.pk %}" title="Imprimer l'ordonnance" aria-label="Imprimer l'ordonnance"><i class="fas fa-print"></i></a>
+                        <a class="btn btn-outline-secondary btn-sm" href="{% url 'prescriptions:print_prescription_html' prescription.pk %}">Imprimer</a>
                         {% if can_prescribe %}
                         <a href="{% if prescription.type %}{% url 'prescriptions:special_prescription_form' %}{% else %}{% url 'prescriptions:create_prescription' %}{% endif %}?consultation_id={{ target.pk }}&amp;copy={{ prescription.pk }}" class="btn btn-outline-primary btn-sm">Refaire</a>
-                        <a href="{% url 'prescriptions:prescription_cancel' pk=prescription.pk %}" class="btn btn-outline-danger btn-sm">Annuler</a>
+                        <a href="{% url 'prescriptions:prescription_cancel' pk=prescription.pk %}" class="btn btn-outline-danger btn-sm" data-confirm="Annuler l'ordonnance du {{ prescription.created_at|date:'d/m/Y' }} ?" data-confirm-text="Elle reste dans le dossier, marquée « annulée », et ne s'imprime plus. Une ordonnance déjà remise au patient doit être récupérée." data-confirm-button="Annuler l'ordonnance" data-confirm-reason="Motif de l'annulation">Annuler</a>
                         {% endif %}{% endif %}
                     </div></td>
                 </tr>
