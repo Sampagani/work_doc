@@ -1042,7 +1042,7 @@ stateDiagram-v2
 | Centre | Bandeau des allergies, puis la page. Il n'y a plus de barre en haut |
 | Connexion et double authentification | Date, horaires et heure du cabinet à côté de la saisie. Aucune donnée de patient |
 
-Le menu est décrit dans `dashboard/navigation.py`. Chacun n'y voit que les pages que `accounts/permissions.py` lui ouvre.
+Le menu est décrit dans `dashboard/navigation.py`. Chacun n'y voit que les pages que `accounts/permissions.py` lui ouvre. « Catalogues » et « Réglages » sont deux parties séparées. Une partie dépliée à la main le reste sur les autres pages, sur ce navigateur.
 
 **Ma journée** : rendez-vous du jour, patients qui attendent (même sans rendez-vous), consultation en cours, temps libre entre deux rendez-vous. Un médecin voit les siens et ceux sans médecin ; l'infirmier et le secrétariat voient tout. Huit lignes au plus. Elle est calculée à l'ouverture de chaque page.
 

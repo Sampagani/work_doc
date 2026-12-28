@@ -82,9 +82,19 @@ class NavigationTests(TestCase):
         self.client.force_login(self.doctor)
         for view, label in (('home', 'Accueil'), ('medical_records:patient_add', 'Patients'),
                             ('reminders:list', 'Agenda'), ('lab_import:list', 'Résultats'),
-                            ('orientations:certificate_template_list', 'Catalogues et réglages')):
+                            ('orientations:certificate_template_list', 'Catalogues'),
+                            ('dashboard:medicine_create', 'Catalogues'), ('accounts:profile_list', 'Comptes')):
             html = self.client.get(reverse(view)).content.decode()
             self.assertEqual(re.findall(r'class="menu-link" aria-current="true"><i[^>]*></i>([^<]+)', html), [label], view)
+
+    def test_settings_pages_are_in_the_menu_of_the_administrator(self):
+        boss = UserProfile.objects.create_user('boss', user_type='doctor', is_staff=True)
+        self.client.force_login(boss)
+        for view, label in (('appointments:setup', 'Motifs, salles et assurances'), ('lab_import:codes', 'Codes du laboratoire'),
+                            ('reminders:settings', 'Réglages des rappels'), ('dashboard:clinic_settings', 'Réglages du cabinet')):
+            html = self.client.get(reverse(view)).content.decode()
+            self.assertIn(f'aria-current="page">{label}</a>', html)
+            self.assertEqual(re.findall(r'class="menu-link" aria-current="true"><i[^>]*></i>([^<]+)', html), ['Réglages'], view)
 
     def test_consultation_menu(self):
         visit = self.visit()

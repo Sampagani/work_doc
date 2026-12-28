@@ -4,12 +4,25 @@
     const more = document.getElementById('phone-menu-more'), close = document.getElementById('sidebar-close');
     const KEY = 'sidebarScroll:' + (sidebar.querySelector('.menu-patient') ? 'patient' : 'main');
 
+    // Les parties dépliées à la main le restent sur les autres pages, jusqu'à ce qu'on les replie.
+    const OPENED = 'menuOpened';
+    let opened = new Set();
+    try { opened = new Set(JSON.parse(localStorage.getItem(OPENED)) || []); } catch { /* menu normal */ }
+
+    function unfold(toggle, open) {
+        toggle.setAttribute('aria-expanded', open);
+        document.getElementById(toggle.getAttribute('aria-controls')).hidden = !open;
+    }
+    sidebar.querySelectorAll('.menu-toggle').forEach(toggle => {
+        if (opened.has(toggle.getAttribute('aria-controls'))) unfold(toggle, true);
+    });
     sidebar.addEventListener('click', function (event) {
         const toggle = event.target.closest('.menu-toggle');
         if (!toggle) return;
         const open = toggle.getAttribute('aria-expanded') !== 'true';
-        toggle.setAttribute('aria-expanded', open);
-        document.getElementById(toggle.getAttribute('aria-controls')).hidden = !open;
+        unfold(toggle, open);
+        opened[open ? 'add' : 'delete'](toggle.getAttribute('aria-controls'));
+        try { localStorage.setItem(OPENED, JSON.stringify([...opened])); } catch { /* stockage refusé */ }
     });
 
     scroll.scrollTop = Number(sessionStorage.getItem(KEY)) || 0;

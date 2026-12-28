@@ -47,20 +47,26 @@ SECTIONS = [
         ('Nouveau message', 'messaging:start_conversation'),
         ('Tâches', 'messaging:task_list'),
     ]),
-    ('settings', 'Catalogues et réglages', 'Réglages', 'fa-sliders', 'dashboard:medicine_list',
-     ('dashboard', 'system', 'accounts'), [
-         ('Médicaments', 'dashboard:medicine_list'),
-         ('Analyses', 'dashboard:medicaltest_list'),
-         ('Actes médicaux', 'dashboard:medicalact_list'),
-         ('Modèles de consultation', 'medical_records:consultation_template_list'),
-         ("Modèles d'ordonnance", 'prescriptions:template_list'),
-         ('Modèles de certificat', 'orientations:certificate_template_list'),
-         ('Comptes', 'accounts:profile_list'),
-         ('Réglages du cabinet', 'dashboard:clinic_settings'),
-         ('En-tête et pied de page', 'dashboard:letterhead'),
-         ('Sauvegardes', 'system:backups'),
-         ("Journal d'accès", 'admin:accounts_accesslog_changelist'),
-     ]),
+    ('catalogues', 'Catalogues', 'Catalogues', 'fa-book-medical', 'dashboard:medicine_list', ('dashboard',), [
+        ('Médicaments', 'dashboard:medicine_list'),
+        ('Importer les médicaments', 'dashboard:medicine_import'),
+        ('Interactions', 'dashboard:safety_rules'),
+        ('Analyses', 'dashboard:medicaltest_list'),
+        ('Actes médicaux', 'dashboard:medicalact_list'),
+        ('Modèles de consultation', 'medical_records:consultation_template_list'),
+        ("Modèles d'ordonnance", 'prescriptions:template_list'),
+        ('Modèles de certificat', 'orientations:certificate_template_list'),
+    ]),
+    ('settings', 'Réglages', 'Réglages', 'fa-sliders', 'dashboard:clinic_settings', ('system', 'accounts'), [
+        ('Réglages du cabinet', 'dashboard:clinic_settings'),
+        ('En-tête et pied de page', 'dashboard:letterhead'),
+        ('Motifs, salles et assurances', 'appointments:setup'),
+        ('Réglages des rappels', 'reminders:settings'),
+        ('Codes du laboratoire', 'lab_import:codes'),
+        ('Comptes', 'accounts:profile_list'),
+        ('Sauvegardes', 'system:backups'),
+        ("Journal d'accès", 'admin:accounts_accesslog_changelist'),
+    ]),
 ]
 PHONE_LINKS = 4  # en bas du téléphone, avant « Plus »
 PHONE_ORDER = ['home', 'patients', 'agenda', 'messages', 'billing', 'settings']
@@ -139,6 +145,8 @@ def sections(request):
         if code in hidden or not (opened or view == 'home'):
             continue
         main = view == 'home' or _allowed(user, view)
+        if not main and len(opened) == 1:  # une seule page ouverte à ce rôle : la partie porte son nom
+            label = short = opened[0][0]
         found.append({
             'code': code, 'label': label, 'short': short, 'icon': icon, 'active': code == current, 'main': main,
             'url': reverse(view if main else opened[0][1]), 'count': unread_results if code == 'results' else 0,

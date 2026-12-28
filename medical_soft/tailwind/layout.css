@@ -57,7 +57,7 @@ body { background: var(--color-page); color: var(--color-text); font-family: var
 
 /* Pendant une consultation : menu principal réduit, puis le patient */
 .menu-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; margin-bottom: .75rem; }
-.menu-tiles a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; min-height: 3.1rem; border-radius: var(--radius); color: var(--color-menu-text); font-size: .8rem; }
+.menu-tiles a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; min-height: 3.1rem; border-radius: var(--radius); color: var(--color-menu-text); font-size: .74rem; }
 .menu-tiles a:hover { background: var(--color-menu-hover); color: var(--color-on-dark); }
 .menu-tiles .menu-count, .phone-menu .menu-count { position: absolute; top: .1rem; left: 55%; min-width: 1.15rem; margin: 0; padding: 0 .3rem; font-size: .75rem; line-height: 1.15rem; }
 .menu-patient { display: flex; align-items: center; gap: .75rem; margin-bottom: .75rem; padding: .75rem; border: 1px solid var(--color-menu-line); border-radius: var(--radius-large); font-size: .9rem; line-height: 1.35; }
