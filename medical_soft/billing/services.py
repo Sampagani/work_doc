@@ -1,6 +1,6 @@
 # billing/services.py
 from datetime import timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.db import transaction
 from django.db.models import Count, F, Max, Min, Prefetch, Q, Sum
@@ -166,6 +166,14 @@ def add_act(invoice, medical_act, author, reason):
     invoice.total_amount += price
     invoice.events.create(kind='act_added', amount=price, reason=f"{medical_act.name} : {reason}"[:255], author=author)
     refresh_invoice(invoice)
+
+
+def percent_discount(invoice, percent, reason):
+    """(remise en dinars, motif avec le pourcentage). Le pourcentage porte sur le total de la facture."""
+    if percent > 100:
+        raise BillingError("Une remise ne peut pas dépasser 100 %.")
+    amount = (invoice.total_amount * percent / 100).quantize(Decimal('0.01'), ROUND_HALF_UP)
+    return amount, f"{f'{percent.normalize():f}'.replace('.', ',')} % : {_reason(reason)}"
 
 
 @transaction.atomic

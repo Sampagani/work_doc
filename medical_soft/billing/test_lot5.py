@@ -119,6 +119,21 @@ class BillingTests(Lot5Base):
              ('restored', 'Erreur', self.doctor.pk)])
         self.assertContains(self.client.get(reverse('billing:invoice_detail', args=[invoice.pk])), 'Doublon')
 
+    def test_discount_in_percent(self):
+        invoice = self.invoice()
+        total = invoice.total_amount
+        page = reverse('billing:invoice_detail', args=[invoice.pk])
+        self.assertContains(self.client.get(page), 'id="discount-form"')
+        self.act_on(invoice, action='discount', discount_amount='12,5', discount_unit='percent', reason='Famille')
+        self.assertEqual(invoice.discount_amount, (total * Decimal('0.125')).quantize(Decimal('0.01')))
+        self.assertEqual(invoice.events.get().reason, '12,5 % : Famille')
+        kept = invoice.discount_amount
+        for bad in ({'discount_amount': '101', 'reason': 'x'}, {'discount_amount': '10'}):
+            self.act_on(invoice, action='discount', discount_unit='percent', **bad)
+        self.assertEqual((invoice.discount_amount, invoice.events.count()), (kept, 1))
+        self.act_on(invoice, action='discount', discount_amount='100', discount_unit='percent', reason='Gratuit')
+        self.assertEqual((invoice.discount_amount, invoice.unpaid_amount, invoice.status), (total, 0, 'paid'))
+
     def test_paid_invoice_is_cancelled_only_after_its_payments(self):
         invoice = self.invoice()
         payment = add_payment(invoice, 2000, 'cash', self.doctor)

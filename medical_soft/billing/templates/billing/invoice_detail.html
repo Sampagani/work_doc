@@ -78,6 +78,17 @@
                     <button class="btn btn-primary mt-4">Enregistrer le paiement</button></form>
             </section>
             {% endif %}
+            {% if invoice.total_amount %}
+            <section class="panel" id="discount"><div class="panel-head"><h2>Remise</h2>{% if invoice.discount_amount %}<strong>{{ invoice.discount_amount|floatformat:"2g" }} DA</strong>{% endif %}</div>
+                <form method="post" id="discount-form" class="panel-body" data-total="{{ invoice.total_amount|stringformat:'.2f' }}" data-paid="{{ invoice.amount_paid|stringformat:'.2f' }}">{% csrf_token %}<input type="hidden" name="action" value="discount">
+                    <div class="grid grid-cols-12 gap-4">
+                        <div class="col-span-6"><label class="form-label" for="discount_amount">Remise totale</label><input type="number" min="0" step="0.01" name="discount_amount" id="discount_amount" class="form-control" value="{{ invoice.discount_amount|stringformat:'.2f' }}" aria-describedby="discount-result" required></div>
+                        <div class="col-span-6"><label class="form-label" for="discount_unit">En</label><select name="discount_unit" id="discount_unit" class="form-select" autocomplete="off"><option value="amount">Dinars</option><option value="percent">Pour cent</option></select></div>
+                    </div>
+                    <p class="text-sm text-muted mt-2 mb-2" id="discount-result" aria-live="polite">Elle remplace la remise précédente. Mettez 0 pour l'enlever.</p>
+                    <label class="form-label" for="discount-reason">Motif</label><input name="reason" id="discount-reason" class="form-control mb-4" maxlength="200" required><button class="btn btn-outline-primary">Enregistrer la remise</button></form>
+            </section>
+            {% endif %}
             {% if acts %}
             <details class="panel fold"><summary>Ajouter un acte oublié</summary>
                 <form method="post" class="panel-body">{% csrf_token %}<input type="hidden" name="action" value="add_act">
@@ -85,11 +96,6 @@
                     <label class="form-label" for="act-reason">Motif</label><input name="reason" id="act-reason" class="form-control mb-4" maxlength="150" required><button class="btn btn-outline-primary">Ajouter</button></form>
             </details>
             {% endif %}
-            <details class="panel fold"><summary>Remise{% if invoice.discount_amount %} <span>{{ invoice.discount_amount|floatformat:"2g" }} DA</span>{% endif %}</summary>
-                <form method="post" class="panel-body">{% csrf_token %}<input type="hidden" name="action" value="discount">
-                    <label class="form-label" for="discount_amount">Montant total de la remise (DA)</label><input type="number" min="0" step="0.01" name="discount_amount" id="discount_amount" class="form-control mb-2" value="{{ invoice.discount_amount|stringformat:'.2f' }}" required>
-                    <label class="form-label" for="discount-reason">Motif</label><input name="reason" id="discount-reason" class="form-control mb-4" maxlength="255" required><button class="btn btn-outline-primary">Enregistrer la remise</button></form>
-            </details>
             {% endif %}
             <section class="panel"><div class="panel-head"><h2>Notes</h2></div>
                 <form method="post" class="panel-body">{% csrf_token %}<input type="hidden" name="action" value="notes"><textarea name="notes" class="form-control mb-4" rows="2" aria-label="Notes">{{ invoice.notes|default:"" }}</textarea><button class="btn btn-outline-primary">Enregistrer les notes</button></form>
@@ -97,4 +103,29 @@
         </aside>
     </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Montre la remise en dinars et le nouveau reste avant d'enregistrer. Le serveur refait le calcul.
+    (() => {
+        const form = document.getElementById('discount-form');
+        if (!form) return;
+        const field = form.elements.discount_amount, unit = form.elements.discount_unit;
+        const result = document.getElementById('discount-result'), help = result.textContent;
+        const total = Number(form.dataset.total), paid = Number(form.dataset.paid);
+        const money = value => value.toLocaleString('fr-FR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' DA';
+        const show = () => {
+            const value = Number(field.value), percent = unit.value === 'percent';
+            field.max = percent ? 100 : (total - paid).toFixed(2);
+            if (!field.value || value < 0) { result.textContent = help; return; }
+            const discount = percent ? Math.round(total * value) / 100 : value;
+            const due = total - paid - discount;
+            result.textContent = due < -0.004 ? `Trop élevée : la remise ne peut pas dépasser ${money(total - paid)}.`
+                : `Remise de ${money(discount)}. Il restera ${money(due)} à payer.`;
+        };
+        unit.addEventListener('change', () => { field.value = ''; show(); field.focus(); });
+        field.addEventListener('input', show);
+    })();
+</script>
 {% endblock %}

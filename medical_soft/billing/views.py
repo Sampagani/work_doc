@@ -150,8 +150,11 @@ def _invoice_action(request, invoice):
             request.POST.get('note', '').strip())
         return f"Paiement de {payment.amount} DA enregistré (reçu n° {payment.number})."
     if action == 'discount':
-        services.set_discount(invoice, parse_amount(request.POST.get('discount_amount')), request.user, reason)
-        return "Remise enregistrée."
+        amount = parse_amount(request.POST.get('discount_amount'))
+        if request.POST.get('discount_unit') == 'percent':
+            amount, reason = services.percent_discount(invoice, amount, reason)
+        services.set_discount(invoice, amount, request.user, reason)
+        return f"Remise de {amount} DA enregistrée." if amount else "Remise enlevée."
     if action == 'cancel':
         services.cancel_invoice(invoice, request.user, reason)
         return "Facture annulée. Son numéro et son contenu sont gardés."

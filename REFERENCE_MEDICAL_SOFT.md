@@ -1270,6 +1270,7 @@ Défauts constatés :
 > **Depuis le lot 5, les paiements s'additionnent ✅.** Pour un patient qui paie 500 puis 700, saisir **700** au second paiement.
 
 - Le statut se calcule seul à partir des paiements et de la remise ✅.
+- La remise se saisit en dinars ou en pourcentage du total. Seul le montant en dinars est gardé ; le pourcentage est écrit dans le motif.
 - Une consultation sans acte crée une facture de 0 DA « en attente » ✅.
 - Un acte oublié s'ajoute depuis la facture, avec un motif ✅.
 - Le prix est copié : changer le tarif d'un acte ne modifie pas les anciennes factures.
