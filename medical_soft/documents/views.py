@@ -36,6 +36,7 @@ def print_options(data, clinic):
         'paper': paper if paper in ('A4', 'A5') else clinic.paper_format,
         'header': box('header', clinic.print_header),
         'footer': box('footer', clinic.print_footer),
+        'duplex': box('duplex', True),
         'signature': box('signature', True),
         'show_date': box('show_date', True),
         'show_name': box('show_name', True),
@@ -50,6 +51,8 @@ def _build(request, kind, record, options):
         options['show_name'] = True
     if kind == 'certificate':
         options['show_date'] = True
+    if kind != 'prescription':
+        options['duplex'] = False
     return document
 
 
@@ -121,10 +124,19 @@ def print_copy(request, print_id):
     warning = ''
     if 'html' not in request.GET:
         try:
-            content = pdf.render(document, options, clinic, request.user, issued.code, mention, verify_url)
+            page = int(request.GET['page']) if request.GET.get('page', '').isdecimal() else None
+            content, total = pdf.render(document, options, clinic, request.user, issued.code, mention, verify_url, page)
         except pdf.PdfUnavailable as error:
             warning = f"{error} Imprimez cette page depuis le navigateur."
+            if options.get('duplex'):
+                warning += " Si elle prend deux feuilles, choisissez le recto verso dans la fenêtre d'impression."
         else:
+            if page is not None and not 1 <= page <= total:
+                raise Http404
+            if options.get('duplex') and total > 1 and page is None and 'all' not in request.GET:
+                return render(request, 'documents/duplex.html', {
+                    'document': document, 'copy': copy, 'total': total,
+                    'sheets': [(front, front + 1 if front < total else None) for front in range(1, total + 1, 2)]})
             response = HttpResponse(content, content_type='application/pdf')
             response['Content-Disposition'] = f'inline; filename="{issued.kind}-{issued.record_id}.pdf"'
             response['Cache-Control'] = 'no-store'

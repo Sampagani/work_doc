@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block title %}Imprimer recto verso{% endblock %}
+
+{% block content %}
+<div class="view width-form">
+    <header class="view-head"><div><h1>Imprimer recto verso</h1>
+        <p class="text-muted mb-0">{{ document.title|lower|capfirst }} de {{ document.patient_name }}, {{ total }} pages</p></div>
+        <div class="view-actions"><a href="{{ document.back_url }}" class="btn btn-outline-secondary">Retour à l'ordonnance</a></div></header>
+    {% for front, back in sheets %}
+    <section class="panel mb-4">
+        <div class="panel-head"><h2>{% if sheets|length > 1 %}Feuille {{ forloop.counter }}{% else %}En deux temps{% endif %}</h2></div>
+        <ol class="panel-body m-0 grid list-none gap-5">
+            <li><p class="mb-2"><strong>1.</strong> Mettez une feuille dans l'imprimante.</p>
+                <a class="btn btn-primary" data-print href="{% url 'documents:print_copy' copy.pk %}?page={{ front }}"><i class="fas fa-print"></i>Imprimer le recto (page {{ front }})</a></li>
+            {% if back %}<li><p class="mb-2"><strong>2.</strong> Attendez la sortie de la feuille, retournez-la et remettez-la dans le bac.</p>
+                <a class="btn btn-primary" data-print href="{% url 'documents:print_copy' copy.pk %}?page={{ back }}"><i class="fas fa-print"></i>Imprimer le verso (page {{ back }})</a></li>{% endif %}
+        </ol>
+    </section>
+    {% endfor %}
+    <p class="text-muted">La première fois, marquez un coin de la feuille au crayon : vous saurez dans quel sens votre imprimante la reprend. Réimprimer une page ici ne crée pas de nouvel exemplaire.</p>
+    <p>Votre imprimante fait le recto verso toute seule ? <a href="{% url 'documents:print_copy' copy.pk %}?all=1">Ouvrir les {{ total }} pages</a>, puis choisissez « recto verso » dans la fenêtre d'impression.</p>
+</div>
+<script>
+    // La fenêtre d'impression s'ouvre sans quitter cette page. Sinon, le lien ouvre simplement le PDF.
+    document.querySelectorAll('[data-print]').forEach(link => link.addEventListener('click', async event => {
+        if (!navigator.pdfViewerEnabled || event.ctrlKey || event.metaKey) return;
+        event.preventDefault();
+        if (link.dataset.busy) return;
+        link.dataset.busy = '1';
+        try {
+            const answer = await fetch(link.href);
+            if (!answer.ok || !answer.headers.get('Content-Type').includes('pdf')) throw new Error('pdf');
+            const frame = document.createElement('iframe');
+            frame.className = 'sr-only';
+            frame.title = 'Page à imprimer';
+            frame.src = URL.createObjectURL(await answer.blob());
+            await new Promise(done => { frame.onload = done; document.body.append(frame); });
+            frame.contentWindow.focus();
+            frame.contentWindow.print();
+        } catch { location.href = link.href; }
+        delete link.dataset.busy;
+    }));
+</script>
+{% endblock %}

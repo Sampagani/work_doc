@@ -49,15 +49,15 @@ def _all_text(document, head):
             yield from (cell if isinstance(cell, list) else [cell])
 
 
-def render(document, options, clinic, user, code='', mention='', verify_url=''):
-    """Le PDF en octets. « options » vient de documents.views.print_options."""
+def render(document, options, clinic, user, code='', mention='', verify_url='', page=None):
+    """(PDF en octets, nombre total de pages). Avec « page », le PDF ne contient que celle-là. « options » vient de documents.views.print_options."""
     _fonts()
     # Une ancienne copie ne dit rien du pied de page : elle est sortie sans.
     head = letterhead(clinic, document.doctor, header=options['header'], footer=options.get('footer', False))
     text = ''.join(str(part or '') for part in _all_text(document, head)).replace('☐', '')
     if unprintable(text):
         raise PdfUnavailable("Ce document contient des caractères que le PDF ne sait pas écrire, par exemple en arabe.")
-    return _Renderer(document, options, clinic, head, user, code, mention, verify_url).run()
+    return _Renderer(document, options, clinic, head, user, code, mention, verify_url).run(page)
 
 
 class _Renderer:
@@ -342,7 +342,7 @@ class _Renderer:
         drawing.add(widget)
         return drawing
 
-    def run(self):
+    def run(self, page=None):
         from reportlab.platypus import BaseDocTemplate, Frame, NextPageTemplate, PageTemplate
         mm = self.mm
         width = self.width - self.left - self.right
@@ -360,12 +360,15 @@ class _Renderer:
         template.addPageTemplates([
             PageTemplate(id='first', frames=[frame('first', top)], onPage=self.first_page),
             PageTemplate(id='later', frames=[frame('later', 15 * mm)], onPage=self.later_pages)])
-        template.build([NextPageTemplate('later'), *self.title(), *self.signed_body(), *self.pictures()], canvasmaker=_numbered_canvas(self.right))
-        return output.getvalue()
+        totals = []
+        template.build(
+            [NextPageTemplate('later'), *self.title(), *self.signed_body(), *self.pictures()],
+            canvasmaker=_numbered_canvas(self.left, self.right, self.options.get('duplex'), page, totals))
+        return output.getvalue(), totals[0]
 
 
-def _numbered_canvas(right):
-    """Écrit « Page 1 / 2 », seulement quand il y a plusieurs pages."""
+def _numbered_canvas(left, right, duplex, only, totals):
+    """Écrit « Page 1 / 2 » et la suite, seulement quand il y a plusieurs pages."""
     from reportlab.pdfgen.canvas import Canvas
 
     class NumberedCanvas(Canvas):
@@ -378,11 +381,17 @@ def _numbered_canvas(right):
             self._startPage()
 
         def save(self):
+            totals.append(len(self._pages))
             for number, state in enumerate(self._pages, start=1):
+                if only and number != only:
+                    continue
                 self.__dict__.update(state)
                 if len(self._pages) > 1:
                     self.setFont('Doc', 8)
                     self.drawRightString(self._pagesize[0] - right, 18, f"Page {number} / {len(self._pages)}")
+                    if duplex and number < len(self._pages):
+                        self.setFont('Doc-Bold', 8)
+                        self.drawString(left, 18, 'Suite au verso' if number % 2 else f'Suite page {number + 1}')
                 super().showPage()
             super().save()
 

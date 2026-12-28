@@ -1,10 +1,13 @@
 """En-tête et pied de page communs à toutes les impressions."""
+import re
+
 from django.urls import reverse
 
 from accounts.models import UserProfile
 from billing.models import Invoice
 from dashboard.models import ClinicSettings
 from documents.letterhead import letterhead
+from documents.models import DocumentPrint
 
 from .test_lot6 import Base, picture
 
@@ -120,9 +123,36 @@ class LetterheadTests(Base):
         item = self.prescription()
         url = self.issue('prescription', item.pk, footer='on').url
         self.assertContains(self.client.get(url + '?html=1'), 'Nouveau pied')
-        from documents.models import DocumentPrint
         copy = DocumentPrint.objects.get()
         del copy.options['footer']
         copy.save()
         self.assertNotContains(self.client.get(url + '?html=1'), 'Nouveau pied')
         self.assertEqual(self.client.get(url)['Content-Type'], 'application/pdf')
+
+
+class DuplexTests(Base):
+    def page_count(self, url):
+        response = self.client.get(url)
+        self.assertEqual(response['Content-Type'], 'application/pdf')
+        return int(re.search(rb'/Count (\d+)', response.content)[1])
+
+    def test_long_prescription_is_guided(self):
+        url = self.issue('prescription', self.prescription(14).pk, header='on', duplex='on').url
+        page = self.client.get(url)
+        self.assertContains(page, 'Imprimer le recto (page 1)')
+        self.assertContains(page, 'Imprimer le verso (page 2)')
+        self.assertEqual([self.page_count(f'{url}?{part}') for part in ('page=1', 'page=2', 'all=1')], [1, 1, 2])
+        for wrong in ('0', '3'):
+            self.assertEqual(self.client.get(f'{url}?page={wrong}').status_code, 404)
+        self.assertEqual(DocumentPrint.objects.count(), 1)
+
+    def test_odd_number_of_pages(self):
+        url = self.issue('prescription', self.prescription(28).pk, header='on', duplex='on').url
+        self.assertEqual(self.client.get(url).context['sheets'], [(1, 2), (3, None)])
+
+    def test_no_guide_when_it_is_useless(self):
+        self.assertEqual(self.page_count(self.issue('prescription', self.prescription(2).pk, header='on', duplex='on').url), 1)
+        self.assertEqual(self.page_count(self.issue('prescription', self.prescription(14).pk, header='on').url), 2)
+        # Une lettre et son ECG ne sont pas concernés.
+        self.issue('summary', self.patient.pk, duplex='on')
+        self.assertFalse(DocumentPrint.objects.get(document__kind='summary').options['duplex'])
