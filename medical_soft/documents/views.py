@@ -102,7 +102,10 @@ def print_issue(request, kind, record_id):
         return redirect(BACK_VIEWS[kind], record_id)
     copy = issue(document, request.user, options)
     url = reverse('documents:print_copy', args=[copy.pk])
-    return redirect(f"{url}?html=1" if 'html' in request.POST else url)
+    if 'html' in request.POST:
+        return redirect(f"{url}?html=1")
+    # « auto » : si l'ordonnance dépasse une page, le recto part à l'impression sans autre clic.
+    return redirect(f"{url}?auto=1" if options['duplex'] else url)
 
 
 @login_required
@@ -135,8 +138,7 @@ def print_copy(request, print_id):
                 raise Http404
             if options.get('duplex') and total > 1 and page is None and 'all' not in request.GET:
                 return render(request, 'documents/duplex.html', {
-                    'document': document, 'copy': copy, 'total': total,
-                    'sheets': [(front, front + 1 if front < total else None) for front in range(1, total + 1, 2)]})
+                    'document': document, 'copy': copy, 'pages': range(1, total + 1)})
             response = HttpResponse(content, content_type='application/pdf')
             response['Content-Disposition'] = f'inline; filename="{issued.kind}-{issued.record_id}.pdf"'
             response['Cache-Control'] = 'no-store'

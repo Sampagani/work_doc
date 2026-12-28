@@ -1,45 +1,76 @@
 {% extends 'base.html' %}
 
-{% block title %}Imprimer recto verso{% endblock %}
+{% block title %}Impression recto verso{% endblock %}
 
 {% block content %}
 <div class="view width-form">
-    <header class="view-head"><div><h1>Imprimer recto verso</h1>
-        <p class="text-muted mb-0">{{ document.title|lower|capfirst }} de {{ document.patient_name }}, {{ total }} pages</p></div>
+    <header class="view-head"><div><h1>Impression recto verso</h1>
+        <p class="text-muted mb-0">{{ document.title|lower|capfirst }} de {{ document.patient_name }}, {{ pages|length }} pages</p></div>
         <div class="view-actions"><a href="{{ document.back_url }}" class="btn btn-outline-secondary">Retour à l'ordonnance</a></div></header>
-    {% for front, back in sheets %}
-    <section class="panel mb-4">
-        <div class="panel-head"><h2>{% if sheets|length > 1 %}Feuille {{ forloop.counter }}{% else %}En deux temps{% endif %}</h2></div>
-        <ol class="panel-body m-0 grid list-none gap-5">
-            <li><p class="mb-2"><strong>1.</strong> Mettez une feuille dans l'imprimante.</p>
-                <a class="btn btn-primary" data-print href="{% url 'documents:print_copy' copy.pk %}?page={{ front }}"><i class="fas fa-print"></i>Imprimer le recto (page {{ front }})</a></li>
-            {% if back %}<li><p class="mb-2"><strong>2.</strong> Attendez la sortie de la feuille, retournez-la et remettez-la dans le bac.</p>
-                <a class="btn btn-primary" data-print href="{% url 'documents:print_copy' copy.pk %}?page={{ back }}"><i class="fas fa-print"></i>Imprimer le verso (page {{ back }})</a></li>{% endif %}
-        </ol>
-    </section>
-    {% endfor %}
-    <p class="text-muted">La première fois, marquez un coin de la feuille au crayon : vous saurez dans quel sens votre imprimante la reprend. Réimprimer une page ici ne crée pas de nouvel exemplaire.</p>
-    <p>Votre imprimante fait le recto verso toute seule ? <a href="{% url 'documents:print_copy' copy.pk %}?all=1">Ouvrir les {{ total }} pages</a>, puis choisissez « recto verso » dans la fenêtre d'impression.</p>
+    {# Une étape à la fois. Sans script, toutes les étapes restent visibles et chaque lien ouvre sa page. #}
+    <div id="duplex-steps" aria-live="polite">
+        {% for page in pages %}
+        <section class="panel panel-form mb-4" data-step>
+            {% if page == 1 %}<h2>Mettez une feuille dans l'imprimante</h2>
+            <a class="btn btn-primary" data-print href="{% url 'documents:print_copy' copy.pk %}?page=1"><i class="fas fa-print"></i>Imprimer le recto</a>
+            {% elif page|divisibleby:2 %}<h2>Remettez la feuille pour le verso</h2>
+            <p>Attendez que la page {{ page|add:"-1" }} soit sortie. Retournez la feuille, remettez-la dans le bac, puis continuez.</p>
+            <a class="btn btn-primary" data-print href="{% url 'documents:print_copy' copy.pk %}?page={{ page }}"><i class="fas fa-print"></i>Feuille remise, imprimer le verso</a>
+            {% else %}<h2>Mettez une nouvelle feuille</h2>
+            <p>L'ordonnance continue page {{ page }}. Attendez que la page {{ page|add:"-1" }} soit sortie.</p>
+            <a class="btn btn-primary" data-print href="{% url 'documents:print_copy' copy.pk %}?page={{ page }}"><i class="fas fa-print"></i>Feuille mise, imprimer la page {{ page }}</a>{% endif %}
+        </section>
+        {% endfor %}
+        <section class="panel panel-form mb-4" data-step hidden><h2>Toutes les pages sont envoyées à l'imprimante</h2>
+            <a class="btn btn-primary" href="{{ document.back_url }}">Retour à l'ordonnance</a></section>
+    </div>
+    <p>Une page mal sortie ? Réimprimer {% for page in pages %}<a data-again href="{% url 'documents:print_copy' copy.pk %}?page={{ page }}">la page {{ page }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+    <p class="text-muted">Votre imprimante fait le recto verso toute seule ? <a href="{% url 'documents:print_copy' copy.pk %}?all=1">Ouvrir toutes les pages</a>, puis choisissez « recto verso » dans la fenêtre d'impression.</p>
 </div>
 <script>
-    // La fenêtre d'impression s'ouvre sans quitter cette page. Sinon, le lien ouvre simplement le PDF.
-    document.querySelectorAll('[data-print]').forEach(link => link.addEventListener('click', async event => {
-        if (!navigator.pdfViewerEnabled || event.ctrlKey || event.metaKey) return;
-        event.preventDefault();
-        if (link.dataset.busy) return;
-        link.dataset.busy = '1';
-        try {
-            const answer = await fetch(link.href);
-            if (!answer.ok || !answer.headers.get('Content-Type').includes('pdf')) throw new Error('pdf');
-            const frame = document.createElement('iframe');
-            frame.className = 'sr-only';
-            frame.title = 'Page à imprimer';
-            frame.src = URL.createObjectURL(await answer.blob());
-            await new Promise(done => { frame.onload = done; document.body.append(frame); });
-            frame.contentWindow.focus();
-            frame.contentWindow.print();
-        } catch { location.href = link.href; }
-        delete link.dataset.busy;
-    }));
+    (() => {
+        // Certains navigateurs, surtout sur téléphone, n'impriment pas un PDF caché : les liens l'ouvrent alors.
+        if (!navigator.pdfViewerEnabled) return;
+        const steps = [...document.querySelectorAll('[data-step]')];
+        let busy = false;
+        const show = index => steps.forEach((step, position) => { step.hidden = position !== index; });
+        const print = async (link, before = () => {}) => {
+            if (busy) return;
+            busy = true;
+            try {
+                const answer = await fetch(link.href);
+                if (!answer.ok || !answer.headers.get('Content-Type').includes('pdf')) throw new Error('pdf');
+                const frame = document.createElement('iframe');
+                frame.className = 'sr-only';
+                frame.title = 'Page à imprimer';
+                frame.src = URL.createObjectURL(await answer.blob());
+                await new Promise((done, fail) => {
+                    frame.onload = done;
+                    setTimeout(fail, 8000);  // PDF jamais affiché : le lien l'ouvrira
+                    document.body.append(frame);
+                });
+                before();  // l'étape suivante attend déjà derrière la fenêtre d'impression
+                frame.contentWindow.focus();
+                frame.contentWindow.print();
+            } catch {
+                location.href = link.href;
+            } finally { busy = false; }
+        };
+        const run = index => print(steps[index].querySelector('[data-print]'), () => show(index + 1));
+        steps.forEach((step, index) => step.querySelector('[data-print]')?.addEventListener('click', event => {
+            event.preventDefault();
+            run(index);
+        }));
+        document.querySelectorAll('[data-again]').forEach(link => link.addEventListener('click', event => {
+            event.preventDefault();
+            print(link);
+        }));
+        show(0);
+        // Le recto part tout seul, une seule fois : recharger la page ou y revenir ne réimprime rien.
+        if (new URLSearchParams(location.search).has('auto')) {
+            history.replaceState(null, '', location.pathname);
+            run(0);
+        }
+    })();
 </script>
 {% endblock %}

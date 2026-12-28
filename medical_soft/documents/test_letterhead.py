@@ -137,18 +137,20 @@ class DuplexTests(Base):
         return int(re.search(rb'/Count (\d+)', response.content)[1])
 
     def test_long_prescription_is_guided(self):
-        url = self.issue('prescription', self.prescription(14).pk, header='on', duplex='on').url
-        page = self.client.get(url)
-        self.assertContains(page, 'Imprimer le recto (page 1)')
-        self.assertContains(page, 'Imprimer le verso (page 2)')
+        url, auto = self.issue('prescription', self.prescription(14).pk, header='on', duplex='on').url.split('?')
+        self.assertEqual(auto, 'auto=1')
+        page = self.client.get(f'{url}?{auto}')
+        self.assertContains(page, 'Imprimer le recto')
+        self.assertContains(page, 'Feuille remise, imprimer le verso')
         self.assertEqual([self.page_count(f'{url}?{part}') for part in ('page=1', 'page=2', 'all=1')], [1, 1, 2])
         for wrong in ('0', '3'):
             self.assertEqual(self.client.get(f'{url}?page={wrong}').status_code, 404)
         self.assertEqual(DocumentPrint.objects.count(), 1)
 
-    def test_odd_number_of_pages(self):
-        url = self.issue('prescription', self.prescription(28).pk, header='on', duplex='on').url
-        self.assertEqual(self.client.get(url).context['sheets'], [(1, 2), (3, None)])
+    def test_third_page_needs_a_new_sheet(self):
+        page = self.client.get(self.issue('prescription', self.prescription(28).pk, header='on', duplex='on').url)
+        self.assertEqual(list(page.context['pages']), [1, 2, 3])
+        self.assertContains(page, 'Feuille mise, imprimer la page 3')
 
     def test_no_guide_when_it_is_useless(self):
         self.assertEqual(self.page_count(self.issue('prescription', self.prescription(2).pk, header='on', duplex='on').url), 1)
