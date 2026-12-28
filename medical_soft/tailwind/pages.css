@@ -1,5 +1,17 @@
 /* 4. Ce qui ne sert qu'à une seule page. */
 
+/* Accueil : la journée sur une ligne. Mêmes couleurs que l'agenda, l'heure actuelle en ambre comme partout. */
+.day-strip { padding: 1rem 1.75rem 1.25rem; background: var(--color-surface); }
+.day-strip-track { position: relative; height: calc(var(--rows) * 1.75rem + 2.4rem); }
+.day-strip-open, .day-strip-hour, .day-strip-block, .day-strip-now { position: absolute; }
+.day-strip-open { top: 1.6rem; bottom: 0; border-radius: var(--radius); background: var(--color-page); }
+.day-strip-hour { top: 0; bottom: 0; padding-left: .3rem; border-left: 1px solid var(--color-border); color: var(--color-text-muted); font-size: .85rem; line-height: 1.2; }
+.day-strip-block { top: calc(2rem + (var(--row) - 1) * 1.75rem); min-width: .6rem; height: 1.5rem; border-width: 0 0 0 4px; border-style: solid; border-radius: .25rem; outline: 1px solid var(--color-surface); }
+.day-strip-block:hover { z-index: 1; filter: brightness(.92); }
+.day-strip-block:focus-visible { z-index: 1; outline: 3px solid var(--color-action); outline-offset: 2px; }
+.day-strip-now { top: 1.3rem; bottom: -.3rem; z-index: 2; width: 3px; border-radius: 2px; background: var(--color-now); pointer-events: none; }
+.day-strip-now::before { position: absolute; top: -.2rem; left: calc(50% - .4rem); width: .8rem; height: .8rem; border-radius: 50%; background: var(--color-now); content: ''; }
+
 /* Liste des patients : la salle d'attente */
 .waiting-room { border: 2px solid var(--color-action); }
 .waiting-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1px; margin: 0; padding: 0; overflow: hidden; border-radius: 0 0 var(--radius) var(--radius); background: var(--color-surface-strong); list-style: none; }
@@ -13,18 +25,18 @@
 .todo-more summary { padding: .85rem 1.25rem; border-top: 1px solid var(--color-surface-strong); color: var(--color-action); font-weight: 600; }
 
 /* Dossier du patient : nom, bandeau des allergies et onglets forment un seul bloc. */
-.record-head { display: flex; flex-wrap: wrap; align-items: center; gap: .85rem 1.25rem; margin: 0 var(--page-gap); padding: 1.1rem 1.4rem; border: 1px solid var(--color-border); border-bottom: 0; border-radius: var(--radius-large) var(--radius-large) 0 0; background: var(--color-surface); }
+.record-head { display: flex; flex-wrap: wrap; align-items: center; gap: .85rem 1.25rem; margin: 0 var(--page-gap); padding: 1.1rem 1.4rem; border-radius: var(--radius-large) var(--radius-large) 0 0; background: var(--color-surface); }
 .record-name { flex: 1 1 15rem; min-width: 0; }
-.record-name h1 { margin: 0; font-size: 1.85rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; overflow-wrap: anywhere; }
+.record-name h1 { margin: 0; font-size: 1.85rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; overflow-wrap: anywhere; }
 .record-name p { margin: .2rem 0 0; }
 .record-name a { white-space: nowrap; }
 .record-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
 .record-actions .dropdown-menu { z-index: 1015; } /* passe devant le bandeau collé */
 .record-head + .patient-banner { margin-bottom: 0; }
 .record-head + .patient-banner > * { border-radius: 0; margin-bottom: 0 !important; }
-.record-head ~ #kidney-reminder { margin: 0 var(--page-gap); border-width: 0 1px; border-radius: 0; }
-.record-tabs { display: flex; margin: 0 var(--page-gap); padding: 0 .6rem; overflow-x: auto; border: 1px solid var(--color-border); border-top: 0; border-radius: 0 0 var(--radius-large) var(--radius-large); background: var(--color-surface); scrollbar-width: thin; }
-.record-tabs a { display: flex; align-items: center; min-height: 2.9rem; padding: 0 1rem; border-bottom: 3px solid transparent; color: var(--color-text); font-weight: 500; text-decoration: none; white-space: nowrap; }
+.record-head ~ #kidney-reminder { margin: 0 var(--page-gap); border-width: 0; border-radius: 0; }
+.record-tabs { display: flex; margin: 0 var(--page-gap); padding: 0 .6rem; overflow-x: auto; border-radius: 0 0 var(--radius-large) var(--radius-large); background: var(--color-surface); scrollbar-width: thin; }
+.record-tabs a { display: flex; align-items: center; min-height: 2.9rem; padding: 0 1rem; border-bottom: 3px solid transparent; color: var(--color-text); text-decoration: none; white-space: nowrap; }
 .record-tabs a:hover { background: var(--color-surface-soft); }
 .record-tabs a[aria-current] { border-bottom-color: var(--color-action); color: var(--color-action); font-weight: 700; }
 .record-tabs a:focus-visible { outline: 3px solid var(--color-action); outline-offset: -3px; }
@@ -56,6 +68,9 @@
 .profile { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .4rem 1rem; margin: 0; }
 .profile dt { color: var(--color-text-muted); font-weight: 400; }
 .profile dd { margin: 0; overflow-wrap: anywhere; }
+.profile-wide { grid-template-columns: minmax(8rem, 13rem) minmax(0, 1fr); }
+.not-filled { margin: .85rem 0 0; color: var(--color-text-muted); }
+.dossier-dates { margin: .85rem 0 0; color: var(--color-text-muted); font-size: .9rem; }
 .treatment { margin: 0 0 .5rem; padding: 0; list-style: none; }
 .treatment li { padding: .65rem 0; border-bottom: 1px solid var(--color-surface-strong); }
 .treatment li > span, .treatment small { display: block; }
@@ -68,7 +83,8 @@
 .vital label { margin-bottom: .3rem; font-weight: 600; }
 .vital small { display: block; margin-top: .3rem; color: var(--color-text-muted); font-size: .92rem; line-height: 1.35; }
 .vital-box { display: flex; align-items: center; padding-right: .75rem; border: 1px solid var(--color-field); border-radius: var(--radius); background: var(--color-surface); }
-.vital-box:focus-within { border-color: var(--color-action); box-shadow: 0 0 0 .2rem var(--color-border); }
+.vital-box:focus-within { border-color: var(--color-action); outline: 2px solid var(--color-action); outline-offset: -2px; }
+.vital-box .form-control:focus { outline: none; } /* le cadre entier s'allume */
 .vital-box .form-control { min-width: 0; min-height: 3rem; border: 0; background: none; box-shadow: none; font-size: 1.2rem; font-weight: 700; }
 .vital-box .form-control::placeholder { color: var(--color-text-muted); font-weight: 400; opacity: .7; }
 .vital-box span { color: var(--color-text-muted); white-space: nowrap; }
@@ -77,7 +93,7 @@
 .form-problem { margin: 1rem 0 0; color: var(--color-danger-text); font-weight: 600; }
 #draft-status { color: var(--color-success-text); font-weight: 600; }
 .chart-body { padding: 1rem; }
-.chart-side .chart { margin: 0; border: 0; }
+.chart-side .chart { margin: 0; background: none; }
 .chart-side .chart-body { padding: 0; }
 @media (max-width: 575.98px) { .vitals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; } .main-page-content-wrapper .vital-box .form-control { padding-left: .6rem; font-size: 1.1rem; } .vital-box { padding-right: .5rem; } }
 
@@ -108,7 +124,7 @@
 
 /* Facture : le reste à payer */
 .invoice-due { padding: 1rem 1.25rem; border-radius: var(--radius-large) var(--radius-large) 0 0; background: var(--color-selected); }
-.invoice-due strong { display: block; font-size: 1.85rem; font-weight: 800; line-height: 1.2; }
+.invoice-due strong { display: block; font-size: 1.85rem; font-weight: 700; line-height: 1.2; }
 
 /* Agenda : ces noms servent aussi à static/js/agenda.js et à l'état d'un rendez-vous. */
 .agenda-now { @apply pointer-events-none absolute inset-x-0 z-[2] border-t-[3px] border-now; }

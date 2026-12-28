@@ -22,7 +22,7 @@
         <h2 class="mb-0 min-w-0 flex-[1_1_14rem] text-xl font-bold first-letter:uppercase" id="agenda-period">{% if view == 'day' %}{{ day|date:"l j F Y" }}{% elif view == 'week' %}{{ first|date:"j F" }} - {{ last|date:"j F Y" }}{% else %}{{ day|date:"F Y" }}{% endif %}</h2>
         <nav class="choices" aria-label="Affichage">{% for name, label in views %}<a href="{% querystring view=name date=day|date:'Y-m-d' week=None page=None %}"{% if name == view %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
     </div>
-    <form method="get" class="flex flex-wrap items-end gap-3 border-t border-strong px-4 py-3" id="agenda-filters">
+    <form method="get" class="flex flex-wrap items-end gap-3 border-t border-strong px-4 py-3" id="agenda-filters" data-fold{% if query or chosen_doctor or chosen_room %}="open"{% endif %}>
         <input type="hidden" name="view" value="{{ view }}">
         <div class="max-sm:flex-[1_1_40%]"><label class="form-label" for="agenda-day">Jour</label><input type="date" name="date" id="agenda-day" value="{{ day|date:'Y-m-d' }}" class="form-control" onchange="this.form.submit()"></div>
         <div class="max-sm:flex-[1_1_40%]"><label class="form-label" for="agenda-doctor">Médecin</label><select name="doctor" id="agenda-doctor" class="form-select" onchange="this.form.submit()"><option value="">Tous les médecins</option>{% for item in doctors %}<option value="{{ item.pk }}"{% if item == chosen_doctor %} selected{% endif %}>Dr. {{ item.last_name|default:item.username }}</option>{% endfor %}</select></div>

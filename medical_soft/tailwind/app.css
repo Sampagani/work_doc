@@ -54,8 +54,8 @@
     body { font-family: var(--font); line-height: 1.5; }
     a { color: var(--color-action); text-decoration: underline; }
     a:hover { color: var(--color-action-strong); }
-    h1, h2, h3, h4, h5, h6 { margin-bottom: .5rem; font-weight: 500; line-height: 1.2; }
-    h1 { font-size: 2.1rem; }
+    h1, h2, h3, h4, h5, h6 { margin-bottom: .5rem; font-weight: 700; line-height: 1.2; text-wrap: balance; }
+    h1 { font-size: 1.9rem; }
     h2 { font-size: 1.35rem; }
     h3 { font-size: 1.15rem; }
     p, ul, ol, dl, pre { margin-bottom: 1rem; }

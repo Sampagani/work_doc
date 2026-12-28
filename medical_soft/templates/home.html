@@ -20,23 +20,23 @@
     {% if backup and backup.level != 'ok' %}<div class="alert {% if backup.level == 'danger' %}alert-danger{% else %}alert-warning{% endif %}" id="home-backup"><i class="fas fa-database mr-2" aria-hidden="true"></i>{{ backup.text }} <a href="{% url 'system:backups' %}">Ouvrir les sauvegardes</a></div>{% endif %}
 
     {% if is_care_staff %}
-    <section class="grid overflow-hidden rounded-lg border border-border lg:grid-cols-[3fr_2fr]" aria-label="Maintenant">
-        {# Le bleu foncé du menu, une seule fois dans la page : ce qui se passe maintenant. #}
-        <div class="flex flex-col items-start justify-center gap-3.5 {% if main_visit %}border-l-[6px] border-now {% endif %}bg-menu p-5 text-on-dark sm:px-7 sm:py-6" id="home-now">
+    <section class="grid overflow-hidden rounded-lg lg:grid-cols-[3fr_2fr]" aria-label="Maintenant">
+        {# Le bleu foncé du menu, seulement quand une consultation est en cours. #}
+        <div class="flex flex-col items-start justify-center gap-3.5 {% if main_visit %}border-l-[6px] border-now bg-menu text-on-dark{% else %}bg-surface{% endif %} p-5 sm:px-7 sm:py-6" id="home-now">
             {% if main_visit %}
             <p class="mb-0 font-semibold text-menu-text">En consultation{% if not can_prescribe %} avec {{ main_visit.doctor.display_name }}{% endif %} depuis {{ main_visit.minutes }} min</p>
             <div>
-                <h2 class="mb-0 text-3xl font-extrabold leading-tight wrap-anywhere">{{ main_visit.patient }}</h2>
+                <h2 class="mb-0 text-3xl font-bold leading-tight wrap-anywhere">{{ main_visit.patient }}</h2>
                 <span class="text-menu-text">{{ main_visit.patient.get_gender_display }}{% if main_visit.patient.age is not None %}, {{ main_visit.patient.age }} ans{% endif %}.{% if main_visit.chief_complaint %} {{ main_visit.chief_complaint|truncatechars:120 }}{% endif %}</span>
             </div>
             {% if main_visit.allergies %}<div class="flex items-center gap-2 rounded-md bg-surface px-3 py-1.5 font-bold text-danger"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i><span>Allergie{{ main_visit.allergies|length|pluralize }} : {{ main_visit.allergies|join:", "|truncatechars:120 }}</span></div>{% endif %}
             <a href="{% url 'medical_records:consultation_page' consultation_id=main_visit.pk %}" class="btn bg-surface text-menu hover:bg-selected">{% if can_prescribe %}Reprendre la consultation{% else %}Ouvrir la consultation{% endif %}</a>
             {% else %}
-            <h2 class="mb-0 text-3xl font-extrabold leading-tight">Aucune consultation en cours</h2>
-            {% if next_appointment %}<span class="text-menu-text">Prochain rendez-vous à {{ next_appointment.start_time|time:"H:i" }} : <a href="{% url 'medical_records:patient_detail' pk=next_appointment.patient_id %}" class="font-semibold text-on-dark">{{ next_appointment.patient }}</a></span>
-            {% else %}<span class="text-menu-text">Plus de rendez-vous prévu aujourd'hui.</span>{% endif %}
+            <h2 class="mb-0 text-xl font-bold leading-tight">Aucune consultation en cours</h2>
+            {% if next_appointment %}<span class="text-muted">Prochain rendez-vous à {{ next_appointment.start_time|time:"H:i" }} : <a href="{% url 'medical_records:patient_detail' pk=next_appointment.patient_id %}" class="font-semibold">{{ next_appointment.patient }}</a></span>
+            {% else %}<span class="text-muted">Plus de rendez-vous prévu aujourd'hui.</span>{% endif %}
             {% endif %}
-            {% if other_visits %}<ul class="mb-0 list-none p-0 w-full border-t border-menu-line pt-3 text-menu-text">{% for visit in other_visits %}<li><a href="{% url 'medical_records:consultation_page' consultation_id=visit.pk %}" class="font-semibold text-on-dark">{{ visit.patient }}</a>, avec {{ visit.doctor.display_name }} depuis {{ visit.started_at|date:"H:i" }}</li>{% endfor %}</ul>{% endif %}
+            {% if other_visits %}<ul class="mb-0 list-none p-0 w-full border-t {% if main_visit %}border-menu-line text-menu-text{% else %}border-strong{% endif %} pt-3">{% for visit in other_visits %}<li><a href="{% url 'medical_records:consultation_page' consultation_id=visit.pk %}" class="font-semibold{% if main_visit %} text-on-dark{% endif %}">{{ visit.patient }}</a>, avec {{ visit.doctor.display_name }} depuis {{ visit.started_at|date:"H:i" }}</li>{% endfor %}</ul>{% endif %}
         </div>
         <div class="bg-selected p-5 sm:px-7 sm:py-6" id="home-waiting">
             <h2 class="mb-0 text-xl font-bold">Salle d'attente</h2>
@@ -49,6 +49,17 @@
             </div>
             {% empty %}<p class="mb-0 mt-3">Personne n'attend.</p>{% endfor %}
         </div>
+        {# Les trous et les retards se voient d'un coup d'œil. Sur téléphone, la liste des rendez-vous suffit. #}
+        {% if day_strip %}
+        <div class="day-strip border-t border-strong max-lg:hidden lg:col-span-2" id="home-day">
+            <div class="day-strip-track" style="--rows: {{ day_strip.rows }}">
+                <span class="day-strip-open" style="left: {{ day_strip.open_left }}%; width: {{ day_strip.open_width }}%"></span>
+                {% for hour in day_strip.hours %}<span class="day-strip-hour" style="left: {{ hour.left }}%" aria-hidden="true">{{ hour.label }}</span>{% endfor %}
+                {% for block in day_strip.blocks %}{% with a=block.appointment %}<a href="{% url 'appointments:appointment_detail' pk=a.pk %}" class="day-strip-block {{ a.color }}" style="left: {{ block.left }}%; width: {{ block.width }}%; --row: {{ block.row }}" title="{{ a.start_time|time:'H:i' }} - {{ a.end_time|time:'H:i' }} {{ a.patient }}, {{ a.get_status_display }}"><span class="sr-only">{{ a.start_time|time:"H:i" }} {{ a.patient }}, {{ a.get_status_display }}</span></a>{% endwith %}{% endfor %}
+                {% if day_strip.now_left %}<span class="day-strip-now" style="left: {{ day_strip.now_left }}%" title="Il est {{ day_strip.now }}"></span>{% endif %}
+            </div>
+        </div>
+        {% endif %}
     </section>
     {% endif %}
 
@@ -57,7 +68,7 @@
         <div class="panel-head"><h2>À traiter</h2>{% if todo|length > 1 %}<span class="text-muted">Le plus grave en premier</span>{% endif %}</div>
         {% if todo %}
         <ul class="mb-0 list-none p-0">{% for item in todo %}{% include 'includes/todo_line.html' %}{% endfor %}</ul>
-        {% if todo_more %}<details><summary class="border-t border-strong px-5 py-3.5 font-semibold text-action">Voir les {{ todo_more|length }} suivants</summary><ul class="mb-0 list-none p-0">{% for item in todo_more %}{% include 'includes/todo_line.html' %}{% endfor %}</ul></details>{% endif %}
+        {% if todo_more %}<details><summary class="border-t border-strong px-5 py-3.5 font-semibold text-action">{% if todo_more|length == 1 %}Voir le suivant{% else %}Voir les {{ todo_more|length }} suivants{% endif %}</summary><ul class="mb-0 list-none p-0">{% for item in todo_more %}{% include 'includes/todo_line.html' %}{% endfor %}</ul></details>{% endif %}
         {% if results_count %}<div class="panel-foot"><a href="{% url 'analyses:unread_list' %}">Tous les résultats à lire ({{ results_count }})</a></div>{% endif %}
         {% else %}<p class="mb-0 px-5 pt-1 pb-5">Rien ne vous attend.</p>{% endif %}
     </section>
@@ -80,18 +91,18 @@
         <section class="panel" id="home-revenue">
             <div class="panel-head"><h2>Recette</h2><a href="{% url 'billing:revenue_report' %}">Voir les revenus</a></div>
             <ul class="lines">
-                <li><span>Aujourd'hui<small>{{ revenue.today_visits }} consultation{{ revenue.today_visits|pluralize }}</small></span><strong>{{ revenue.today_income|floatformat:2 }} DA</strong></li>
-                <li><span>Ce mois<small>{{ revenue.month_visits }} consultation{{ revenue.month_visits|pluralize }}</small></span><strong>{{ revenue.month_income|floatformat:2 }} DA</strong></li>
-                <li><span>Mois précédent, au {{ revenue.same_day|date:"d/m" }}<small>{{ revenue.previous_visits }} consultation{{ revenue.previous_visits|pluralize }}{% if revenue.change is not None %}, évolution : {% if revenue.change > 0 %}+{% endif %}{{ revenue.change }} %{% endif %}</small></span><span>{{ revenue.previous_income|floatformat:2 }} DA</span></li>
+                <li><span>Aujourd'hui<small>{{ revenue.today_visits }} consultation{{ revenue.today_visits|pluralize }}</small></span><strong>{{ revenue.today_income|floatformat:"2g" }} DA</strong></li>
+                <li><span>Ce mois<small>{{ revenue.month_visits }} consultation{{ revenue.month_visits|pluralize }}</small></span><strong>{{ revenue.month_income|floatformat:"2g" }} DA</strong></li>
+                <li><span>Mois précédent, au {{ revenue.same_day|date:"d/m" }}<small>{{ revenue.previous_visits }} consultation{{ revenue.previous_visits|pluralize }}{% if revenue.change is not None %}, évolution : {% if revenue.change > 0 %}+{% endif %}{{ revenue.change }} %{% endif %}</small></span><span>{{ revenue.previous_income|floatformat:"2g" }} DA</span></li>
             </ul>
         </section>
         {% endif %}
 
         {% if unpaid_patients is not None %}
         <section class="panel" id="home-unpaid">
-            <div class="panel-head"><h2>Impayés</h2><strong>{{ unpaid_total|floatformat:2 }} DA</strong></div>
+            <div class="panel-head"><h2>Impayés</h2><strong>{{ unpaid_total|floatformat:"2g" }} DA</strong></div>
             <ul class="lines">
-                {% for patient in unpaid_patients %}<li><a href="{% url 'billing:patient_invoice_list' patient.pk %}">{{ patient }}</a><span>{{ patient.total_unpaid|floatformat:2 }} DA</span></li>
+                {% for patient in unpaid_patients %}<li><a href="{% url 'billing:patient_invoice_list' patient.pk %}">{{ patient }}</a><span>{{ patient.total_unpaid|floatformat:"2g" }} DA</span></li>
                 {% empty %}<li class="text-muted">Aucun impayé.</li>{% endfor %}
             </ul>
             {% if unpaid_count %}<div class="panel-foot"><a href="{% url 'billing:unpaid_invoice_list' %}">Tous les impayés ({{ unpaid_count }} patient{{ unpaid_count|pluralize }})</a></div>{% endif %}

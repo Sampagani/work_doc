@@ -1058,6 +1058,17 @@ Le menu principal est réduit à des icônes nommées, puis viennent le patient 
 | `pages.css` | Ce qui ne sert qu'à une page (agenda, consultation, messagerie…) |
 | `document.css`, `invoice.css` | Documents et factures imprimés |
 
+Règles de présentation (décembre 2026, d'après les conseils de Hallmark pour un écran de travail) :
+
+- un seul bouton plein par groupe d'actions ; les autres ont un trait clair, et dans une ligne de tableau ils sont en texte simple ;
+- trois graisses : 400, 600 pour les noms et boutons, 700 pour les titres ;
+- un panneau est blanc sur le fond de la page, sans trait autour ; dans un panneau, un cadre est gris clair ;
+- le choix en cours d'une série (Jour, Semaine, Mois) est une pastille blanche ;
+- le dossier montre ce qui est rempli, puis « Non renseigné : … » (`medical_records/templatetags/record_facts.py`) ;
+- les montants s'écrivent avec une espace : 29 650,00 DA (`floatformat:"2g"`) ;
+- sur téléphone, un formulaire `data-fold` se replie derrière « Filtrer » ;
+- à l'accueil, la journée tient sur une ligne : horaires, rendez-vous et heure actuelle (`dashboard/day_strip.py`), sur ordinateur seulement.
+
 Une page n'écrit ni bloc `<style>` ni couleur : `dashboard/test_design.py` le vérifie. Le bandeau des allergies se colle en haut de l'écran. La police est Atkinson Hyperlegible Next (licence libre, `static/fonts`), choisie car 0 et O, 1 et l y restent différents. Un patient sans photo est montré par ses initiales (`includes/avatar.html`).
 
 ### 9.3 bis Couleurs

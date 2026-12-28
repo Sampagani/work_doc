@@ -53,7 +53,13 @@
     </div>
 
     <div class="sidebar-user">
-        <a href="{% url 'accounts:profile_detail' pk=user.pk %}" title="Mon profil">{% include 'includes/avatar.html' with person=user %}<span><strong>{{ user.display_name }}</strong>Mon profil</span></a>
-        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Se déconnecter</button></form>
+        {% include 'includes/avatar.html' with person=user %}
+        <div>
+            <strong title="{{ user.display_name }}">{{ user.display_name }}</strong>
+            <div class="sidebar-user-links">
+                <a href="{% url 'accounts:profile_detail' pk=user.pk %}">Mon profil</a>
+                <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Se déconnecter</button></form>
+            </div>
+        </div>
     </div>
 </aside>

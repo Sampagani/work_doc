@@ -515,7 +515,7 @@ class OfficeTests(Lot5Base):
         Patient.objects.filter(pk=self.patient.pk).update(insurer=cnas, insurance_number='77', coverage_rate=80)
         self.invoice()
         page = self.client.get(reverse('medical_records:patient_detail', args=[self.patient.pk]))
-        self.assertContains(page, 'Reste à payer : 2000,00 DA')
+        self.assertContains(page, 'Reste à payer : 2\xa0000,00 DA')
         self.assertContains(page, 'CNAS, n° 77, 80 %')
         self.assertContains(page, reverse('billing:patient_invoice_list', args=[self.patient.pk]))
 

@@ -14,6 +14,7 @@ from appointments.models import Appointment
 from appointments.services import mark_missed
 from billing.reports import home_figures
 from billing.services import unpaid_patients
+from dashboard.day_strip import day_strip
 from lab_import.services import waiting as waiting_lab_messages
 from medical_records.allergies import known_allergies
 from medical_records.dossier import due_vaccinations
@@ -114,7 +115,8 @@ def _care_context(user):
     treatments, vaccines = ending_treatments(), due_vaccinations()
     return {
         'today_appointments': appointments,
-        'next_appointment': next((item for item in appointments if item.status == 'scheduled' and item.start_time >= now.time()), None),
+        'day_strip': day_strip(appointments, now),
+        'next_appointment': next((item for item in appointments if item.status in ('scheduled', 'confirmed') and item.start_time >= now.time()), None),
         'waiting_entries': waiting,
         'open_consultations': visits,
         'main_visit': main,

@@ -15,14 +15,14 @@
     --radius-large: .625rem;
 
     /* Fond, texte, traits */
-    --color-page: #edf2f7;
+    --color-page: #e8eef5;
     --color-surface: #fff;
     --color-surface-soft: #f5f8fb;
     --color-surface-strong: #dfe7f0;
     --color-text: #10233f;
     --color-text-muted: #4a5d78;
     --color-border: #cbd7e4;
-    --color-field: #7b8faa;
+    --color-field: #6a7e99;
 
     /* Menu et connexion */
     --color-menu: #0f2c55;
@@ -55,6 +55,7 @@
     --color-danger-soft: #fae5e5; /* fond des alertes de gestion ; le rouge plein reste aux alertes médicales */
 
     /* Ombres */
-    --shadow-raised: 0 .5rem 1rem rgba(0, 0, 0, .15);
+    --shadow-raised: 0 .5rem 1.5rem rgba(15, 44, 85, .18);
+    --color-shade: rgba(15, 44, 85, .55); /* la page derrière une fenêtre ou le menu du téléphone */
 }
 @media (max-width: 991.98px) { :root { --page-gap: .75rem; } }

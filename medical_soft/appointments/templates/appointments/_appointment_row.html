@@ -7,7 +7,7 @@
     <td data-label="Heure" class="whitespace-nowrap">{{ appointment.start_time|time:"H:i" }} - {{ appointment.end_time|time:"H:i" }}</td>
     <td data-label="Motif">{% if appointment.kind or appointment.doctor or appointment.room %}<span>{{ appointment.kind.name }}<small class="block text-muted">{% if appointment.doctor %}Dr. {{ appointment.doctor.last_name|default:appointment.doctor.username }}{% endif %}{% if appointment.room %}{% if appointment.doctor %}, {% endif %}{{ appointment.room.name }}{% endif %}</small></span>{% endif %}</td>
     <td data-label="Statut"><span class="pill {{ appointment.color }}">{{ appointment.get_status_display }}</span></td>
-    <td><div class="flex flex-wrap justify-end gap-1.5 max-md:pt-2">
+    <td><div class="row-actions">
         <div class="relative">
             <button class="btn btn-sm btn-outline-primary" type="button" id="status-{{ appointment.pk }}" data-menu aria-expanded="false">Statut <i class="fas fa-caret-down" aria-hidden="true"></i></button>
             <ul class="dropdown-menu" aria-labelledby="status-{{ appointment.pk }}">

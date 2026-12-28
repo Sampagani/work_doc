@@ -43,7 +43,7 @@ class StyleOrganisationTests(SimpleTestCase):
         folder = settings.BASE_DIR / 'tailwind'
         tokens = settings.BASE_DIR / 'static' / 'css' / 'tokens.css'
         known = set(re.findall(r'(--[\w-]+):', tokens.read_text(encoding='utf-8')))
-        known |= {'--columns', '--body'}  # donnés par la page de l'agenda
+        known |= {'--columns', '--body', '--rows', '--row'}  # donnés par l'agenda et l'accueil
         for name in ('layout', 'components', 'pages'):
             used = set(re.findall(r'var\((--[\w-]+)', (folder / f'{name}.css').read_text(encoding='utf-8')))
             self.assertEqual(used - known, set(), name)

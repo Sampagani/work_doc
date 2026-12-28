@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load patient_safety static %}
+{% load patient_safety record_facts static %}
 {% block title %}{{ patient }}{% endblock %}
 {% block content %}
 <div class="view">
@@ -36,16 +36,10 @@
                 <div class="panel-head"><h2>Antécédents</h2>{% if patient.medical_history %}<a href="{% url 'medical_records:medical_history_edit' patient_pk=patient.pk %}">Modifier</a>{% endif %}</div>
                 <div class="panel-body">
                     {% if patient.medical_history %}
-                    <div class="facts">
-                        <p><strong>Maladies graves :</strong> {{ patient.medical_history.serious_conditions|default:"-" }}</p>
-                        <p><strong>Maladies passées :</strong> {{ patient.medical_history.past_illnesses|default:"-" }}</p>
-                        <p><strong>Chirurgies :</strong> {{ patient.medical_history.surgeries|default:"-" }}</p>
-                        <p><strong>Allergies :</strong> {{ patient.medical_history.allergies|default:"-" }}</p>
-                        <p><strong>Vaccinations :</strong> {{ patient.medical_history.vaccinations|default:"-" }}</p>
-                        <p><strong>Antécédents familiaux :</strong> {{ patient.medical_history.family_history|default:"-" }}</p>
-                        {% include 'medical_records/_history_extra.html' with history=patient.medical_history %}
-                    </div>
-                    <small class="text-muted">Modifié le {{ patient.medical_history.updated_at|date:"d/m/Y à H:i" }}</small>
+                    {% history_facts patient.medical_history as facts %}
+                    {% if facts.filled %}<dl class="profile profile-wide">{% for label, value in facts.filled %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>{% endif %}
+                    {% if facts.missing %}<p class="not-filled">Non renseigné : {{ facts.missing|join:", "|lower }}.</p>{% endif %}
+                    <p class="dossier-dates">Modifié le {{ patient.medical_history.updated_at|date:"d/m/Y à H:i" }}</p>
                     {% else %}
                     <p class="text-muted">Aucun antécédent enregistré.</p>
                     <a href="{% url 'medical_records:medical_history_add' patient_pk=patient.pk %}" class="btn btn-outline-primary">Ajouter des antécédents</a>
@@ -63,7 +57,7 @@
             <section class="panel" id="patient-account">
                 <div class="panel-head"><h2>Compte et suivi</h2></div>
                 <div class="panel-body">
-                    <a href="{% url 'billing:patient_invoice_list' patient.pk %}" class="font-bold {% if balance %}text-danger{% endif %}">{% if balance %}Reste à payer : {{ balance|floatformat:2 }} DA{% else %}Compte à jour{% endif %}</a>
+                    <a href="{% url 'billing:patient_invoice_list' patient.pk %}" class="font-bold {% if balance %}text-danger{% endif %}">{% if balance %}Reste à payer : {{ balance|floatformat:"2g" }} DA{% else %}Compte à jour{% endif %}</a>
                     <p class="text-muted mb-0">{% if patient.insurer %}{{ patient.insurer }}{% if patient.insurance_number %}, n° {{ patient.insurance_number }}{% endif %}{% if patient.coverage_rate is not None %}, {{ patient.coverage_rate }} %{% endif %}{% else %}Aucune assurance enregistrée{% endif %}</p>
                 </div>
                 {% if tasks %}<ul class="lines">{% for task in tasks %}<li><span>{{ task.title }}<small>{{ task.assigned_to.display_name }}, pour le {{ task.due_on|date:"d/m/Y" }}</small></span>{% if task.is_late %}<span class="pill pill-warning">En retard</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
@@ -72,17 +66,10 @@
             <section class="panel" id="profile">
                 <div class="panel-head"><h2>Coordonnées</h2><a href="{% url 'medical_records:patient_edit' pk=patient.pk %}">Modifier</a></div>
                 <div class="panel-body">
-                    <dl class="profile">
-                        <dt>Téléphone</dt><dd>{{ patient.phone_number|default:"-" }}</dd>
-                        <dt>Adresse</dt><dd>{{ patient.address|default:"-" }}</dd>
-                        <dt>Contact d'urgence</dt><dd>{{ patient.emergency_contact_name|default:"-" }} {{ patient.emergency_contact_phone }}</dd>
-                        <dt>Médecin traitant</dt><dd>{{ patient.treating_doctor|default:"-" }}</dd>
-                        <dt>Profession</dt><dd>{{ patient.occupation|default:"-" }}</dd>
-                        <dt>Taille</dt><dd>{% if patient.height %}{{ patient.height }} cm{% else %}-{% endif %}</dd>
-                        <dt>Groupe sanguin</dt><dd>{{ patient.blood_group|default:"-" }}{% if patient.blood_group %} (déclaré){% endif %}</dd>
-                        <dt>Tabac</dt><dd>{{ patient.get_smoking_display|default:"-" }}{% if patient.pack_years is not None %}, {{ patient.pack_years }} paquets-années{% endif %}</dd>
-                        <dt>Dossier créé</dt><dd>{{ patient.created_at|date:"d/m/Y" }}, modifié le {{ patient.updated_at|date:"d/m/Y" }}</dd>
-                    </dl>
+                    {% profile_facts patient as facts %}
+                    {% if facts.filled %}<dl class="profile">{% for label, value in facts.filled %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>{% endif %}
+                    {% if facts.missing %}<p class="not-filled">Non renseigné : {{ facts.missing|join:", "|lower }}.</p>{% endif %}
+                    <p class="dossier-dates">Dossier créé le {{ patient.created_at|date:"d/m/Y" }}, modifié le {{ patient.updated_at|date:"d/m/Y" }}</p>
                     {% if patient.profile_image %}<p><a href="{{ patient.profile_image.url }}" target="_blank">Voir la photo</a></p>{% endif %}
                 </div>
                 <div class="panel-foot panel-links">

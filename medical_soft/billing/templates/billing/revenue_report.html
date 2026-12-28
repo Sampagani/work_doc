@@ -11,15 +11,15 @@
         <button class="btn btn-outline-primary">Afficher</button>
     </form>
     <div class="figures" id="period-report">
-        <div>Encaissé<strong>{{ report.income|floatformat:2 }} DA</strong></div>
-        <div>Dépenses (<a href="{% url 'billing:expense_list' %}?from={{ first|date:'Y-m-d' }}&amp;to={{ last|date:'Y-m-d' }}">voir</a>)<strong>{{ report.spent|floatformat:2 }} DA</strong></div>
-        <div>Bénéfice<strong>{{ report.profit|floatformat:2 }} DA</strong></div>
+        <div>Encaissé<strong>{{ report.income|floatformat:"2g" }} DA</strong></div>
+        <div>Dépenses (<a href="{% url 'billing:expense_list' %}?from={{ first|date:'Y-m-d' }}&amp;to={{ last|date:'Y-m-d' }}">voir</a>)<strong>{{ report.spent|floatformat:"2g" }} DA</strong></div>
+        <div>Bénéfice<strong>{{ report.profit|floatformat:"2g" }} DA</strong></div>
     </div>
     <div class="view-grid view-grid-2">
-        <section class="panel"><div class="panel-head"><h2>Encaissé par médecin</h2></div><table class="table"><tbody>{% for label, amount in report.by_doctor %}<tr><td>{{ label }}</td><td class="text-end">{{ amount|floatformat:2 }} DA</td></tr>{% empty %}<tr><td class="text-muted">Rien sur cette période.</td></tr>{% endfor %}</tbody></table></section>
-        <section class="panel"><div class="panel-head"><h2>Encaissé par mode de paiement</h2></div><table class="table"><tbody>{% for label, amount in report.by_method %}<tr><td>{{ label }}</td><td class="text-end">{{ amount|floatformat:2 }} DA</td></tr>{% empty %}<tr><td class="text-muted">Rien sur cette période.</td></tr>{% endfor %}</tbody></table></section>
-        <section class="panel"><div class="panel-head"><h2>Facturé par acte (avant remise)</h2></div><table class="table"><tbody>{% for label, count, amount in report.by_act %}<tr><td>{{ label }}</td><td>× {{ count }}</td><td class="text-end">{{ amount|floatformat:2 }} DA</td></tr>{% empty %}<tr><td class="text-muted">Rien sur cette période.</td></tr>{% endfor %}</tbody></table></section>
-        <section class="panel"><div class="panel-head"><h2>Dépenses par catégorie</h2></div><table class="table"><tbody>{% for label, amount in report.by_category %}<tr><td>{{ label }}</td><td class="text-end">{{ amount|floatformat:2 }} DA</td></tr>{% empty %}<tr><td class="text-muted">Rien sur cette période.</td></tr>{% endfor %}</tbody></table></section>
+        <section class="panel"><div class="panel-head"><h2>Encaissé par médecin</h2></div><table class="table"><tbody>{% for label, amount in report.by_doctor %}<tr><td>{{ label }}</td><td class="text-end">{{ amount|floatformat:"2g" }} DA</td></tr>{% empty %}<tr><td class="text-muted">Rien sur cette période.</td></tr>{% endfor %}</tbody></table></section>
+        <section class="panel"><div class="panel-head"><h2>Encaissé par mode de paiement</h2></div><table class="table"><tbody>{% for label, amount in report.by_method %}<tr><td>{{ label }}</td><td class="text-end">{{ amount|floatformat:"2g" }} DA</td></tr>{% empty %}<tr><td class="text-muted">Rien sur cette période.</td></tr>{% endfor %}</tbody></table></section>
+        <section class="panel"><div class="panel-head"><h2>Facturé par acte (avant remise)</h2></div><table class="table"><tbody>{% for label, count, amount in report.by_act %}<tr><td>{{ label }}</td><td>× {{ count }}</td><td class="text-end">{{ amount|floatformat:"2g" }} DA</td></tr>{% empty %}<tr><td class="text-muted">Rien sur cette période.</td></tr>{% endfor %}</tbody></table></section>
+        <section class="panel"><div class="panel-head"><h2>Dépenses par catégorie</h2></div><table class="table"><tbody>{% for label, amount in report.by_category %}<tr><td>{{ label }}</td><td class="text-end">{{ amount|floatformat:"2g" }} DA</td></tr>{% empty %}<tr><td class="text-muted">Rien sur cette période.</td></tr>{% endfor %}</tbody></table></section>
     </div>
 
     <section class="panel">
@@ -35,21 +35,21 @@
             <div class="contact-card">
                 <div class="chart-box"><canvas id="dailyRevenueChart" role="img" aria-label="Revenus par jour"></canvas></div>
                 <table class="table"><thead><tr><th>Date</th><th class="text-end">Revenus</th></tr></thead>
-                    <tbody>{% for item in daily_revenue_list %}<tr><td>{{ item.date|date:"d/m/Y" }}</td><td class="text-end">{{ item.total_revenue|floatformat:2 }} DA</td></tr>{% empty %}<tr><td colspan="2" class="text-muted">Aucun revenu ce mois-ci.</td></tr>{% endfor %}</tbody></table>
+                    <tbody>{% for item in daily_revenue_list %}<tr><td>{{ item.date|date:"d/m/Y" }}</td><td class="text-end">{{ item.total_revenue|floatformat:"2g" }} DA</td></tr>{% empty %}<tr><td colspan="2" class="text-muted">Aucun revenu ce mois-ci.</td></tr>{% endfor %}</tbody></table>
             </div>
         </div>
         <div class="tab-pane" id="weekly" role="tabpanel" aria-labelledby="weekly-tab" hidden>
             <div class="contact-card">
                 <div class="chart-box"><canvas id="weeklyRevenueChart" role="img" aria-label="Revenus par semaine"></canvas></div>
                 <table class="table"><thead><tr><th>Semaine du</th><th class="text-end">Revenus</th></tr></thead>
-                    <tbody>{% for item in weekly_revenue_list %}<tr><td>{{ item.week|date:"d/m/Y" }}</td><td class="text-end">{{ item.total_revenue|floatformat:2 }} DA</td></tr>{% empty %}<tr><td colspan="2" class="text-muted">Aucun revenu ce mois-ci.</td></tr>{% endfor %}</tbody></table>
+                    <tbody>{% for item in weekly_revenue_list %}<tr><td>{{ item.week|date:"d/m/Y" }}</td><td class="text-end">{{ item.total_revenue|floatformat:"2g" }} DA</td></tr>{% empty %}<tr><td colspan="2" class="text-muted">Aucun revenu ce mois-ci.</td></tr>{% endfor %}</tbody></table>
             </div>
         </div>
         <div class="tab-pane" id="monthly" role="tabpanel" aria-labelledby="monthly-tab" hidden>
             <div class="contact-card">
                 <div class="chart-box"><canvas id="monthlyRevenueChart" role="img" aria-label="Revenus par mois"></canvas></div>
                 <table class="table"><thead><tr><th>Mois</th><th class="text-end">Revenus</th></tr></thead>
-                    <tbody>{% for item in monthly_revenue_list %}<tr><td>{{ item.month|date:"F Y"|capfirst }}</td><td class="text-end">{{ item.total_revenue|floatformat:2 }} DA</td></tr>{% empty %}<tr><td colspan="2" class="text-muted">Aucun revenu cette année.</td></tr>{% endfor %}</tbody></table>
+                    <tbody>{% for item in monthly_revenue_list %}<tr><td>{{ item.month|date:"F Y"|capfirst }}</td><td class="text-end">{{ item.total_revenue|floatformat:"2g" }} DA</td></tr>{% empty %}<tr><td colspan="2" class="text-muted">Aucun revenu cette année.</td></tr>{% endfor %}</tbody></table>
             </div>
         </div>
         </div>

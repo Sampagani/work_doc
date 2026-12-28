@@ -2,6 +2,7 @@
 //   <button data-tab role="tab" aria-controls="id">   montre la partie « id » et cache les autres
 //   <button data-menu>Statut</button><ul class="dropdown-menu">…</ul>
 //   <button data-dismiss>   retire le message où il se trouve
+//   <form data-fold>   sur téléphone, un bouton « Filtrer » l'ouvre ; data-fold="open" : un filtre est déjà choisi
 (function () {
     // Onglets
     function openTab(tab) {
@@ -14,6 +15,22 @@
         });
     }
     document.querySelectorAll('[data-tab][aria-selected=false]').forEach(tab => { tab.tabIndex = -1; });
+
+    // Filtres repliés sur téléphone. Sans ce script, ils restent visibles.
+    document.querySelectorAll('form[data-fold]').forEach(form => {
+        if (form.dataset.fold === 'open') return;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-outline-secondary fold-button';
+        button.textContent = 'Filtrer';
+        button.setAttribute('aria-controls', form.id);
+        button.setAttribute('aria-expanded', 'false');
+        form.classList.add('folded');
+        form.before(button);
+        button.addEventListener('click', () => {
+            button.setAttribute('aria-expanded', String(!form.classList.toggle('folded')));
+        });
+    });
 
     // Menus. Celui d'une ligne de tableau sort du cadre du tableau : sa place est calculée à l'écran.
     let opened = null, openedAt = 0;

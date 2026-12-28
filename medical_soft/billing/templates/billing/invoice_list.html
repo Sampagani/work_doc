@@ -7,7 +7,7 @@
         <div><h1>Factures</h1></div>
         {% if can_see_revenue %}<div class="view-actions"><a href="{% url 'billing:invoice_export' %}{% querystring page=None %}" class="btn btn-outline-secondary">Exporter vers Excel</a></div>{% endif %}
     </header>
-    <form method="get" class="filters" id="invoice-filters">
+    <form method="get" class="filters" id="invoice-filters" data-fold{% if filtered %}="open"{% endif %}>
         <div><label class="form-label" for="from">Du</label><input type="date" class="form-control" name="from" id="from" value="{{ filters.first|date:'Y-m-d' }}"></div>
         <div><label class="form-label" for="to">Au</label><input type="date" class="form-control" name="to" id="to" value="{{ filters.last|date:'Y-m-d' }}"></div>
         <div><label class="form-label" for="status">Statut</label>
@@ -20,15 +20,15 @@
     {% if totals %}
     <div class="figures" id="filter-totals">
         <div>Factures<strong>{{ page_obj.paginator.count }}</strong></div>
-        <div>Total<strong>{{ totals.amount|floatformat:2 }} DA</strong></div>
-        <div>Remises<strong>{{ totals.discount|floatformat:2 }} DA</strong></div>
-        <div>Payé<strong>{{ totals.paid|floatformat:2 }} DA</strong></div>
-        <div>Reste dû<strong class="{% if totals.unpaid %}text-danger{% endif %}">{{ totals.unpaid|floatformat:2 }} DA</strong></div>
+        <div>Total<strong>{{ totals.amount|floatformat:"2g" }} DA</strong></div>
+        <div>Remises<strong>{{ totals.discount|floatformat:"2g" }} DA</strong></div>
+        <div>Payé<strong>{{ totals.paid|floatformat:"2g" }} DA</strong></div>
+        <div>Reste dû<strong class="{% if totals.unpaid %}text-danger{% endif %}">{{ totals.unpaid|floatformat:"2g" }} DA</strong></div>
     </div>
     {% endif %}
     {% for invoice_date, group in invoices_by_date_with_sums.items %}
     <section class="panel">
-        <div class="panel-head"><h2>{{ invoice_date|date:"l j F Y"|capfirst }}</h2><span>Payé {{ group.sums.paid|floatformat:2 }} DA sur {{ group.sums.amount|floatformat:2 }} DA</span></div>
+        <div class="panel-head"><h2>{{ invoice_date|date:"l j F Y"|capfirst }}</h2><span>Payé {{ group.sums.paid|floatformat:"2g" }} DA sur {{ group.sums.amount|floatformat:"2g" }} DA</span></div>
         <table class="table responsive-table">
             <thead><tr><th>Patient</th><th>N°</th><th>Médecin</th><th class="text-end">Total</th><th class="text-end">Remise</th><th class="text-end">Payé</th><th class="text-end">Reste dû</th><th>Statut</th><th></th></tr></thead>
             <tbody>
@@ -37,16 +37,16 @@
                     <td><a href="{% if is_care_staff or is_clinic_admin %}{% url 'medical_records:patient_detail' pk=invoice.patient.pk %}{% else %}{% url 'billing:patient_invoice_list' invoice.patient.pk %}{% endif %}" class="row-name">{{ invoice.patient.last_name|upper }} {{ invoice.patient.first_name }}</a></td>
                     <td data-label="N°">{{ invoice.number }}</td>
                     <td data-label="Médecin">{{ invoice.consultation.doctor.last_name|default:invoice.consultation.doctor.username }}</td>
-                    <td data-label="Total" class="text-end">{{ invoice.total_amount|floatformat:2 }}</td>
-                    <td data-label="Remise" class="text-end">{% if invoice.discount_amount %}{{ invoice.discount_amount|floatformat:2 }}{% else %}-{% endif %}</td>
-                    <td data-label="Payé" class="text-end">{{ invoice.amount_paid|floatformat:2 }}</td>
-                    <td data-label="Reste dû" class="text-end">{% if invoice.status != 'cancelled' and invoice.unpaid_amount > 0 %}<strong class="text-danger">{{ invoice.unpaid_amount|floatformat:2 }}</strong>{% else %}-{% endif %}</td>
+                    <td data-label="Total" class="text-end">{{ invoice.total_amount|floatformat:"2g" }}</td>
+                    <td data-label="Remise" class="text-end{% if not invoice.discount_amount %} max-md:hidden{% endif %}">{% if invoice.discount_amount %}{{ invoice.discount_amount|floatformat:"2g" }}{% else %}-{% endif %}</td>
+                    <td data-label="Payé" class="text-end">{{ invoice.amount_paid|floatformat:"2g" }}</td>
+                    <td data-label="Reste dû" class="text-end{% if invoice.status == 'cancelled' or invoice.unpaid_amount <= 0 %} max-md:hidden{% endif %}">{% if invoice.status != 'cancelled' and invoice.unpaid_amount > 0 %}<strong class="text-danger">{{ invoice.unpaid_amount|floatformat:"2g" }}</strong>{% else %}-{% endif %}</td>
                     <td data-label="Statut"><span class="pill {% include 'billing/_status_color.html' %}">{{ invoice.get_status_display }}</span></td>
                     <td><div class="row-actions"><a href="{% url 'billing:invoice_detail' pk=invoice.pk %}" class="btn btn-sm btn-outline-primary">{% if invoice.status != 'cancelled' and invoice.unpaid_amount > 0 %}Encaisser{% else %}Ouvrir{% endif %}</a></div></td>
                 </tr>
             {% endfor %}
             </tbody>
-            {% if group.invoices|length > 1 %}<tfoot class="hidden md:table-footer-group"><tr><td colspan="3">Total de cette page pour ce jour</td><td class="text-end">{{ group.sums.amount|floatformat:2 }}</td><td class="text-end">{{ group.sums.discount|floatformat:2 }}</td><td class="text-end">{{ group.sums.paid|floatformat:2 }}</td><td class="text-end{% if group.sums.unpaid %} text-danger{% endif %}">{{ group.sums.unpaid|floatformat:2 }}</td><td colspan="2"></td></tr></tfoot>{% endif %}
+            {% if group.invoices|length > 1 %}<tfoot class="hidden md:table-footer-group"><tr><td colspan="3">Total de cette page pour ce jour</td><td class="text-end">{{ group.sums.amount|floatformat:"2g" }}</td><td class="text-end">{{ group.sums.discount|floatformat:"2g" }}</td><td class="text-end">{{ group.sums.paid|floatformat:"2g" }}</td><td class="text-end{% if group.sums.unpaid %} text-danger{% endif %}">{{ group.sums.unpaid|floatformat:"2g" }}</td><td colspan="2"></td></tr></tfoot>{% endif %}
         </table>
     </section>
     {% empty %}<p class="panel panel-form">Aucune facture trouvée.</p>
