@@ -76,7 +76,7 @@ class TailwindTests(SimpleTestCase):
     def test_built_file_has_every_class(self):
         # Un échec ici : relancer la commande de tailwind/LISEZMOI.md, ou corriger un nom mal écrit.
         folder = settings.BASE_DIR / 'static' / 'css'
-        built = ''.join((folder / name).read_text(encoding='utf-8') for name in ('app.css', 'document.css', 'invoice.css'))
+        built = ''.join((folder / name).read_text(encoding='utf-8') for name in ('app.css', 'document.css', 'invoice.css', 'letterhead.css'))
         known = set(re.findall(r'\.((?:\\.|[\w-])+)', built))
         known = {name.replace('\\', '') for name in known}
         missing = set()

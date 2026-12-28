@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block title %}En-tête et pied de page{% endblock %}
+
+{% block content %}
+<div class="view">
+    <header class="view-head"><div><h1>En-tête et pied de page</h1>
+        <p class="text-muted mb-0">Pour toutes les impressions : ordonnances, demandes, lettres, certificats, résumés, factures, reçus et relevés.</p></div>
+        <div class="view-actions"><a href="{% url 'dashboard:clinic_settings' %}" class="btn btn-outline-secondary">Réglages du cabinet</a></div></header>
+    <div class="grid grid-cols-12 items-start gap-6">
+        <form method="post" enctype="multipart/form-data" id="letterhead-form" class="col-span-12 xl:col-span-6">
+            {% csrf_token %}
+            {% bootstrap_form_errors form type='non_fields' %}
+            <div class="panel mb-4">
+                <div class="panel-head"><h2>En-tête</h2></div>
+                <div class="panel-body">
+                    {% bootstrap_field form.print_header %}
+                    <div class="grid grid-cols-12 gap-x-6">
+                        <div class="col-span-12 sm:col-span-6">{% bootstrap_field form.header_left %}</div>
+                        <div class="col-span-12 sm:col-span-6">{% bootstrap_field form.header_right %}</div>
+                        <div class="col-span-12 sm:col-span-6">{% bootstrap_field form.logo %}</div>
+                        <div class="col-span-12 sm:col-span-6">{% bootstrap_field form.logo_position %}</div>
+                    </div>
+                    {% bootstrap_field form.header_image %}
+                </div>
+            </div>
+            <div class="panel mb-4">
+                <div class="panel-head"><h2>Pied de page</h2></div>
+                <div class="panel-body">
+                    {% bootstrap_field form.print_footer %}
+                    {% bootstrap_field form.footer_text %}
+                    {% bootstrap_field form.footer_image %}
+                </div>
+            </div>
+            <div class="panel mb-4">
+                <div class="panel-head"><h2>Mots remplacés à l'impression</h2></div>
+                <div class="panel-body">
+                    <p class="text-muted">Cliquez dans un texte, puis sur un mot pour l'ajouter. La première ligne est en gras. Une ligne dont un mot reste vide n'est pas imprimée.</p>
+                    <div class="flex flex-wrap gap-1">{% for word, label in words %}<button type="button" class="btn btn-sm btn-outline-secondary" data-word="{{ word }}">{{ label }}</button>{% endfor %}</div>
+                </div>
+            </div>
+            <div class="form-actions"><button type="submit" class="btn btn-primary">Enregistrer</button></div>
+        </form>
+        <section class="panel col-span-12 xl:sticky xl:top-4 xl:col-span-6">
+            <div class="panel-head"><h2>Aperçu</h2><span class="text-muted">Une nouvelle image s'affiche après l'enregistrement</span></div>
+            <iframe id="letterhead-preview" title="Aperçu de l'en-tête et du pied de page" class="block h-[80vh] w-full border-0"></iframe>
+        </section>
+    </div>
+</div>
+<script>
+    (() => {
+        const form = document.getElementById('letterhead-form'), frame = document.getElementById('letterhead-preview');
+        const texts = [...form.querySelectorAll('textarea')];
+        let target = texts[0], timer, last = 0;
+        const show = async () => {
+            const data = new FormData(form), turn = ++last;
+            // Les fichiers choisis ne partent qu'à l'enregistrement.
+            for (const [name, value] of [...data]) if (value instanceof File) data.delete(name);
+            data.set('preview', '1');
+            try {
+                const answer = await fetch(location.pathname, {method: 'POST', body: data});
+                const page = await answer.text();
+                if (answer.ok && turn === last) frame.srcdoc = page;
+            } catch { /* hors connexion : l'aperçu précédent reste affiché */ }
+        };
+        const later = () => { clearTimeout(timer); timer = setTimeout(show, 400); };
+        texts.forEach(text => text.addEventListener('focus', () => { target = text; }));
+        form.addEventListener('input', later);
+        form.addEventListener('change', later);
+        form.querySelectorAll('[data-word]').forEach(button => button.addEventListener('click', () => {
+            target.setRangeText('{' + button.dataset.word + '}', target.selectionStart, target.selectionEnd, 'end');
+            target.focus();
+            later();
+        }));
+        show();
+    })();
+</script>
+{% endblock %}

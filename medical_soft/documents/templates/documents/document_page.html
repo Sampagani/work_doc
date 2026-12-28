@@ -6,8 +6,9 @@
     <title>{{ document.title }} {{ document.subtitle }}</title>
     <link rel="stylesheet" href="{% static 'fontawesome/css/all.min.css' %}">
     {% include 'includes/head_styles.html' %}
+    <link rel="stylesheet" href="{% static 'css/letterhead.css' %}">
     <link rel="stylesheet" href="{% static 'css/document.css' %}">
-    <style>@page { size: {{ options.paper }} portrait; margin: 13mm 0; } @page :first { margin-top: 0; }</style>
+    <style>@page { size: {{ options.paper }} portrait; margin: 0 0 13mm; }</style>
 </head>
 <body>
 <div class="tools">
@@ -23,6 +24,7 @@
         </div>
         <div class="mb-4">
             <div class="form-check"><input class="form-check-input" type="checkbox" name="header" id="header"{% if options.header %} checked{% endif %}><label class="form-check-label" for="header">Imprimer l'en-tête <small class="text-muted block">Décochez avec un papier déjà imprimé.</small></label></div>
+            {% if footer_exists %}<div class="form-check"><input class="form-check-input" type="checkbox" name="footer" id="footer"{% if options.footer %} checked{% endif %}><label class="form-check-label" for="footer">Imprimer le pied de page</label></div>{% endif %}
             {% if document.doctor %}<div class="form-check"><input class="form-check-input" type="checkbox" name="signature" id="signature"{% if options.signature and can_sign %} checked{% endif %}{% if not can_sign %} disabled{% endif %}><label class="form-check-label" for="signature">Ajouter le cachet et la signature{% if not can_sign %} <small class="text-muted block">{% if document.doctor == request.user %}Ajoutez vos images dans votre profil.{% else %}Seul {{ document.doctor_name }} peut les ajouter, ou autoriser l'équipe dans son profil.{% endif %}</small>{% endif %}</label></div>{% endif %}
             {% if document.kind != 'certificate' %}<div class="form-check"><input class="form-check-input" type="checkbox" name="show_date" id="show_date"{% if options.show_date %} checked{% endif %}><label class="form-check-label" for="show_date">Écrire la date</label></div>{% endif %}
             {% if document.can_hide_name %}<div class="form-check"><input class="form-check-input" type="checkbox" name="show_name" id="show_name"{% if options.show_name %} checked{% endif %}><label class="form-check-label" for="show_name">Écrire le nom et l'âge</label></div>{% endif %}
@@ -50,12 +52,9 @@
 </div>
 <main>
 <div class="sheet {{ options.paper }} {% if options.header %}with-header{% else %}letterhead{% endif %}{% if preview %} draft{% endif %}">
+<div class="with-foot"><div class="paper-top"></div><div class="paper-body">
     {% if options.header %}
-    <header>
-        <div class="clinic">{% if clinic.logo %}<img src="{{ clinic.logo.url }}" alt="">{% endif %}
-            <div>{% if clinic.name %}<strong>{{ clinic.name }}</strong><br>{% endif %}{{ clinic.address }}{% if clinic.phone %}<br>Tél. : {{ clinic.phone }}{% endif %}</div></div>
-        <div class="doctor">{% if document.doctor %}<strong>{{ document.doctor_name }}</strong>{% if document.profile.speciality %}<br>{{ document.profile.speciality }}{% endif %}{% if document.profile.order_number %}<br>N° d'ordre : {{ document.profile.order_number }}{% endif %}{% endif %}</div>
-    </header>
+    {% include 'documents/_paper_head.html' %}
     <div class="who"><span dir="auto">{% if options.show_name %}<strong>Patient :</strong> {{ document.patient_name }}{% if document.age %}, {{ document.age }}{% endif %}{% endif %}</span>
         <span>{% if options.show_date %}Le {{ document.day|date:"d/m/Y" }}{% endif %}</span></div>
     {% else %}
@@ -80,6 +79,7 @@
             {% if pictures %}{% for picture in pictures %}<img src="{{ picture }}" alt="">{% endfor %}{% else %}{{ document.signature_label }}{% endif %}</div>{% endif %}
     </div>
     {% for block in document.blocks %}{% if block.kind == 'picture' %}<figure><figcaption>{{ block.text }}</figcaption><img src="{{ block.file.url }}" alt="{{ block.text }}"></figure>{% endif %}{% endfor %}
+</div>{% include 'documents/_paper_foot.html' %}</div>
 </div>
 </main>
 {% if preview %}

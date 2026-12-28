@@ -1,0 +1,24 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Aperçu</title>
+    {% include 'includes/head_styles.html' %}
+    <link rel="stylesheet" href="{% static 'css/letterhead.css' %}">
+    <link rel="stylesheet" href="{% static 'css/document.css' %}">
+</head>
+<body>
+<main>
+{% for field, messages in errors.items %}{% for message in messages %}<p class="alert alert-danger">{{ message }}</p>{% endfor %}{% endfor %}
+<div class="sheet short with-header">
+    <div>
+        {% include 'documents/_paper_head.html' %}
+        <div class="who"><span><strong>Patient :</strong> NOM Prénom, 40 ans</span><span>Le {% now "d/m/Y" %}</span></div>
+        <h1>ORDONNANCE</h1>
+        <div class="content"><p class="text-muted">Le contenu du document s'imprime ici.</p></div>
+        {% include 'documents/_paper_foot.html' %}
+    </div>
+</div>
+</main>
+</body>
+</html>

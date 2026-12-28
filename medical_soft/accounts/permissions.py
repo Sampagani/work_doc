@@ -63,7 +63,7 @@ REVENUE_VIEWS = {'billing:revenue_report', 'billing:invoice_export', 'billing:ex
 
 # Pages réservées à l'administrateur.
 ADMIN_VIEWS = {
-    'appointments:setup', 'dashboard:clinic_settings', 'dashboard:medicine_import', 'dashboard:safety_rules',
+    'appointments:setup', 'dashboard:clinic_settings', 'dashboard:letterhead', 'dashboard:medicine_import', 'dashboard:safety_rules',
     'system:backups', 'system:backup_now', 'system:key_create', 'system:key_show', 'system:key_confirm',
     'system:backup_test', 'system:backup_download', 'reminders:settings', 'lab_import:codes', 'lab_import:code_delete',
 }

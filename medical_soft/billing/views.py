@@ -257,7 +257,11 @@ def patient_invoice_list(request, patient_id):
 def patient_statement_print(request, patient_id):
     patient = get_object_or_404(Patient, pk=patient_id)
     rows, balance = _statement(patient)
-    return render(request, 'billing/statement_print.html', {'patient': patient, 'rows': rows, 'balance': balance})
+    # L'en-tête porte le nom du médecin s'il est le seul à avoir suivi ce patient.
+    doctors = {invoice.consultation.doctor for invoice in
+               patient.invoices.exclude(status='cancelled').select_related('consultation__doctor')}
+    return render(request, 'billing/statement_print.html', {
+        'patient': patient, 'rows': rows, 'balance': balance, 'doctor': doctors.pop() if len(doctors) == 1 else None})
 
 
 @login_required

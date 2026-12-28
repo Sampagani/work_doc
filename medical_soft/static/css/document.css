@@ -6,10 +6,11 @@ main { flex: 1; min-width: 0; overflow-x: auto; }
     background: #fff; color: #000; font-family: "Liberation Sans", Arial, sans-serif; font-size: 9.5pt; line-height: 1.35; box-shadow: 0 1px 8px rgba(0, 0, 0, .3); }
 .sheet.A4 { --scale: 1.414; width: 210mm; min-height: 297mm; font-size: 11pt; }
 .sheet.letterhead { padding-left: 20mm; padding-right: 10mm; padding-top: calc(58mm * var(--scale)); }
-.sheet header { display: flex; justify-content: space-between; gap: 5mm; min-height: 32mm; padding: 8mm 0 2mm; margin-bottom: 2mm; border-bottom: 1px solid #000; }
-.clinic { display: flex; gap: 4mm; flex: 58; }
-.clinic img { max-width: 32mm; max-height: 20mm; object-fit: contain; }
-.doctor { flex: 42; }
+.sheet.short { min-height: 150mm; }
+.sheet .paper-head { min-height: 32mm; padding-top: 8mm; }
+.sheet .paper-foot { position: absolute; right: 15mm; bottom: 8mm; left: 15mm; }
+.sheet.letterhead .paper-foot { right: 10mm; left: 20mm; }
+.sheet .paper-foot-space { display: block; margin-top: 4mm; visibility: hidden; }
 .who { display: flex; justify-content: space-between; margin: 3mm 0; }
 .at { position: absolute; white-space: nowrap; font-size: 10.5pt; }
 .at.date { top: calc(32mm * var(--scale)); left: calc(95mm * var(--scale)); }
@@ -47,6 +48,13 @@ figure img { max-width: 100%; max-height: 165mm; }
 @media print {
     body { display: block; padding: 0; background: none; }
     .tools { display: none; }
+    /* Chaque feuille commence par 8 mm vides : des marges différentes feraient sauter le pied de page. */
+    .paper-top { display: table-header-group; break-inside: avoid; }
+    .paper-top::before { content: ""; display: block; height: 8mm; }
+    .sheet .paper-head { min-height: 24mm; padding-top: 0; }
+    .sheet.letterhead { padding-top: calc(58mm * var(--scale) - 8mm); }
+    .sheet .paper-foot { position: fixed; bottom: 0; }
+    .sheet .paper-foot-space { display: table-footer-group; }
     main { overflow: visible; }
     .sheet { box-shadow: none; min-height: 0; margin: 0; }
 }

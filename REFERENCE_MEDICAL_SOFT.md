@@ -55,6 +55,7 @@
 
 - **Impression (`documents`) :** un seul moteur pour les ordonnances, demandes, lettres, certificats, consentements et résumés. `engine.py` décrit le contenu, `pdf.py` fabrique le PDF, `document_page.html` montre l'aperçu et sert de secours. Les anciens modèles d'impression HTML sont remplacés ; les adresses « print » restent les mêmes.
 - **Module à installer :** `reportlab`, dans `requirements.txt`. S'il manque, ou si un texte est en arabe, l'application propose l'impression depuis le navigateur.
+- **En-tête et pied de page :** page `/dashboard/settings/letterhead/`, réservée à l'administrateur, avec un aperçu. Texte à gauche, texte à droite, logo (à gauche ou au centre), pied de page de 4 lignes, ou une image à la place. Les mots `{cabinet}`, `{adresse}`, `{telephone}`, `{medecin}`, `{specialite}`, `{ordre}` et `{identifiants}` sont remplacés à l'impression ; une ligne dont un mot est vide disparaît. Tout passe par `documents/letterhead.py`, pour le PDF comme pour les factures, reçus et relevés.
 - **Papier déjà imprimé :** en-tête décoché, le nom, l'âge et la date gardent les positions A5 d'avant. En A4, elles sont agrandies en proportion.
 - **Date :** une ordonnance ou une demande imprimée porte la date de sa création, et non plus celle du jour de l'impression.
 - **Exemplaires (`IssuedDocument`, `DocumentPrint`) :** un aperçu n'est pas compté. Chaque PDF demandé reçoit un numéro d'exemplaire ; le rouvrir n'en crée pas un autre. La mention DUPLICATA concerne les certificats.

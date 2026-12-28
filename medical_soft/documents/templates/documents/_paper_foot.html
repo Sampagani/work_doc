@@ -1,0 +1,5 @@
+{# Pied de page imprimé. La copie invisible garde sa place en bas de chaque feuille. Attend head. #}
+{% if head.has_footer %}
+<div class="paper-foot-space" aria-hidden="true"><div class="paper-foot-text">{% include 'documents/_paper_foot_text.html' %}</div></div>
+<footer class="paper-foot paper-foot-text">{% include 'documents/_paper_foot_text.html' %}</footer>
+{% endif %}

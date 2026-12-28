@@ -6,6 +6,7 @@ app_name = 'dashboard'
 
 urlpatterns = [
     path('settings/', views.clinic_settings, name='clinic_settings'),
+    path('settings/letterhead/', views.letterhead, name='letterhead'),
     path('medicines/', views.MedicineListView.as_view(), name='medicine_list'),
     path('medicines/create/', views.MedicineCreateView.as_view(), name='medicine_create'),
     path('medicines/update/<int:pk>/', views.MedicineUpdateView.as_view(), name='medicine_update'),

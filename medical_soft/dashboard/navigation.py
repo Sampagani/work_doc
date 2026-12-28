@@ -57,6 +57,7 @@ SECTIONS = [
          ('Modèles de certificat', 'orientations:certificate_template_list'),
          ('Comptes', 'accounts:profile_list'),
          ('Réglages du cabinet', 'dashboard:clinic_settings'),
+         ('En-tête et pied de page', 'dashboard:letterhead'),
          ('Sauvegardes', 'system:backups'),
          ("Journal d'accès", 'admin:accounts_accesslog_changelist'),
      ]),

@@ -17,6 +17,7 @@ from medical_records.models import Consultation, Patient
 from . import pdf
 from .engine import MODELS, SUMMARY_SECTIONS, NotPrintable, build, find_record
 from .forms import ConsentDecisionForm, ConsentForm
+from .letterhead import letterhead
 from .models import Consent, DocumentPrint, IssuedDocument
 from .services import CONSENT_TEXTS, DOCUMENT_KINDS, issue, mention_for, patient_documents
 
@@ -34,6 +35,7 @@ def print_options(data, clinic):
     return {
         'paper': paper if paper in ('A4', 'A5') else clinic.paper_format,
         'header': box('header', clinic.print_header),
+        'footer': box('footer', clinic.print_footer),
         'signature': box('signature', True),
         'show_date': box('show_date', True),
         'show_name': box('show_name', True),
@@ -54,6 +56,8 @@ def _build(request, kind, record, options):
 def _page(request, document, options, clinic, **context):
     return render(request, 'documents/document_page.html', {
         'document': document, 'options': options, 'clinic': clinic,
+        'head': letterhead(clinic, document.doctor, header=options['header'], footer=options.get('footer', False)),
+        'footer_exists': bool(clinic.footer_text or clinic.footer_image),
         'pictures': document.signature_pictures(request.user) if options['signature'] else [],
         'summary_sections': SUMMARY_SECTIONS if document.kind == 'summary' else [], **context})
 

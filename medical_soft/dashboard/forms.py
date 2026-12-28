@@ -4,6 +4,8 @@ from medical_records.models import InsurerPrice, MedicalAct, Medicine
 from medical_records.medicine_import import MODES
 from analyses.models import MedicalTest, ReferenceRange
 
+from documents.letterhead import WORDS, unknown_words
+
 from .models import WEEKDAYS, ClinicSettings
 
 
@@ -14,7 +16,7 @@ class ClinicSettingsForm(forms.ModelForm):
 
     class Meta:
         model = ClinicSettings
-        fields = ['name', 'address', 'phone', 'logo', 'print_header', 'paper_format', 'public_url',
+        fields = ['name', 'address', 'phone', 'paper_format', 'public_url',
                   'consent_text', 'legal_ids', 'opening_time', 'closing_time',
                   'closed_weekdays', 'first_weekday', 'appointment_minutes', 'auto_missed',
                   'show_obstetrics', 'require_two_factor']
@@ -22,6 +24,40 @@ class ClinicSettingsForm(forms.ModelForm):
             'opening_time': forms.TimeInput(format='%H:%M', attrs={'type': 'time'}),
             'closing_time': forms.TimeInput(format='%H:%M', attrs={'type': 'time'}),
         }
+
+
+class LetterheadForm(forms.ModelForm):
+    """En-tête et pied de page de toutes les impressions."""
+    MAX_LINES = {'header_left': 8, 'header_right': 8, 'footer_text': 4}
+
+    class Meta:
+        model = ClinicSettings
+        fields = ['print_header', 'header_left', 'header_right', 'logo', 'logo_position', 'header_image',
+                  'print_footer', 'footer_text', 'footer_image']
+        widgets = {
+            'header_left': forms.Textarea(attrs={'rows': 5, 'dir': 'auto'}),
+            'header_right': forms.Textarea(attrs={'rows': 5, 'dir': 'auto'}),
+            'footer_text': forms.Textarea(attrs={'rows': 3, 'dir': 'auto'}),
+        }
+
+    def _clean_text(self, name):
+        text = self.cleaned_data[name].replace('\r\n', '\n').strip()
+        unknown = unknown_words(text)
+        if unknown:
+            raise forms.ValidationError(
+                f"Mot inconnu : {{{unknown[0]}}}. Les mots possibles sont : {', '.join(f'{{{word}}}' for word in WORDS)}.")
+        if len(text.split('\n')) > self.MAX_LINES[name]:
+            raise forms.ValidationError(f"{self.MAX_LINES[name]} lignes au maximum.")
+        return text
+
+    def clean_header_left(self):
+        return self._clean_text('header_left')
+
+    def clean_header_right(self):
+        return self._clean_text('header_right')
+
+    def clean_footer_text(self):
+        return self._clean_text('footer_text')
 
 
 class MedicineForm(forms.ModelForm):

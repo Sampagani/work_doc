@@ -11,6 +11,10 @@ WEEKDAYS = [
 ]
 
 
+HEADER_LEFT = "{cabinet}\n{adresse}\nTél. : {telephone}"
+HEADER_RIGHT = "Dr {medecin}\n{specialite}\nN° d'ordre : {ordre}"
+
+
 def default_opening_time():
     return settings.CLINIC_OPENING_TIME
 
@@ -31,8 +35,20 @@ class ClinicSettings(models.Model):
     logo = models.ImageField('logo', upload_to='cabinet/', blank=True)
     print_header = models.BooleanField(
         "imprimer l'en-tête du cabinet", default=False,
-        help_text="Logo, nom, adresse et téléphone en haut des ordonnances, analyses, lettres et certificats. "
-                  "À laisser décoché si votre papier porte déjà un en-tête.")
+        help_text="En haut des ordonnances, analyses, lettres et certificats. "
+                  "À laisser décoché si votre papier porte déjà un en-tête. Les factures et les reçus l'ont toujours.")
+    header_left = models.TextField('texte à gauche', max_length=300, blank=True, default=HEADER_LEFT)
+    header_right = models.TextField('texte à droite', max_length=300, blank=True, default=HEADER_RIGHT)
+    logo_position = models.CharField(
+        'place du logo', max_length=6, choices=[('left', 'À gauche'), ('center', 'Au centre')], default='left')
+    header_image = models.ImageField(
+        "image à la place de l'en-tête", upload_to='cabinet/', blank=True,
+        help_text="Un en-tête déjà dessiné, par exemple en français et en arabe. Il remplace le logo et les deux textes.")
+    print_footer = models.BooleanField('imprimer le pied de page', default=True)
+    footer_text = models.TextField(
+        'texte du pied de page', max_length=300, blank=True, help_text="En bas de chaque page, au centre.")
+    footer_image = models.ImageField(
+        'image à la place du pied de page', upload_to='cabinet/', blank=True)
     paper_format = models.CharField(
         "format du papier", max_length=2, choices=[('A5', 'A5'), ('A4', 'A4')], default='A5')
     public_url = models.URLField(

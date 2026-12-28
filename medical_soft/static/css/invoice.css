@@ -1,8 +1,5 @@
 /* Factures, reçus et relevés imprimés. Page séparée : ne dépend pas des autres fichiers. */
 body { max-width: 186mm; margin: 0 auto; padding: 4mm; color: #000; font-family: Arial, sans-serif; font-size: 13px; line-height: 1.45; }
-header { display: flex; align-items: center; gap: 6mm; margin-bottom: 5mm; padding-bottom: 3mm; border-bottom: 1px solid #000; }
-header img { max-width: 40mm; max-height: 22mm; }
-header strong { font-size: 16px; }
 h1 { margin: 4mm 0; font-size: 18px; }
 table { width: 100%; margin: 4mm 0; border-collapse: collapse; }
 th, td { padding: 1.5mm; border-bottom: 1px solid #999; text-align: left; }

@@ -1,0 +1,9 @@
+{# En-tête imprimé. Attend head (documents/letterhead.py). #}
+<header class="paper-head{% if head.logo_centered %} logo-centered{% endif %}">
+    {% if head.header_image %}<img class="paper-banner" src="{{ head.header_image.url }}" alt="">{% else %}
+    {% if head.logo %}<img class="paper-logo" src="{{ head.logo.url }}" alt="">{% endif %}
+    <div class="paper-left">{% for line in head.left %}<div dir="auto">{% if forloop.first %}<strong>{{ line }}</strong>{% else %}{{ line|default:"&nbsp;" }}{% endif %}</div>{% endfor %}</div>
+    <div class="paper-right">{% for line in head.right %}<div dir="auto">{% if forloop.first %}<strong>{{ line }}</strong>{% else %}{{ line|default:"&nbsp;" }}{% endif %}</div>{% endfor %}</div>
+    {% endif %}
+    {% if head.legal_ids %}<small class="paper-ids">{{ head.legal_ids }}</small>{% endif %}
+</header>

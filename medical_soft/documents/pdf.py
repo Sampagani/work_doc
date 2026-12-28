@@ -5,6 +5,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 from .engine import small_picture
+from .letterhead import letterhead
 
 FONT_FOLDER = Path(__file__).resolve().parent / 'fonts'
 
@@ -30,11 +31,18 @@ def _fonts():
     return frozenset(regular.face.charToGlyph) & frozenset(bold.face.charToGlyph)
 
 
-def _all_text(document, clinic):
+def unprintable(text):
+    """Vrai si la police du PDF ne sait pas écrire ce texte."""
+    try:
+        known = _fonts()
+    except PdfUnavailable:
+        return False  # le PDF manque pour une autre raison, déjà expliquée à l'impression
+    return any(ord(sign) not in known for sign in text if sign not in '\n\r\t')
+
+
+def _all_text(document, head):
     yield from (document.title, document.subtitle, document.patient_name, document.doctor_name,
-                document.signature_label, clinic.name, clinic.address, clinic.phone)
-    if document.profile:
-        yield from (document.profile.speciality, document.profile.order_number)
+                document.signature_label, head.text)
     for block in document.blocks:
         yield from (block.text, block.label)
         for cell in block.cells:
@@ -43,19 +51,22 @@ def _all_text(document, clinic):
 
 def render(document, options, clinic, user, code='', mention='', verify_url=''):
     """Le PDF en octets. « options » vient de documents.views.print_options."""
-    known = _fonts()
-    text = ''.join(str(part or '') for part in _all_text(document, clinic)).replace('☐', '')
-    if any(ord(sign) not in known for sign in text if sign not in '\n\r\t'):
+    _fonts()
+    # Une ancienne copie ne dit rien du pied de page : elle est sortie sans.
+    head = letterhead(clinic, document.doctor, header=options['header'], footer=options.get('footer', False))
+    text = ''.join(str(part or '') for part in _all_text(document, head)).replace('☐', '')
+    if unprintable(text):
         raise PdfUnavailable("Ce document contient des caractères que le PDF ne sait pas écrire, par exemple en arabe.")
-    return _Renderer(document, options, clinic, user, code, mention, verify_url).run()
+    return _Renderer(document, options, clinic, head, user, code, mention, verify_url).run()
 
 
 class _Renderer:
-    def __init__(self, document, options, clinic, user, code, mention, verify_url):
+    def __init__(self, document, options, clinic, head, user, code, mention, verify_url):
         from reportlab.lib.pagesizes import A4, A5
         from reportlab.lib.styles import ParagraphStyle
         from reportlab.lib.units import mm
         self.document, self.options, self.clinic, self.user = document, options, clinic, user
+        self.head = head
         self.code, self.mention, self.verify_url = code, mention, verify_url
         self.mm = mm
         self.size = A4 if options['paper'] == 'A4' else A5
@@ -68,6 +79,10 @@ class _Renderer:
         self.small = ParagraphStyle('small', parent=self.base, fontSize=size - 2, leading=(size - 2) * 1.3, spaceAfter=0)
         self.left = 15 * mm if self.header else 20 * mm
         self.right = 15 * mm if self.header else 10 * mm
+        self.inner = self.width - self.left - self.right
+        self.header_parts, self.header_height = self.build_header() if self.header else ([], 0)
+        self.footer_part, self.footer_height = self.build_footer()
+        self.bottom = max(13 * mm, 12 * mm + self.footer_height)
 
     def style(self, **changes):
         from reportlab.lib.styles import ParagraphStyle
@@ -87,36 +102,77 @@ class _Renderer:
             self.draw_header(canvas)
         else:
             self.draw_on_letterhead(canvas)
+        self.draw_footer(canvas)
         canvas.restoreState()
 
-    def draw_header(self, canvas):
-        mm, document = self.mm, self.document
-        top, x = self.height - 8 * mm, self.left
-        if self.clinic.logo:
-            picture = self.picture(self.clinic.logo, 32 * mm, 20 * mm)
-            if picture:
-                picture.drawOn(canvas, x, top - picture.drawHeight)
-                x += picture.drawWidth + 4 * mm
-        half = (self.width - self.left - self.right) * 0.58
-        lines = [(self.clinic.name, True), (self.clinic.address, False),
-                 (f"Tél. : {self.clinic.phone}" if self.clinic.phone else '', False)]
-        self.draw_lines(canvas, lines, x, top, self.left + half - x)
-        profile = document.profile
-        lines = [(document.doctor_name, True), (profile.speciality if profile else '', False),
-                 (f"N° d'ordre : {profile.order_number}" if profile and profile.order_number else '', False)]
-        self.draw_lines(canvas, lines, self.left + half + 3 * mm, top, self.width - self.right - self.left - half - 3 * mm)
-        canvas.setLineWidth(0.6)
-        canvas.line(self.left, self.height - 32 * mm, self.width - self.right, self.height - 32 * mm)
+    def lines(self, texts, width, right=False):
+        """Un texte de l'en-tête : première ligne en gras. Renvoie les paragraphes mesurés et leur hauteur."""
+        from reportlab.lib.enums import TA_LEFT, TA_RIGHT
+        parts = []
+        for index, text in enumerate(texts):
+            paragraph = self.paragraph(text or '\xa0', self.style(
+                fontName='Doc' if index else 'Doc-Bold', fontSize=self.base.fontSize + (-1 if index else 1),
+                spaceAfter=0, alignment=TA_RIGHT if right else TA_LEFT))
+            parts.append((paragraph, paragraph.wrap(width, self.height)[1]))
+        return parts, sum(height for _, height in parts)
 
-    def draw_lines(self, canvas, lines, x, top, width):
-        for text, bold in lines:
-            if text and top > self.height - 31 * self.mm:
-                style = self.style(fontName='Doc-Bold' if bold else 'Doc', spaceAfter=0,
-                                   fontSize=self.base.fontSize + (1 if bold else -1))
-                paragraph = self.paragraph(text, style)
-                _, height = paragraph.wrap(width, 20 * self.mm)
-                paragraph.drawOn(canvas, x, top - height)
-                top -= height
+    def build_header(self):
+        """[(élément, x, distance du haut)] et hauteur de l'en-tête, qui grandit avec le texte."""
+        mm, head, top = self.mm, self.head, 8 * self.mm
+        if head.header_image:
+            banner = self.picture(head.header_image, self.inner, 45 * mm)
+            if not banner:
+                return [], 32 * mm
+            x = self.left + (self.inner - banner.drawWidth) / 2
+            return [(banner, x, top + banner.drawHeight)], max(32 * mm, top + banner.drawHeight + 2 * mm)
+        placed, tallest, x, half = [], 0, self.left, self.inner * 0.58
+        logo = self.picture(head.logo, 26 * mm if head.logo_centered else 32 * mm, 20 * mm) if head.logo else None
+        if head.logo_centered:
+            side = (self.inner - (logo.drawWidth + 8 * mm if logo else 4 * mm)) / 2
+            columns = [(head.left, x, side, False), (head.right, self.width - self.right - side, side, True)]
+            if logo:
+                placed.append((logo, self.left + (self.inner - logo.drawWidth) / 2, top + logo.drawHeight))
+        else:
+            if logo:
+                placed.append((logo, x, top + logo.drawHeight))
+                x += logo.drawWidth + 4 * mm
+            columns = [(head.left, x, self.left + half - x, False),
+                       (head.right, self.left + half + 3 * mm, self.inner - half - 3 * mm, False)]
+        if logo:
+            tallest = logo.drawHeight
+        for texts, column, width, right in columns:
+            parts, height = self.lines(texts, width, right)
+            tallest, y = max(tallest, height), top
+            for paragraph, size in parts:
+                y += size
+                placed.append((paragraph, column, y))
+        return placed, max(32 * mm, top + tallest + 2 * mm)
+
+    def draw_header(self, canvas):
+        for part, x, y in self.header_parts:
+            part.drawOn(canvas, x, self.height - y)
+        canvas.setLineWidth(0.6)
+        canvas.line(self.left, self.height - self.header_height, self.width - self.right, self.height - self.header_height)
+
+    def build_footer(self):
+        from reportlab.lib.enums import TA_CENTER
+        if self.head.footer_image:
+            image = self.picture(self.head.footer_image, self.inner, 25 * self.mm)
+            return (image, image.drawHeight) if image else (None, 0)
+        if not self.head.footer:
+            return None, 0
+        text = self.paragraph('\n'.join(line or '\xa0' for line in self.head.footer), self.style(
+            fontSize=self.small.fontSize, leading=self.small.leading, spaceAfter=0, alignment=TA_CENTER))
+        return text, text.wrap(self.inner, self.height)[1]
+
+    def draw_footer(self, canvas):
+        """En bas de chaque page, au-dessus du numéro de page."""
+        if self.footer_part:
+            bottom, width = 9 * self.mm, getattr(self.footer_part, 'drawWidth', self.inner)
+            self.footer_part.drawOn(canvas, self.left + (self.inner - width) / 2, bottom)
+            line = bottom + self.footer_height + 1.2 * self.mm
+            canvas.setLineWidth(0.4)
+            canvas.line(self.left, line, self.width - self.right, line)
 
     def draw_on_letterhead(self, canvas):
         """Papier déjà imprimé : le nom, l'âge et la date tombent sur les lignes prévues."""
@@ -138,6 +194,7 @@ class _Renderer:
         name = self.document.patient_name if self.options['show_name'] else ''
         canvas.drawString(self.left, self.height - 10 * self.mm, ' · '.join(filter(None, (
             name, self.document.title, self.document.subtitle)))[:110])
+        self.draw_footer(canvas)
         canvas.restoreState()
 
     # --- Contenu ---
@@ -222,7 +279,7 @@ class _Renderer:
             if block.kind == 'picture':
                 yield PageBreak()
                 yield self.paragraph(block.text, self.style(fontName='Doc-Bold'))
-                picture = self.picture(block.file, width, self.height - 50 * self.mm, turn=True)
+                picture = self.picture(block.file, width, self.height - 37 * self.mm - self.bottom, turn=True)
                 yield picture or self.paragraph("Image illisible : joignez le tracé à part.")
 
     def signed_body(self):
@@ -289,8 +346,8 @@ class _Renderer:
         from reportlab.platypus import BaseDocTemplate, Frame, NextPageTemplate, PageTemplate
         mm = self.mm
         width = self.width - self.left - self.right
-        top = 34 * mm if self.header else 58 * self.scale * mm
-        bottom = 13 * mm
+        top = self.header_height + 2 * mm if self.header else 58 * self.scale * mm
+        bottom = self.bottom
 
         def frame(name, start):
             return Frame(self.left, bottom, width, self.height - start - bottom, id=name,

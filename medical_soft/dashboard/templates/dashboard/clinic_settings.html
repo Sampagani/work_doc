@@ -16,8 +16,7 @@
                 {% bootstrap_field form.name %}
                 {% bootstrap_field form.address %}
                 {% bootstrap_field form.phone %}
-                {% bootstrap_field form.logo %}
-                {% bootstrap_field form.print_header %}
+                <p><a href="{% url 'dashboard:letterhead' %}">Logo, en-tête et pied de page des impressions</a></p>
                 {% bootstrap_field form.paper_format %}
                 {% bootstrap_field form.public_url %}
                 {% bootstrap_field form.consent_text %}

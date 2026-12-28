@@ -1,11 +1,13 @@
 # dashboard/views.py
+from types import SimpleNamespace
+
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views import generic
 from django.urls import reverse_lazy
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from .forms import (
-    ClinicSettingsForm, InsurerPriceFormSet, MedicalActForm, MedicalTestForm, MedicineForm, MedicineImportForm, ReferenceRangeFormSet,
+    ClinicSettingsForm, InsurerPriceFormSet, LetterheadForm, MedicalActForm, MedicalTestForm, MedicineForm, MedicineImportForm, ReferenceRangeFormSet,
     SafetyImportForm)
 from .models import ClinicSettings
 from medical_records.models import Insurer, InsurerPrice, MedicalAct, Medicine
@@ -13,6 +15,8 @@ from medical_records.medicine_import import import_medicines
 from medical_records.tables import TableError
 from analyses.common import install_common_tests
 from analyses.models import MedicalTest
+from documents import letterhead as letterheads
+from documents.pdf import unprintable
 from prescriptions.safety import base_status, import_rules
 from django.contrib import messages
 from django.db import transaction
@@ -285,3 +289,30 @@ def clinic_settings(request):
         messages.success(request, 'Réglages enregistrés.')
         return redirect('dashboard:clinic_settings')
     return render(request, 'dashboard/clinic_settings.html', {'form': form})
+
+
+# Médecin inventé pour l'aperçu : chaque document prend le nom de celui qui le signe.
+SAMPLE_DOCTOR = SimpleNamespace(
+    get_full_name=lambda: 'Prénom NOM', doctor_profile=SimpleNamespace(speciality='Spécialité', order_number='0000'))
+
+
+@login_required
+def letterhead(request):
+    """En-tête et pied de page des impressions, avec un aperçu avant d'enregistrer."""
+    preview = request.method == 'POST' and 'preview' in request.POST
+    form = LetterheadForm(request.POST or None, None if preview else request.FILES or None, instance=ClinicSettings.load())
+    if preview:
+        form.is_valid()  # remplit form.instance, sans rien enregistrer
+        clinic = form.instance
+        return render(request, 'dashboard/letterhead_preview.html', {
+            'clinic': clinic, 'errors': form.errors,
+            'head': letterheads.letterhead(clinic, SAMPLE_DOCTOR, header=True, footer=clinic.print_footer)})
+    if request.method == 'POST' and form.is_valid():
+        clinic = form.save()
+        messages.success(request, 'En-tête et pied de page enregistrés.')
+        if unprintable(letterheads.letterhead(clinic, SAMPLE_DOCTOR).text):
+            messages.warning(
+                request, "Le PDF ne sait pas écrire une partie de ce texte, par exemple l'arabe : les documents "
+                         "s'imprimeront depuis le navigateur. Pour garder le PDF, envoyez plutôt une image.")
+        return redirect('dashboard:letterhead')
+    return render(request, 'dashboard/letterhead.html', {'form': form, 'words': letterheads.WORDS.items()})

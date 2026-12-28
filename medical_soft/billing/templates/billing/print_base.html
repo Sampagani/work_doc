@@ -1,17 +1,18 @@
-{% load static %}<!DOCTYPE html>
+{% load static letterheads %}<!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/letterhead.css' %}">
     <link rel="stylesheet" href="{% static 'css/invoice.css' %}">
     <style>@page { size: {% block page_size %}A4 portrait{% endblock %}; margin: 12mm; }</style>
 </head>
 <body>
-    <header>
-        {% if clinic.logo %}<img src="{{ clinic.logo.url }}" alt="">{% endif %}
-        <div>{% if clinic.name %}<strong>{{ clinic.name }}</strong><br>{% endif %}{% if clinic.address %}{{ clinic.address }}<br>{% endif %}{% if clinic.phone %}Tél. : {{ clinic.phone }}<br>{% endif %}{% if clinic.legal_ids %}<small>{{ clinic.legal_ids }}</small>{% endif %}</div>
-    </header>
+{% billing_letterhead as head %}
+<div{% if head.has_footer %} class="with-foot"{% endif %}><div class="paper-body">
+    {% include 'documents/_paper_head.html' %}
     {% block body %}{% endblock %}
+</div>{% include 'documents/_paper_foot.html' %}</div>
     <div class="no-print"><button onclick="window.print()">Imprimer</button> <a href="{% block back %}{% endblock %}">Retour</a></div>
 </body>
 </html>

@@ -1,0 +1,21 @@
+/* En-tête et pied de page de toutes les impressions. Mêmes mesures que documents/pdf.py. */
+.paper-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 4mm; margin-bottom: 2mm; padding-bottom: 2mm; border-bottom: 1px solid #000; overflow-wrap: anywhere; }
+.paper-head strong { font-size: 1.1em; }
+.paper-logo { max-width: 32mm; max-height: 20mm; object-fit: contain; }
+.paper-left { flex: 58 1 0; min-width: 0; }
+.paper-right { flex: 42 1 0; min-width: 0; }
+.logo-centered .paper-logo { order: 2; max-width: 26%; }
+.logo-centered .paper-left { order: 1; flex-grow: 1; }
+.logo-centered .paper-right { order: 3; flex-grow: 1; text-align: right; }
+.paper-ids { order: 4; flex: 0 0 100%; }
+.paper-banner { display: block; max-width: 100%; max-height: 45mm; margin: 0 auto; }
+.paper-foot-text { padding-top: 1.5mm; border-top: 1px solid #000; font-size: .82em; text-align: center; overflow-wrap: anywhere; }
+.paper-foot-text img { max-width: 100%; max-height: 25mm; }
+.paper-foot-space { display: none; }
+@media print {
+    /* Un tableau répète son pied à chaque feuille : le texte ne passe jamais sous le pied de page. */
+    .with-foot { display: table; width: 100%; table-layout: fixed; }
+    .with-foot > .paper-body { display: table-row-group; }
+    .with-foot > .paper-foot-space { display: table-footer-group; visibility: hidden; break-inside: avoid; }
+    .paper-foot { position: fixed; right: 0; bottom: 0; left: 0; }
+}

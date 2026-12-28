@@ -311,13 +311,13 @@ class Lot2Tests(TestCase):
 
     def test_logo_is_sent_and_refused_when_not_an_image(self):
         self.client.force_login(self.users['admin'])
-        url = reverse('dashboard:clinic_settings')
+        url = reverse('dashboard:letterhead')
         bad = SimpleUploadedFile('logo.png', b'<script>', content_type='image/png')
-        self.assertEqual(self.client.post(url, self.settings_data(logo=bad)).status_code, 200)
+        self.assertEqual(self.client.post(url, {'logo_position': 'left', 'logo': bad}).status_code, 200)
         buffer = BytesIO()
         Image.new('RGB', (4, 4)).save(buffer, 'PNG')
         good = SimpleUploadedFile('logo.png', buffer.getvalue(), content_type='image/png')
-        self.assertEqual(self.client.post(url, self.settings_data(logo=good)).status_code, 302)
+        self.assertEqual(self.client.post(url, {'logo_position': 'left', 'logo': good}).status_code, 302)
         request = RequestFactory().get('/')
         request.user = self.users['accountant']
         response = patient_file(request, ClinicSettings.load().logo.name, document_root=MEDIA)

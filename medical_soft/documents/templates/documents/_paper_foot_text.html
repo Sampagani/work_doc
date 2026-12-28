@@ -1,0 +1,1 @@
+{% if head.footer_image %}<img src="{{ head.footer_image.url }}" alt="">{% else %}{% for line in head.footer %}<div dir="auto">{{ line|default:"&nbsp;" }}</div>{% endfor %}{% endif %}
