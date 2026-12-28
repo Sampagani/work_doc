@@ -89,6 +89,11 @@ def can_prescribe(user):
     return user.is_authenticated and user.user_type in PRESCRIBERS
 
 
+def has_free_discount(user):
+    """Peut accorder n'importe quelle remise. Les autres suivent la limite des réglages du cabinet."""
+    return can_prescribe(user) or is_admin(user)
+
+
 def can_see_revenue(user):
     return user.is_authenticated and (user.user_type in REVENUE_READERS or user.is_superuser)
 

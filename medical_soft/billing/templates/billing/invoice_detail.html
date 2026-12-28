@@ -80,13 +80,14 @@
             {% endif %}
             {% if invoice.total_amount %}
             <section class="panel" id="discount"><div class="panel-head"><h2>Remise</h2>{% if invoice.discount_amount %}<strong>{{ invoice.discount_amount|floatformat:"2g" }} DA</strong>{% endif %}</div>
-                <form method="post" id="discount-form" class="panel-body" data-total="{{ invoice.total_amount|stringformat:'.2f' }}" data-paid="{{ invoice.amount_paid|stringformat:'.2f' }}">{% csrf_token %}<input type="hidden" name="action" value="discount">
+                {% if discount_limit == 0 %}<p class="panel-body mb-0">Seul le médecin peut accorder une remise.</p>{% else %}
+                <form method="post" id="discount-form" class="panel-body"{% if discount_limit is not None %} data-limit="{{ discount_limit|stringformat:'.2f' }}"{% endif %} data-total="{{ invoice.total_amount|stringformat:'.2f' }}" data-paid="{{ invoice.amount_paid|stringformat:'.2f' }}">{% csrf_token %}<input type="hidden" name="action" value="discount">
                     <div class="grid grid-cols-12 gap-4">
                         <div class="col-span-6"><label class="form-label" for="discount_amount">Remise totale</label><input type="number" min="0" step="0.01" name="discount_amount" id="discount_amount" class="form-control" value="{{ invoice.discount_amount|stringformat:'.2f' }}" aria-describedby="discount-result" required></div>
                         <div class="col-span-6"><label class="form-label" for="discount_unit">En</label><select name="discount_unit" id="discount_unit" class="form-select" autocomplete="off"><option value="amount">Dinars</option><option value="percent">Pour cent</option></select></div>
                     </div>
-                    <p class="text-sm text-muted mt-2 mb-2" id="discount-result" aria-live="polite">Elle remplace la remise précédente. Mettez 0 pour l'enlever.</p>
-                    <label class="form-label" for="discount-reason">Motif</label><input name="reason" id="discount-reason" class="form-control mb-4" maxlength="200" required><button class="btn btn-outline-primary">Enregistrer la remise</button></form>
+                    <p class="text-sm text-muted mt-2 mb-2" id="discount-result" aria-live="polite">Elle remplace la remise précédente. Mettez 0 pour l'enlever.{% if discount_limit is not None %} Vous pouvez aller jusqu'à {{ discount_limit|floatformat:'2g' }} DA ; au-delà, demandez au médecin.{% endif %}</p>
+                    <label class="form-label" for="discount-reason">Motif</label><input name="reason" id="discount-reason" class="form-control mb-4" maxlength="200" required><button class="btn btn-outline-primary">Enregistrer la remise</button></form>{% endif %}
             </section>
             {% endif %}
             {% if acts %}
@@ -114,14 +115,16 @@
         const field = form.elements.discount_amount, unit = form.elements.discount_unit;
         const result = document.getElementById('discount-result'), help = result.textContent;
         const total = Number(form.dataset.total), paid = Number(form.dataset.paid);
+        const limit = 'limit' in form.dataset ? Number(form.dataset.limit) : Infinity;
         const money = value => value.toLocaleString('fr-FR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' DA';
         const show = () => {
             const value = Number(field.value), percent = unit.value === 'percent';
-            field.max = percent ? 100 : (total - paid).toFixed(2);
+            field.max = percent ? 100 : Math.min(total - paid, limit).toFixed(2);
             if (!field.value || value < 0) { result.textContent = help; return; }
             const discount = percent ? Math.round(total * value) / 100 : value;
             const due = total - paid - discount;
             result.textContent = due < -0.004 ? `Trop élevée : la remise ne peut pas dépasser ${money(total - paid)}.`
+                : discount > limit + 0.004 ? `Trop élevée : vous pouvez aller jusqu'à ${money(limit)}. Au-delà, demandez au médecin.`
                 : `Remise de ${money(discount)}. Il restera ${money(due)} à payer.`;
         };
         unit.addEventListener('change', () => { field.value = ''; show(); field.focus(); });

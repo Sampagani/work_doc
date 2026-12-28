@@ -19,7 +19,7 @@ class ClinicSettingsForm(forms.ModelForm):
         fields = ['name', 'address', 'phone', 'paper_format', 'public_url',
                   'consent_text', 'legal_ids', 'opening_time', 'closing_time',
                   'closed_weekdays', 'first_weekday', 'appointment_minutes', 'auto_missed',
-                  'show_obstetrics', 'require_two_factor']
+                  'staff_discount_percent', 'show_obstetrics', 'require_two_factor']
         widgets = {
             'opening_time': forms.TimeInput(format='%H:%M', attrs={'type': 'time'}),
             'closing_time': forms.TimeInput(format='%H:%M', attrs={'type': 'time'}),

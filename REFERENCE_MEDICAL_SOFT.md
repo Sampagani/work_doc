@@ -1270,6 +1270,7 @@ Défauts constatés :
 > **Depuis le lot 5, les paiements s'additionnent ✅.** Pour un patient qui paie 500 puis 700, saisir **700** au second paiement.
 
 - Le statut se calcule seul à partir des paiements et de la remise ✅.
+- Une remise au-dessus de la limite (Réglages du cabinet, 10 % au départ) est réservée au médecin et à l'administrateur. Les autres peuvent garder ou baisser une remise plus haute, pas l'augmenter ✅.
 - La remise se saisit en dinars ou en pourcentage du total. Seul le montant en dinars est gardé ; le pourcentage est écrit dans le motif.
 - Un acte coché « ajouter au début de chaque consultation » (Catalogues > Actes médicaux) est noté tout seul, au tarif du patient. Sans prix, il n'est pas ajouté ✅.
 - Une facture de 0 DA n'est créée qu'après un avertissement ✅.

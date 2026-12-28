@@ -76,6 +76,10 @@ class ClinicSettings(models.Model):
     require_two_factor = models.BooleanField(
         "double authentification obligatoire pour les médecins et les administrateurs", default=False,
         help_text="À cocher avant toute mise en ligne. Chacun associera son téléphone à sa prochaine page.")
+    staff_discount_percent = models.PositiveSmallIntegerField(
+        "remise maximale sans le médecin (%)", default=10, validators=[MaxValueValidator(100)],
+        help_text="Pour la secrétaire, l'infirmier et le comptable, en pourcentage du total de la facture. "
+                  "0 : seul un médecin ou l'administrateur accorde une remise. 100 : pas de limite.")
     show_obstetrics = models.BooleanField(
         "afficher les antécédents obstétricaux", default=True,
         help_text="Dans les antécédents, sauf pour les hommes. Décochez si votre spécialité n'en a pas besoin.")

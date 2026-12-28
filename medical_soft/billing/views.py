@@ -186,7 +186,7 @@ def invoice_detail(request, pk):
             messages.error(request, str(error))
         return redirect('billing:invoice_detail', pk=pk)
     return render(request, 'billing/invoice_detail.html', {
-        'invoice': invoice, 'methods': METHODS, 'today': timezone.localdate(), 'active_tab': 'billing',
+        'invoice': invoice, 'discount_limit': services.discount_limit(invoice, request.user), 'methods': METHODS, 'today': timezone.localdate(), 'active_tab': 'billing',
         'payments': invoice.payments.select_related('received_by', 'cancelled_by', 'refund'),
         'events': invoice.events.select_related('author'), 'items': invoice.items.select_related('medical_act'),
         'acts': MedicalAct.objects.exclude(price=None).order_by('name') if is_care_staff(request.user) else []})

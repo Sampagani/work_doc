@@ -6,7 +6,9 @@ from django.db import transaction
 from django.db.models import Count, F, Max, Min, Prefetch, Q, Sum
 from django.utils import timezone
 
+from accounts.permissions import has_free_discount
 from appointments.services import follow_patient
+from dashboard.models import ClinicSettings
 from medical_records.models import Consultation, ConsultationAct, ConsultationDraft, Patient
 from medical_records.services import EXAMINATION_FIELDS
 from medical_records.vitals import VITAL_FIELDS
@@ -201,6 +203,18 @@ def percent_discount(invoice, percent, reason):
     return amount, f"{f'{percent.normalize():f}'.replace('.', ',')} % : {_reason(reason)}"
 
 
+def discount_limit(invoice, user):
+    """Remise la plus haute que cette personne peut accorder, en dinars. None : pas de limite pour elle.
+
+    Une remise déjà accordée par le médecin peut être gardée ou baissée, pas augmentée.
+    """
+    if has_free_discount(user):
+        return None
+    percent = ClinicSettings.load().staff_discount_percent
+    limit = (invoice.total_amount * percent / 100).quantize(Decimal('0.01'), ROUND_HALF_UP)
+    return max(limit, invoice.discount_amount)
+
+
 @transaction.atomic
 def set_discount(invoice, amount, author, reason):
     invoice, reason = _lock(invoice), _reason(reason)
@@ -210,6 +224,11 @@ def set_discount(invoice, amount, author, reason):
         raise BillingError(
             f"Paiements ({invoice.amount_paid}) et remise ({amount}) dépassent le total de la facture "
             f"({invoice.total_amount}). Rien n'a été enregistré.")
+    limit = discount_limit(invoice, author)
+    if limit is not None and amount > limit:
+        raise BillingError(
+            f"Vous pouvez accorder {limit} DA de remise au maximum sur cette facture. "
+            "Au-delà, demandez au médecin. Rien n'a été enregistré.")
     invoice.discount_amount = amount
     invoice.events.create(kind='discount', amount=amount, reason=reason, author=author)
     refresh_invoice(invoice)
