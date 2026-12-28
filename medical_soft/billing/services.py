@@ -7,7 +7,9 @@ from django.db.models import Count, F, Max, Min, Prefetch, Q, Sum
 from django.utils import timezone
 
 from appointments.services import follow_patient
-from medical_records.models import Consultation, ConsultationAct, Patient
+from medical_records.models import Consultation, ConsultationAct, ConsultationDraft, Patient
+from medical_records.services import EXAMINATION_FIELDS
+from medical_records.vitals import VITAL_FIELDS
 
 from .models import CashClosing, DebtReminder, Expense, Invoice, InvoiceEvent, InvoiceItem, Payment
 
@@ -101,6 +103,32 @@ def _reason(text):
     return text[:255]
 
 
+def consultation_lines(consultation):
+    """[(acte, prix), …] à facturer. Le prix copié lors de l'ajout prime ; sinon, catalogue ou assurance."""
+    return [(act.medical_act,
+             act.price if act.price is not None else act.medical_act.price_for(consultation.patient))
+            for act in consultation.consultationact_set.select_related('medical_act')]
+
+
+def consultation_total(consultation):
+    """Montant de la future facture, ou None s'il manque un prix."""
+    prices = [price for _, price in consultation_lines(consultation)]
+    return None if None in prices else sum(prices, ZERO)
+
+
+def is_blank(consultation):
+    """Rien n'y a été fait : seuls les actes ajoutés d'office sont présents."""
+    fields = (*(name for name, _, _ in VITAL_FIELDS), *EXAMINATION_FIELDS)
+    if any(getattr(consultation, name) not in (None, '') for name in fields):
+        return False
+    if consultation.consultationact_set.filter(automatic=False).exists():
+        return False
+    return not any(
+        link.related_model.objects.filter(**{link.field.name: consultation}).exists()
+        for link in Consultation._meta.related_objects
+        if link.related_model not in (ConsultationAct, ConsultationDraft))
+
+
 @transaction.atomic
 def close_consultation(consultation, invoice_if_empty=True):
     """Termine une consultation et crée sa facture, en une seule opération.
@@ -114,13 +142,10 @@ def close_consultation(consultation, invoice_if_empty=True):
 
     if invoice is None:
         patient = consultation.patient
-        lines, unpriced = [], []
-        for act in consultation.consultationact_set.select_related('medical_act'):
-            # Le prix copié lors de l'ajout prime ; sinon, celui du catalogue ou de l'assurance.
-            price = act.price if act.price is not None else act.medical_act.price_for(patient)
-            if price is None:
-                unpriced.append(act.medical_act.name)
-            lines.append((act.medical_act, price))
+        if not invoice_if_empty and is_blank(consultation):
+            consultation.consultationact_set.all().delete()
+        lines = consultation_lines(consultation)
+        unpriced = [medical_act.name for medical_act, price in lines if price is None]
         if unpriced:
             raise UnpricedActError(unpriced)
 

@@ -69,7 +69,7 @@
                 <summary>Actes <span>{% if acts %}{{ acts|length }} réalisé{{ acts|length|pluralize }}{% else %}Aucun{% endif %}</span></summary>
                 <div class="panel-body">
                     {% if acts %}
-                    <ul class="lines mb-4">{% for act in acts %}<li><span>{{ act.medical_act.name }}{% if act.notes %}<small>{{ act.notes }}</small>{% endif %}</span><span>{{ act.price }} DA</span></li>{% endfor %}</ul>
+                    <ul class="lines mb-4">{% for act in acts %}<li><span>{{ act.medical_act.name }}{% if act.notes %}<small>{{ act.notes }}</small>{% endif %}</span><span class="ml-auto">{{ act.price|floatformat:"2g" }} DA</span>{% if can_remove_act %}<form method="post" action="{% url 'medical_records:consultation_page' consultation.id %}" data-confirm="Retirer « {{ act.medical_act.name }} » ?" data-confirm-text="L'acte ne sera pas facturé.">{% csrf_token %}<input type="hidden" name="action" value="remove_act"><input type="hidden" name="act" value="{{ act.pk }}"><button class="btn btn-sm btn-outline-danger" aria-label="Retirer {{ act.medical_act.name }}">Retirer</button></form>{% endif %}</li>{% endfor %}</ul>
                     {% endif %}
                     {% if consultation.status == 'in_progress' %}
                     <form method="post" action="{% url 'medical_records:consultation_page' consultation.id %}">

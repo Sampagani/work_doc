@@ -127,7 +127,7 @@ class MedicalActForm(forms.ModelForm):
 
     class Meta:
         model = MedicalAct
-        fields = ['name', 'category', 'duration_minutes', 'description', 'price']
+        fields = ['name', 'category', 'duration_minutes', 'description', 'price', 'add_on_start']
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control'}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),

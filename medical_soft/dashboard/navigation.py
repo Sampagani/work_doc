@@ -12,6 +12,7 @@ from accounts.permissions import NURSE, NURSE_FORBIDDEN_ACTIONS, can_open, can_p
 from analyses.services import unread_orders
 from appointments.models import Appointment
 from appointments.services import Hours
+from billing.services import consultation_total
 from medical_records.models import Consultation, WaitingList
 
 # (code, nom, nom court, icône, page, applications de cette partie, pages dessous)
@@ -198,11 +199,12 @@ def record_head(user, patient, tab, visit=None):
         {'label': 'Message à un collègue', 'icon': 'fa-envelope',
          'url': f"{reverse('messaging:start_conversation')}?patient={patient.pk}"},
     ]
+    can_end = bool(tab == 'consultation' and open_visit and open_visit == visit) and not (
+        user.user_type == NURSE and 'end_consultation' in NURSE_FORBIDDEN_ACTIONS)
     return {
         'tabs': tabs, 'create': create, 'open_visit': open_visit,
         'here': tab == 'consultation', 'resume': can_prescribe(user),
-        'can_end': bool(tab == 'consultation' and open_visit and open_visit == visit) and not (
-            user.user_type == NURSE and 'end_consultation' in NURSE_FORBIDDEN_ACTIONS),
+        'can_end': can_end, 'total': consultation_total(open_visit) if can_end else None,
         'can_start': not open_visit and not patient.archived_at and can_prescribe(user),
     }
 

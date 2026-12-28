@@ -69,7 +69,7 @@ ADMIN_VIEWS = {
 }
 
 # Actions de la page de consultation interdites à l'infirmier.
-NURSE_FORBIDDEN_ACTIONS = {'save_examination', 'end_consultation'}
+NURSE_FORBIDDEN_ACTIONS = {'save_examination', 'remove_act', 'end_consultation'}
 
 
 def is_admin(user):

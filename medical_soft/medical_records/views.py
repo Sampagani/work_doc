@@ -463,8 +463,14 @@ def _open_consultation(request, patient):
                 f"La consultation précédente était encore ouverte : elle a été terminée et "
                 f"la facture n° {invoice.number} de {invoice.total_amount} DA a été créée."
             )
+        elif invoice is None:
+            messages.info(request, "La consultation précédente était vide : elle a été fermée sans facture.")
 
     consultation = Consultation.objects.create(patient=patient, doctor=request.user, status='in_progress')
+    for act in MedicalAct.objects.filter(add_on_start=True):
+        price = act.price_for(patient)
+        if price is not None:  # sans prix, l'acte empêcherait de terminer la consultation
+            ConsultationAct.objects.create(consultation=consultation, medical_act=act, price=price, automatic=True)
 
     follow_patient(patient, 'in_consultation')
     messages.success(request, f"Consultation commencée pour {patient.first_name} {patient.last_name}.", extra_tags='consultation_started')
@@ -577,6 +583,7 @@ class ConsultationView(LoginRequiredMixin, View):
             'previous_visit': previous,
             'visit_number': earlier.count() + 1,
             'acts': consultation.consultationact_set.select_related('medical_act'),
+            'can_remove_act': consultation.status == 'in_progress' and request.user.user_type != NURSE,
             'active_tab': 'consultation_page',
             'record_tab': 'consultation',
         }
@@ -613,7 +620,7 @@ class ConsultationView(LoginRequiredMixin, View):
         return ExaminationForm(instance=consultation, initial=initial), diagnoses, source
 
     # Refusées après la fin : la consultation ne se modifie plus, on y ajoute une correction signée.
-    LOCKED_ACTIONS = {'save_vitals', 'save_examination', 'order_test', 'add_act', 'save_ecg'}
+    LOCKED_ACTIONS = {'save_vitals', 'save_examination', 'order_test', 'add_act', 'remove_act', 'save_ecg'}
 
     def post(self, request, consultation_id):
         consultation = get_object_or_404(Consultation, id=consultation_id)
@@ -674,6 +681,14 @@ class ConsultationView(LoginRequiredMixin, View):
                 messages.error(request, 'Acte non ajouté : vérifiez le formulaire.')
                 return self.get(request, consultation_id)
 
+        elif action == 'remove_act':
+            act_id = request.POST.get('act', '')
+            act = consultation.consultationact_set.filter(pk=act_id).first() if act_id.isdecimal() else None
+            if act:
+                act.delete()
+                messages.success(request, f'Acte « {act.medical_act.name} » retiré.')
+            return redirect('medical_records:consultation_page', consultation_id=consultation_id)
+
         elif action == 'save_ecg':
             ecg_pdf = request.FILES.get('ecg_pdf')
             form = ECGForm(request.POST, instance=consultation.ecgs.first() or ECG(consultation=consultation))
@@ -723,7 +738,11 @@ class ConsultationView(LoginRequiredMixin, View):
             except UnpricedActError as error:
                 messages.error(request, str(error))
                 return redirect('medical_records:consultation_page', consultation_id=consultation_id)
-            if created:
+            if created and not invoice.total_amount:
+                messages.warning(
+                    request, f"Consultation terminée. La facture n° {invoice.number} est à 0 DA. "
+                             "Si un acte manque, ajoutez-le sur la facture.", extra_tags='consultation_ended')
+            elif created:
                 messages.success(request, f"Consultation terminée. Facture n° {invoice.number} créée : {invoice.total_amount} DA.", extra_tags='consultation_ended')
             else:
                 messages.info(request, f"Cette consultation était déjà terminée (facture n° {invoice.number}).")

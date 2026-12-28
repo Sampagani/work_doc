@@ -418,6 +418,9 @@ class MedicalAct(models.Model):
         "durée (minutes)", blank=True, null=True, validators=[MinValueValidator(1), MaxValueValidator(480)])
     description = models.TextField(blank=True, null=True, verbose_name="description")
     price = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True, verbose_name="prix")  # Adding price field
+    add_on_start = models.BooleanField(
+        "ajouter au début de chaque consultation", default=False,
+        help_text="L'acte est alors facturé sans avoir à le choisir. Le médecin peut le retirer pendant la consultation.")
     history = HistoricalRecords()
 
     def __str__(self):
@@ -456,6 +459,7 @@ class ConsultationAct(models.Model):
     performed_at = models.DateTimeField(auto_now_add=True)
     notes = models.TextField(blank=True, null=True)
     price = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True, verbose_name="prix")
+    automatic = models.BooleanField("ajouté au début de la consultation", default=False, editable=False)
 
     def __str__(self):
         return f"{self.medical_act.name} during {self.consultation}"

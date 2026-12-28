@@ -11,7 +11,7 @@
             <tbody>
                 {% for act in medicalacts %}
                 <tr>
-                    <td><span><strong>{{ act.name }}</strong>{% if act.description %}<small class="block text-muted">{{ act.description }}</small>{% endif %}</span></td>
+                    <td><span><strong>{{ act.name }}</strong>{% if act.add_on_start %} <span class="pill pill-muted">Ajouté au début</span>{% endif %}{% if act.description %}<small class="block text-muted">{{ act.description }}</small>{% endif %}</span></td>
                     <td data-label="Catégorie">{{ act.get_category_display|default:"-" }}</td>
                     <td data-label="Durée" class="whitespace-nowrap">{% if act.duration_minutes %}{{ act.duration_minutes }} min{% else %}-{% endif %}</td>
                     <td data-label="Prix (DA)" class="text-end"><span>{{ act.price|default_if_none:"-" }}{% for special in act.insurer_prices.all %}<small class="block text-muted">{{ special.insurer }} : {{ special.price }}</small>{% endfor %}</span></td>

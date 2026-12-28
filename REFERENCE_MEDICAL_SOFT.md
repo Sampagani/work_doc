@@ -1163,11 +1163,11 @@ Essai fait en 390 × 844 pixels ✅ :
 
 | Zone | Interaction |
 |---|---|
-| Terminer la consultation | Demande une confirmation, verrouille, crée la facture |
+| Terminer la consultation | Demande une confirmation qui montre le montant, verrouille, crée la facture. À 0 DA, la fenêtre prévient |
 | Constantes | Enregistrées avec leur bouton, et aussi avant tout autre enregistrement de la page. Une valeur refusée arrête l'envoi et garde la saisie |
 | Examen | Motif, examen, notes, diagnostic, avec micro et phrases. Brouillon automatique, texte dicté compris |
 | Antécédents, maladies suivies et vaccins | Antécédents enregistrés sans rechargement |
-| Actes | Ajout seulement si la consultation est en cours |
+| Actes | Ajout et retrait seulement si la consultation est en cours. Le retrait est réservé au médecin |
 | ECG | Fichier, mesures et notes |
 | Fichiers | Plusieurs fichiers, une description pour chacun |
 | Prochain rendez-vous | Premier créneau libre après le délai choisi |
@@ -1271,7 +1271,9 @@ Défauts constatés :
 
 - Le statut se calcule seul à partir des paiements et de la remise ✅.
 - La remise se saisit en dinars ou en pourcentage du total. Seul le montant en dinars est gardé ; le pourcentage est écrit dans le motif.
-- Une consultation sans acte crée une facture de 0 DA « en attente » ✅.
+- Un acte coché « ajouter au début de chaque consultation » (Catalogues > Actes médicaux) est noté tout seul, au tarif du patient. Sans prix, il n'est pas ajouté ✅.
+- Une facture de 0 DA n'est créée qu'après un avertissement ✅.
+- Une consultation restée ouverte et vide est fermée sans facture quand une autre commence ✅.
 - Un acte oublié s'ajoute depuis la facture, avec un motif ✅.
 - Le prix est copié : changer le tarif d'un acte ne modifie pas les anciennes factures.
 
